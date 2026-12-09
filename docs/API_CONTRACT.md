@@ -1,0 +1,83 @@
+# HTTP API Contract v1
+
+All endpoints are currently unauthenticated development endpoints. Do not expose them publicly until authentication and authorization are implemented.
+
+## Success envelopes
+
+Single resource:
+```json
+{ "data": { "id": "uuid", "name": "LifeFlow" } }
+```
+
+List:
+```json
+{
+  "data": [],
+  "pagination": { "limit": 50, "offset": 0 }
+}
+```
+
+Errors:
+```json
+{
+  "error": {
+    "code": "invalid_time_range",
+    "message": "end_at must not be earlier than start_at"
+  }
+}
+```
+
+## Pagination
+
+All list endpoints accept:
+- `limit`: defaults to 50; valid range 1–100.
+- `offset`: defaults to 0; must be non-negative.
+
+## Endpoints
+
+### Projects
+- `GET /api/projects?limit=50&offset=0`
+- `POST /api/projects`
+
+Create body:
+```json
+{ "name": "LifeFlow", "description": null, "outline": null }
+```
+
+### Activities
+- `GET /api/activities?project_id=<uuid>&from=<RFC3339>&to=<RFC3339>&limit=50&offset=0`
+- `POST /api/activities`
+
+Create body:
+```json
+{
+  "project_id": "<uuid>",
+  "title": "Initial backend scaffold",
+  "content": null,
+  "start_at": "2026-12-10T14:00:00+08:00",
+  "end_at": null
+}
+```
+
+### Marks
+- `GET /api/marks?project_id=<uuid>&limit=50&offset=0`
+- `POST /api/marks`
+
+Create body:
+```json
+{
+  "project_id": "<uuid>",
+  "activity_id": null,
+  "title": "First backend foundation",
+  "content": null,
+  "marked_at": null
+}
+```
+
+## Notes
+
+- Timestamps use RFC 3339 input and PostgreSQL `TIMESTAMPTZ`.
+- List endpoints return newest relevant records first.
+- Activity date filters currently apply to `start_at`.
+- `description`, `outline`, Activity `content`, and Mark `content` may be null.
+- No update/delete endpoints are included in this first API contract.
