@@ -58,6 +58,14 @@ async fn project_activity_mark_repositories_round_trip() {
     assert_eq!(mark.project_id, project.id);
     assert_eq!(mark.activity_id, Some(activity.id));
 
+    // Project deletion sets the Activity's project_id to NULL, so remove
+    // the Activity explicitly to keep the shared test database clean.
+    sqlx::query("DELETE FROM activities WHERE id = $1")
+        .bind(activity.id)
+        .execute(database.pool())
+        .await
+        .unwrap();
+
     sqlx::query("DELETE FROM projects WHERE id = $1")
         .bind(project.id)
         .execute(database.pool())
