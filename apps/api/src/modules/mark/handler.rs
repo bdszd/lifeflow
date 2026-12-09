@@ -1,4 +1,4 @@
-use axum::{extract::State, http::StatusCode, Json, response::Response, Query};
+use axum::{extract::State, http::StatusCode, Json, Query};
 use crate::{
     common::response::{ApiResponse, ListResponse},
     error::AppError,
@@ -7,10 +7,9 @@ use crate::{
 };
 
 pub async fn list(State(state): State<AppState>, Query(query): Query<ListMarksQuery>)
-    -> Result<Json<ListResponse<Mark>>, Response> {
+    -> Result<Json<ListResponse<Mark>>, AppError> {
     let (limit, offset) = query.page.normalized()?;
-    let rows = MarkRepository::new(state.database).list(query.project_id, limit, offset).await
-        .map_err(|e| AppError::from(e).into_response())?;
+    let rows = MarkRepository::new(state.database).list(query.project_id, limit, offset).await?;
     Ok(Json(ListResponse::new(rows, limit, offset)))
 }
 
