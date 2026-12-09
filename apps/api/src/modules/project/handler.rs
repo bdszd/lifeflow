@@ -1,4 +1,4 @@
-use axum::{extract::State, http::StatusCode, Json, response::Response, Query};
+use axum::{extract::State, http::StatusCode, Json, Query};
 use crate::{
     common::{pagination::PageQuery, response::{ApiResponse, ListResponse}},
     error::AppError,
@@ -7,10 +7,9 @@ use crate::{
 };
 
 pub async fn list(State(state): State<AppState>, Query(query): Query<PageQuery>)
-    -> Result<Json<ListResponse<Project>>, Response> {
+    -> Result<Json<ListResponse<Project>>, AppError> {
     let (limit, offset) = query.normalized()?;
-    let rows = ProjectRepository::new(state.database).list(limit, offset).await
-        .map_err(AppError::from)?;
+    let rows = ProjectRepository::new(state.database).list(limit, offset).await?;
     Ok(Json(ListResponse::new(rows, limit, offset)))
 }
 
