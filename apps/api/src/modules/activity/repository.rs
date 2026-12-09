@@ -1,5 +1,4 @@
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use uuid::Uuid;
 use crate::{infrastructure::database::Database, modules::activity::model::{Activity, CreateActivity}};
 
