@@ -33,7 +33,7 @@ pub async fn list_activities(State(s): State<AppState>) -> Result<Json<Vec<Activ
  let rows = sqlx::query_as::<_, Activity>("SELECT id,project_id,title,content,start_at,end_at,created_at,updated_at FROM activities ORDER BY COALESCE(start_at,created_at) DESC LIMIT 500").fetch_all(&s.db).await.map_err(internal_error)?; Ok(Json(rows))
 }
 pub async fn create_activity(State(s): State<AppState>, Json(i): Json<CreateActivity>) -> Result<(StatusCode, Json<Activity>), (StatusCode, Json<ApiError>)> {
- if let (Some(start),Some(end)) = (i.start_at,i.end_at) { if end < start { return Err((StatusCode::BAD_REQUEST,Json(ApiError{error:"end_at must not be earlier than start_at".into()}))); } }
+ if let (Some(start),Some(end)) = (&i.start_at,&i.end_at) { if end < start { return Err((StatusCode::BAD_REQUEST,Json(ApiError{error:"end_at must not be earlier than start_at".into()}))); } }
  let row = sqlx::query_as::<_, Activity>("INSERT INTO activities(project_id,title,content,start_at,end_at) VALUES($1,$2,$3,$4,$5) RETURNING id,project_id,title,content,start_at,end_at,created_at,updated_at").bind(i.project_id).bind(i.title).bind(i.content).bind(i.start_at).bind(i.end_at).fetch_one(&s.db).await.map_err(internal_error)?; Ok((StatusCode::CREATED,Json(row)))
 }
 pub async fn list_marks(State(s): State<AppState>) -> Result<Json<Vec<Mark>>, (StatusCode, Json<ApiError>)> {
