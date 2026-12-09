@@ -1,4 +1,10 @@
-use sqlx::PgPool;
+use crate::infrastructure::database::Database;
+
 #[derive(Clone)]
-pub struct AppState { pub db: PgPool }
-impl AppState { pub fn new(db: PgPool) -> Self { Self { db } } }
+pub struct AppState {
+    pub database: Database,
+}
+
+impl AppState {
+    pub fn new(database: Database) -> Self { Self { database } }
+}
