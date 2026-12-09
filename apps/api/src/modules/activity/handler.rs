@@ -2,7 +2,7 @@ use axum::{extract::State, http::StatusCode, Json, Query};
 use crate::{
     common::response::{ApiResponse, ListResponse},
     error::AppError,
-    modules::activity::{model::{Activity, CreateActivity, ListActivitiesQuery}, repository::ActivityRepository},
+    modules::activity::{model::{validate_time_range, Activity, CreateActivity, ListActivitiesQuery}, repository::ActivityRepository},
     state::AppState,
 };
 
@@ -24,10 +24,8 @@ pub async fn create(State(state): State<AppState>, Json(input): Json<CreateActiv
     if input.title.trim().is_empty() {
         return Err(AppError::bad_request("invalid_title", "activity title must not be empty"));
     }
-    if let (Some(start), Some(end)) = (&input.start_at, &input.end_at) {
-        if end < start {
-            return Err(AppError::bad_request("invalid_time_range", "end_at must not be earlier than start_at"));
-        }
+    if !validate_time_range(input.start_at.as_ref(), input.end_at.as_ref()) {
+        return Err(AppError::bad_request("invalid_time_range", "end_at must not be earlier than start_at"));
     }
     let row = ActivityRepository::new(state.database).create(input).await?;
     Ok((StatusCode::CREATED, Json(ApiResponse::new(row))))
