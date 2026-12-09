@@ -1,6 +1,5 @@
 use chrono::{DateTime, Utc};
-use serde::Deserialize;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
@@ -24,4 +23,33 @@ pub struct ListActivitiesQuery {
     pub project_id: Option<Uuid>,
     pub from: Option<DateTime<Utc>>,
     pub to: Option<DateTime<Utc>>,
+}
+
+pub fn validate_time_range(start: Option<&DateTime<Utc>>, end: Option<&DateTime<Utc>>) -> bool {
+    match (start, end) {
+        (Some(start), Some(end)) => end >= start,
+        _ => true,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::TimeZone;
+
+    #[test]
+    fn accepts_missing_or_ordered_times() {
+        let start = Utc.with_ymd_and_hms(2026, 12, 10, 9, 0, 0).unwrap();
+        let end = Utc.with_ymd_and_hms(2026, 12, 10, 10, 0, 0).unwrap();
+        assert!(validate_time_range(None, None));
+        assert!(validate_time_range(Some(&start), None));
+        assert!(validate_time_range(Some(&start), Some(&end)));
+    }
+
+    #[test]
+    fn rejects_end_before_start() {
+        let start = Utc.with_ymd_and_hms(2026, 12, 10, 10, 0, 0).unwrap();
+        let end = Utc.with_ymd_and_hms(2026, 12, 10, 9, 0, 0).unwrap();
+        assert!(!validate_time_range(Some(&start), Some(&end)));
+    }
 }
