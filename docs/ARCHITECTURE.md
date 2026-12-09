@@ -1,38 +1,27 @@
-# Initial Architecture
+# Backend Architecture
 
-```text
-HTTP entrypoint (main.rs)
-        |
-        v
-Application router (app.rs)
-        |
-        +---- Project module
-        +---- Activity module
-        +---- Mark module
-        |
-        v
-Module handlers
-        |
-        v
-Module repositories (SQL / PostgreSQL access)
-        |
-        v
-PostgreSQL
-```
+HTTP client -> app.rs (route composition) -> module handlers -> module repositories -> infrastructure/database.rs -> PostgreSQL.
 
-Each business module owns its HTTP handlers, request/response models, and repository. Handlers deal with HTTP concerns and delegate persistence to repositories; SQL statements stay out of handlers.
+## Shared application layers
+- `main.rs`: configuration, connection initialization, migrations, and server startup.
+- `app.rs`: combines module routers.
+- `state.rs`: shared application state.
+- `error.rs`: maps application/database errors into a stable JSON error envelope.
+- `common/`: shared response envelopes and pagination types.
+- `infrastructure/database.rs`: owns the SQLx pool and migration execution. The raw pool is not exposed to HTTP handlers.
 
-## API shared infrastructure
+## Business module ownership
+Each business module owns `model.rs`, `handler.rs`, `repository.rs`, and `mod.rs`.
+- Models define persistence entities and HTTP input/query structures.
+- Handlers perform HTTP extraction, input validation, and response construction.
+- Repositories contain all SQL statements and PostgreSQL persistence operations.
+- Module roots export functionality and construct routes.
 
-- `state.rs`: shared application state and database pool.
-- `error.rs`: centralized API error mapping.
-- `app.rs`: route composition.
-- `main.rs`: configuration, database pool, migrations, and server startup.
+A handler must not issue SQL directly. A module should not reach into another module's repository; cross-module use cases should be coordinated in a dedicated application/service layer when they arise.
 
-## First-version boundaries
-
-- PostgreSQL is the source of truth.
+## Current scope
 - Project, Activity, and Mark are the only core record types.
 - No task planner, attachment storage, or persisted chart output.
-- API binds to localhost by default. Authentication and deployment hardening are required before public exposure.
-- Frontend and ChatGPT transport adapter are separate follow-up layers.
+- The API binds to localhost by default.
+- Authentication and authorization are not implemented. Public deployment is blocked until those controls are added.
+- The ChatGPT transport adapter and frontend remain separate from the domain API.
