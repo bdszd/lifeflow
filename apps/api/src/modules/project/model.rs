@@ -1,0 +1,11 @@
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use sqlx::FromRow;
+use uuid::Uuid;
+#[derive(Debug, Serialize, FromRow)]
+pub struct Project {
+    pub id: Uuid, pub name: String, pub description: Option<String>, pub outline: Option<String>,
+    pub created_at: DateTime<Utc>, pub updated_at: DateTime<Utc>, pub archived_at: Option<DateTime<Utc>>,
+}
+#[derive(Debug, Deserialize)]
+pub struct CreateProject { pub name: String, pub description: Option<String>, pub outline: Option<String> }
