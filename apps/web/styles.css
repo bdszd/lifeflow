@@ -738,3 +738,31 @@ body, button, input, textarea, select {
   .view-toggle { width: 35px; height: 35px; }
   .mark-project-heading h2 { font-size: 14px; }
 }
+
+
+/* Improve secondary-text readability without competing with page titles. */
+:root {
+  --muted: #77777c;
+}
+.eyebrow,
+.subheading,
+.topbar-date,
+.profile small,
+.event-time,
+.event-meta,
+.project-card-main small,
+.project-card-meta,
+.section-heading > span,
+.record-line-date,
+.record-line small,
+.activity-detail-meta,
+.mark-copy small,
+.empty-state,
+.review-stats span,
+.month-column small,
+.project-review-row small,
+.form-hint,
+.record-dialog label,
+.mark-project-heading > span:last-child {
+  font-size:  calc(1em + 1px);
+}
