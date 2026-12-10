@@ -7,6 +7,20 @@ A lightweight personal record system for projects, activities, and meaningful mi
 - **Activity** — a record of something that actually happened, optionally linked to a project.
 - **Mark** — an important event in a project's history, linked to a project and optionally an activity.
 
+## Frontend preview
+
+The current frontend is a static prototype in `apps/web/`. It does not call the API, and changes made in the browser are kept only in memory; refreshing the page restores the sample data.
+
+To preview it locally, run this command from the repository root:
+
+```bash
+python3 -m http.server 4173 --directory apps/web
+```
+
+Then open `http://127.0.0.1:4173` in a browser. Stop the server with `Ctrl+C`.
+
+The overview, project list, activity timeline, and milestone pages are interactive prototypes. The review and analysis page is illustrative only; its charts are not calculated from stored records. Sample entries are demonstration content, not database records.
+
 ## Backend
 The API is built with Rust, Axum, SQLx, and PostgreSQL.
 
