@@ -29,7 +29,7 @@ function persistState(){
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify({projects,activities,marks}))}
   catch(error){console.warn("LifeFlow 本地保存失败。",error)}
 }
-const $=s=>document.querySelector(s), $=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
 let selectedProjectId=null;
 let selectedActivityId=null;
 let selectedMarkId=null;
@@ -159,8 +159,8 @@ function openMark(id,returnPage=null){
   go("mark-detail");
 }
 function go(page){
-  $$(".page").forEach(el=>el.classList.toggle("active",el.id==="page-"+page));
-  $$(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.page===(page==="project-detail"?"projects":page)));
+  all(".page").forEach(el=>el.classList.toggle("active",el.id==="page-"+page));
+  all(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.page===(page==="project-detail"?"projects":page)));
   $("#breadcrumb-current").textContent=({"overview":"总览","projects":"项目","project-detail":"项目详情","activity-detail":"活动详情","mark-detail":"节点详情","timeline":"活动时间轴","marks":"重要节点","analysis":"回顾与分析"})[page]||"LifeFlow";
   window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -175,11 +175,11 @@ function openDialog(type,projectId=null,activityId=null){
   if(projectId)$("#record-project").value=projectId;
   $("#record-dialog").showModal();
 }
-$$(".nav-item").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
-$$("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
-$$("[data-action]").forEach(b=>b.addEventListener("click",()=>openDialog(b.dataset.action==="new-project"?"project":b.dataset.action==="new-mark"?"mark":"activity")));
-$$("[data-close]").forEach(b=>b.addEventListener("click",()=>$("#record-dialog").close()));
-$$(".segmented button").forEach(b=>b.addEventListener("click",()=>{$$(".segmented button").forEach(x=>x.classList.toggle("selected",x===b));renderTimeline()}));
+all(".nav-item").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
+all("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+all("[data-action]").forEach(b=>b.addEventListener("click",()=>openDialog(b.dataset.action==="new-project"?"project":b.dataset.action==="new-mark"?"mark":"activity")));
+all("[data-close]").forEach(b=>b.addEventListener("click",()=>$("#record-dialog").close()));
+all(".segmented button").forEach(b=>b.addEventListener("click",()=>{all(".segmented button").forEach(x=>x.classList.toggle("selected",x===b));renderTimeline()}));
 $("#timeline-project-filter").addEventListener("change",renderTimeline);
 $("#record-form").addEventListener("submit",e=>{
   e.preventDefault();const type=$("#record-type").value,title=$("#record-title").value.trim(),content=$("#record-content").value.trim(),project_id=$("#record-project").value||null;
