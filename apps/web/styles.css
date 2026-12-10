@@ -481,3 +481,12 @@ body, button, input, textarea, select {
   .day-event .event-body p { font-size: 13px !important; }
   .day-event .event-meta { font-size: 11px !important; }
 }
+
+
+/* Match the date control scale to the adjacent today button. */
+.calendar-toggle { font-size: 14px !important; }
+.calendar-icon { font-size: 19px !important; }
+@media(max-width:700px) {
+  .calendar-toggle { font-size: 13px !important; }
+  .calendar-icon { font-size: 18px !important; }
+}
