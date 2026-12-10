@@ -16,7 +16,20 @@ let marks = [
   {id:"m3",project_id:"p2",activity_id:null,title:"确定从秋种季节开始",content:"世界从秋季开始，地理环境参考淮河源附近的平原。",marked_at:"2026-12-09"},
   {id:"m4",project_id:"p3",activity_id:null,title:"开始系统学习 Rust",content:"从具体项目出发建立知识脉络。",marked_at:"2026-12-06"}
 ];
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const STORAGE_KEY="lifeflow.demo.v1";
+try{
+  const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");
+  if(saved&&Array.isArray(saved.projects)&&Array.isArray(saved.activities)&&Array.isArray(saved.marks)){
+    projects.splice(0,projects.length,...saved.projects);
+    activities=saved.activities;
+    marks=saved.marks;
+  }
+}catch(error){console.warn("LifeFlow 本地记录读取失败，继续使用演示数据。",error)}
+function persistState(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify({projects,activities,marks}))}
+  catch(error){console.warn("LifeFlow 本地保存失败。",error)}
+}
+const $=s=>document.querySelector(s), $=s=>[...document.querySelectorAll(s)];
 let selectedProjectId=null;
 let selectedActivityId=null;
 let selectedMarkId=null;
@@ -41,6 +54,7 @@ function render(){
   select.value=projects.some(p=>p.id===old)?old:"all";
   renderTimeline();renderMarks();renderAnalysis();
   if(selectedProjectId)renderProjectDetail();
+  persistState();
 }
 function renderTimeline(){
   const mode=$(".segmented button.selected")?.dataset.filter||"all",selected=$("#timeline-project-filter").value;
