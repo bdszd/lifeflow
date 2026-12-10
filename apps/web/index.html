@@ -43,6 +43,26 @@
           <button class="primary-button" data-action="new-activity">＋ 记录一段活动</button>
         </div>
         <div class="welcome-strip"><div><span class="welcome-icon">✳</span><div><strong>每一段经历，都会成为生活的一部分。</strong><p>记录正在发生的事，也看见一路走来的变化。</p></div></div><span class="strip-decoration">LIFE / FLOW</span></div>
+        <section class="record-map" aria-label="LifeFlow记录之间的关系">
+          <div class="record-map-heading"><div><p class="eyebrow">HOW IT FITS TOGETHER</p><h2>LifeFlow 里有三种记录</h2></div><p>它们各自有用，也会彼此联系。</p></div>
+          <div class="record-map-cards">
+            <button class="record-map-card project-map-card" data-go="projects">
+              <span class="record-map-symbol">▦</span><span class="record-map-label">PROJECT / 项目</span>
+              <strong>一条长期的脉络</strong><small>例如：Euler Farm、Rust 学习。<br>用来收拢一段持续发展的事情。</small><span class="record-map-link">看看项目 <b>↗</b></span>
+            </button>
+            <div class="record-map-connector"><span>包含</span><i>→</i></div>
+            <button class="record-map-card activity-map-card" data-go="timeline">
+              <span class="record-map-symbol">◷</span><span class="record-map-label">ACTIVITY / 活动</span>
+              <strong>某次真实发生的事</strong><small>例如：完成一次开发、读完一章书。<br>可以属于某个项目，也可以独立存在。</small><span class="record-map-link">看看活动 <b>↗</b></span>
+            </button>
+            <div class="record-map-connector mark-connector"><span>特别标记</span><i>→</i></div>
+            <button class="record-map-card mark-map-card" data-go="marks">
+              <span class="record-map-symbol">◇</span><span class="record-map-label">MARK / 重要节点</span>
+              <strong>你认为值得记住的时刻</strong><small>由你主动挑出来，归属于一个项目；<br>也可以关联某次具体活动。</small><span class="record-map-link">看看节点 <b>↗</b></span>
+            </button>
+          </div>
+          <p class="record-map-note">简单来说：项目是一条线，活动是线上发生的事，重要节点是你特意留下的记号。</p>
+        </section>
         <div class="stats-grid">
           <article class="stat-card"><span>持续中的项目</span><strong id="stat-projects">3</strong><small>正在展开的几条脉络</small></article>
           <article class="stat-card"><span>累计活动记录</span><strong id="stat-activities">12</strong><small>被认真留下的日常</small></article>
