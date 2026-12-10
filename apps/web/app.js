@@ -20,6 +20,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let selectedProjectId=null;
 let selectedActivityId=null;
 let selectedMarkId=null;
+let markReturnPage="marks";
 let pendingMarkActivityId=null;
 const projectName=id=>projects.find(p=>p.id===id)?.name||"独立记录";
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -33,7 +34,7 @@ function render(){
   $("#project-count").textContent=projects.length+" 个项目";
   $("#overview-projects").innerHTML=projects.slice(0,3).map(projectRow).join("");
   $("#overview-activities").innerHTML=activities.slice().sort(sortActivities).slice(0,4).map(activityRow).join("");
-  $("#overview-marks").innerHTML=marks.slice().sort((a,b)=>(b.marked_at||"").localeCompare(a.marked_at||"")).slice(0,3).map(m=>`<article class="mark-card"><span class="mark-date">${escapeHtml(m.marked_at||"时间未记录")}</span><strong>${escapeHtml(m.title)}</strong><p>${escapeHtml(m.content||"尚未补充内容")}</p></article>`).join("");
+  $("#overview-marks").innerHTML=marks.slice().sort((a,b)=>(b.marked_at||"").localeCompare(a.marked_at||"")).slice(0,3).map(m=>`<article class="mark-card mark-clickable" data-mark="${m.id}" role="button" tabindex="0"><span class="mark-date">${escapeHtml(m.marked_at||"时间未记录")}</span><strong>${escapeHtml(m.title)}</strong><p>${escapeHtml(m.content||"尚未补充内容")}</p><span class="event-open">查看节点 ↗</span></article>`).join("");
   $("#all-projects").innerHTML=projects.map(p=>`<article class="project-card" data-project="${p.id}" role="button" tabindex="0" aria-label="查看项目 ${escapeHtml(p.name)}"><div class="project-card-top"><div class="project-symbol symbol-${p.tone}">${p.symbol}</div><span class="tag">持续记录</span></div><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description||"还没有项目描述。")}</p><div class="project-card-footer"><span>${activities.filter(a=>a.project_id===p.id).length} 段活动</span><span>${marks.filter(m=>m.project_id===p.id).length} 个重要节点　↗</span></div></article>`).join("");
   const select=$("#timeline-project-filter"),old=select.value;
   select.innerHTML='<option value="all">所有项目</option>'+projects.map(p=>`<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
@@ -134,15 +135,13 @@ function renderMarkDetail(){
       </section>
     </div>`;
 }
-function openMark(id){
+function openMark(id,returnPage=null){
   if(!marks.some(m=>m.id===id))return;
+  const activePage=document.querySelector(".page.active")?.id||"page-marks";
+  markReturnPage=returnPage||activePage.replace("page-","");
+  if(markReturnPage==="mark-detail")markReturnPage="marks";
   selectedMarkId=id;renderMarkDetail();
-  $("#mark-back").onclick=()=>{
-    const m=marks.find(item=>item.id===id);
-    if(selectedActivityId&&m?.activity_id===selectedActivityId)go("activity-detail");
-    else if(selectedProjectId&&m?.project_id===selectedProjectId)go("project-detail");
-    else go("marks");
-  };
+  $("#mark-back").onclick=()=>go(markReturnPage);
   go("mark-detail");
 }
 function go(page){
