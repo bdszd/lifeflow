@@ -280,7 +280,7 @@ function renderMarkDetail() {
   const linkedActivity = activityById(mark.activity_id);
   $("#mark-detail-content").innerHTML = `
     <div class="detail-heading"><span class="mark-symbol large">◇</span><div><p class="eyebrow">MARK</p><h1 data-inline-edit="mark" data-id="${mark.id}" data-field="title">${escapeHtml(mark.title)}</h1><p class="subheading">${escapeHtml(projectName(mark.project_id))} · ${escapeHtml(mark.marked_at || "日期未记录")}</p></div><div class="detail-actions"><button class="icon-action" data-item-menu="mark" data-id="${mark.id}" aria-label="更多节点操作">···</button></div></div>
-    <section class="project-outline"><div class="editable-section-heading"><h2>节点记录</h2><button class="icon-action" data-edit="mark" data-id="${mark.id}" aria-label="编辑节点">✎</button></div><p data-inline-edit="mark" data-id="${mark.id}" data-field="content">${escapeHtml(mark.content || "这个节点还没有补充内容。")}</p></section>
+    <section class="project-outline"><div class="editable-section-heading"><h2>节点记录</h2></div><p data-inline-edit="mark" data-id="${mark.id}" data-field="content">${escapeHtml(mark.content || "这个节点还没有补充内容。")}</p></section>
     ${linkedActivity ? `<section class="detail-section"><div class="section-heading"><h2>关联活动</h2></div><button class="record-line" data-activity="${linkedActivity.id}"><span class="record-line-date">${dateText(linkedActivity.start_at)}</span><strong>${escapeHtml(linkedActivity.title)}</strong><small>查看活动 ↗</small></button></section>` : ""}`;
   $("#mark-back").textContent = markReturnPage === "project-detail" ? "← 返回项目" : "← 重要节点";
 }
