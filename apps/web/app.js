@@ -84,8 +84,8 @@ function showPage(page) {
 }
 function renderToday() {
   const isToday = selectedDate === today();
-  $("#selected-date-title").textContent = isToday ? "今天" : parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {month:"long",day:"numeric",weekday:"long"});
-  $("#selected-date-subtitle").textContent = isToday ? "把今天真实发生的事情，留在这里。" : parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric"});
+  $("#selected-date-title").textContent = isToday ? "时间轴" : parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {month:"long",day:"numeric",weekday:"long"});
+  $("#selected-date-subtitle").textContent = isToday ? "几孤风月，屡变星霜。" : parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric"});
   $("#date-picker").value = selectedDate;
   const rows = activities.filter(a => a.start_at && a.start_at.slice(0,10) === selectedDate).sort(sortActivities);
   const totalMinutes = rows.reduce((sum, a) => {
