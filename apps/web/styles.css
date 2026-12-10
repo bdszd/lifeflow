@@ -960,3 +960,9 @@ body, button, input, textarea, select {
 .icon-action .trash-icon{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .icon-action.danger{color:#77777c}
 .icon-action.danger:hover{color:#c45c57;background:#fff6f5;border-color:#ead0ce}
+
+/* Inline text editing */
+[data-inline-edit]{cursor:text;border-radius:4px;outline:none;transition:background .15s ease,box-shadow .15s ease}
+[data-inline-edit]:not([contenteditable=true]):hover{background:rgba(0,0,0,.035);box-shadow:0 0 0 4px rgba(0,0,0,.035)}
+[data-inline-edit][contenteditable=true]{cursor:text;background:#fff;box-shadow:0 0 0 2px rgba(70,110,160,.22);outline:none;user-select:text;white-space:pre-wrap}
+[data-inline-edit][contenteditable=true]:focus{background:#fff}
