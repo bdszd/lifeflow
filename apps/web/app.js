@@ -134,13 +134,17 @@ function renderToday() {
   renderCalendar();
 
   const dayStartMinutes = 5 * 60;
+  const dayEndMinutes = 24 * 60;
   const pixelsPerHour = 64;
-  const axisHeight = 19 * pixelsPerHour;
+  const baseY = minutes => (minutes - dayStartMinutes) / 60 * pixelsPerHour;
   const rows = activities
     .filter(a => a.start_at && a.start_at.slice(0,10) === selectedDate)
-    .map(activity => ({activity, date: new Date(activity.start_at)}))
+    .map(activity => ({activity, date:new Date(activity.start_at)}))
     .filter(row => !Number.isNaN(row.date.getTime()))
-    .filter(row => row.date.getHours() * 60 + row.date.getMinutes() >= dayStartMinutes)
+    .filter(row => {
+      const minute = row.date.getHours() * 60 + row.date.getMinutes();
+      return minute >= dayStartMinutes && minute < dayEndMinutes;
+    })
     .sort((a,b) => a.date - b.date);
 
   const ticks = Array.from({length:39}, (_, index) => {
@@ -149,16 +153,16 @@ function renderToday() {
     const hour = Math.floor(minutes / 60);
     const label = major ? `${String(hour).padStart(2,"0")}:00` : "";
     const kind = major ? "major" : index % 2 === 0 ? "hour" : "half";
-    return `<div class="day-axis-tick ${kind}" style="top:${index * pixelsPerHour / 2}px">${label ? `<span>${label}</span>` : ""}</div>`;
+    return `<div class="day-axis-tick ${kind}" data-minute="${minutes}">${label ? `<span>${label}</span>` : ""}</div>`;
   }).join("");
 
-  const events = rows.map(({activity, date}) => {
+  const events = rows.map(({activity}) => {
     const project = projectById(activity.project_id);
+    const date = new Date(activity.start_at);
     const minutes = date.getHours() * 60 + date.getMinutes();
-    const top = (minutes - dayStartMinutes) / 60 * pixelsPerHour;
     const duration = activity.end_at ? formatDuration((new Date(activity.end_at) - date) / 60000) : "";
     const tone = ["green","orange","blue"].includes(project?.tone) ? project.tone : "green";
-    return `<article class="day-event activity-clickable tone-${tone}" data-activity="${activity.id}" tabindex="0" role="button" style="top:${top}px">
+    return `<article class="day-event activity-clickable tone-${tone}" data-activity="${activity.id}" data-minute="${minutes}" tabindex="0" role="button">
       <div class="event-body">
         <div class="event-time-inline">${timeText(activity.start_at)}${activity.end_at ? ` – ${timeText(activity.end_at)}` : ""}</div>
         <div class="event-title-row"><h3>${escapeHtml(activity.title)}</h3><span class="event-chevron">↗</span></div>
@@ -169,10 +173,68 @@ function renderToday() {
     </article>`;
   }).join("");
 
-  $("#day-timeline").innerHTML = `<div class="day-timeline-canvas" style="height:${axisHeight}px">
+  $("#day-timeline").innerHTML = `<div class="day-timeline-canvas">
     <div class="day-axis" aria-label="每日时间刻度，从05:00到24:00">${ticks}<div class="day-axis-line"></div></div>
     <div class="day-events">${events || `<div class="empty-day"><div class="empty-mark">◷</div><strong>这一天还没有活动记录</strong><p>发生了什么，可以慢慢补充进来。</p><button class="text-button" data-action="new-activity">记录一段活动</button></div>`}</div>
   </div>`;
+  layoutDayTimeline($("#day-timeline .day-timeline-canvas"));
+}
+function layoutDayTimeline(canvas) {
+  if (!canvas) return;
+  const start = 5 * 60;
+  const end = 24 * 60;
+  const pixelsPerHour = 64;
+  const gap = 18;
+  const baseY = minute => (minute - start) / 60 * pixelsPerHour;
+  const events = [...canvas.querySelectorAll(".day-event")];
+  const groups = [];
+  events.forEach(event => {
+    const minute = Number(event.dataset.minute);
+    let group = groups[groups.length - 1];
+    if (!group || group.minute !== minute) {
+      group = {minute, events:[], top:0, height:0};
+      groups.push(group);
+    }
+    group.events.push(event);
+  });
+
+  let previousBottom = 0;
+  groups.forEach(group => {
+    group.top = Math.max(baseY(group.minute), previousBottom ? previousBottom + gap : 0);
+    let cursor = group.top;
+    group.events.forEach(event => {
+      event.style.top = `${cursor}px`;
+      const height = event.getBoundingClientRect().height;
+      cursor += height + 8;
+    });
+    group.height = cursor - group.top - 8;
+    previousBottom = cursor - 8;
+  });
+
+  const anchors = [{minute:start,y:0}, ...groups.map(group => ({minute:group.minute,y:group.top})), {minute:end,y:Math.max(baseY(end),previousBottom + (groups.length ? gap : 0))}];
+  const uniqueAnchors = anchors.filter((anchor,index) => index === 0 || anchor.minute > anchors[index-1].minute);
+  const yForMinute = minute => {
+    const rightIndex = uniqueAnchors.findIndex(anchor => anchor.minute >= minute);
+    if (rightIndex <= 0) return rightIndex === 0 ? uniqueAnchors[0].y : uniqueAnchors[uniqueAnchors.length-1].y;
+    const left = uniqueAnchors[rightIndex-1], right = uniqueAnchors[rightIndex];
+    const ratio = (minute-left.minute)/(right.minute-left.minute);
+    return left.y + (right.y-left.y)*ratio;
+  };
+
+  canvas.querySelectorAll(".day-axis-tick").forEach(tick => {
+    tick.style.top = `${yForMinute(Number(tick.dataset.minute))}px`;
+  });
+  const height = yForMinute(end);
+  canvas.style.height = `${height}px`;
+  const line = canvas.querySelector(".day-axis-line");
+  if (line) line.style.bottom = "0";
+}
+if (!window.__lifeFlowTimelineResizeBound) {
+  window.__lifeFlowTimelineResizeBound = true;
+  window.addEventListener("resize", () => {
+    const canvas = $("#day-timeline .day-timeline-canvas");
+    if (canvas) requestAnimationFrame(() => layoutDayTimeline(canvas));
+  });
 }
 function renderCalendar() {
   const [year, month] = calendarMonth.split("-").map(Number);
