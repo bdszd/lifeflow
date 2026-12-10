@@ -477,7 +477,7 @@ body, button, input, textarea, select {
   .day-heading h1 { font-size: 28px !important; }
   .day-event .event-time strong { font-size: 14px !important; }
   .day-event .event-time span { font-size: 11px !important; }
-  .day-event .event-title-row h3 { font-size: 15px !important; }
+  .day-event .event-title-row h3 { font-size: 14px !important; }
   .day-event .event-body p { font-size: 13px !important; }
   .day-event .event-meta { font-size: 11px !important; }
 }
@@ -630,7 +630,7 @@ body, button, input, textarea, select {
   .day-event { padding-left: 19px; }
   .day-event:before { width: 19px; }
   .day-event .event-body { max-width: min(100%, calc(100vw - var(--axis-left) - 30px)); padding: 2px 5px 10px 10px !important; }
-  .day-event .event-title-row h3 { font-size: 13px !important; }
+  .day-event .event-title-row h3 { font-size: 12px !important; }
   .day-event .event-body p { font-size: 12px !important; }
   .day-event .event-meta { font-size: 10px !important; }
 }
