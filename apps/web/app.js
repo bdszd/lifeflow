@@ -18,13 +18,15 @@ let marks = [
 ];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let selectedProjectId=null;
+let selectedActivityId=null;
+let pendingMarkActivityId=null;
 const projectName=id=>projects.find(p=>p.id===id)?.name||"独立记录";
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateLabel=v=>v?new Date(v).toLocaleDateString("zh-CN",{month:"2-digit",day:"2-digit"}):"未记录时间";
 const sortActivities=(a,b)=>(b.start_at||"").localeCompare(a.start_at||"");
 
 function projectRow(p){return `<div class="project-row" data-project="${p.id}" role="button" tabindex="0"><div class="project-symbol symbol-${p.tone}">${p.symbol}</div><div class="project-row-main"><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.description||"暂无项目描述")}</small></div><span class="project-arrow">↗</span></div>`}
-function activityRow(a){const d=dateLabel(a.start_at);return `<div class="activity-row"><div class="activity-date"><strong>${d==="未记录时间"?"—":d.slice(3)}</strong>${d==="未记录时间"?"":d.slice(0,2)+"月"}</div><div class="activity-copy"><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(projectName(a.project_id))} · ${a.start_at?.slice(11,16)||"时间未记录"}</small></div></div>`}
+function activityRow(a){const d=dateLabel(a.start_at);return `<div class="activity-row activity-clickable" data-activity="${a.id}" role="button" tabindex="0"><div class="activity-date"><strong>${d==="未记录时间"?"—":d.slice(3)}</strong>${d==="未记录时间"?"":d.slice(0,2)+"月"}</div><div class="activity-copy"><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(projectName(a.project_id))} · ${a.start_at?.slice(11,16)||"时间未记录"}</small></div><span class="project-arrow">↗</span></div>`}
 function render(){
   $("#stat-projects").textContent=projects.length;$("#stat-activities").textContent=activities.length;$("#stat-marks").textContent=marks.length;
   $("#project-count").textContent=projects.length+" 个项目";
@@ -42,7 +44,7 @@ function renderTimeline(){
   const mode=$(".segmented button.selected")?.dataset.filter||"all",selected=$("#timeline-project-filter").value;
   const rows=activities.filter(a=>(mode==="all"||(mode==="project"&&a.project_id)||(mode==="independent"&&!a.project_id))&&(selected==="all"||a.project_id===selected)).sort(sortActivities);
   const groups={};rows.forEach(a=>{const day=a.start_at?.slice(0,10)||"时间未记录";(groups[day]??=[]).push(a)});
-  $("#timeline-list").innerHTML=Object.entries(groups).map(([day,items])=>`<div class="timeline-day"><div class="timeline-day-label"><strong>${day==="时间未记录"?"—":day.slice(8,10)}</strong>${day==="时间未记录"?day:day.slice(0,7)}</div><div class="timeline-events">${items.map(a=>`<article class="timeline-event"><strong>${escapeHtml(a.title)}</strong><p>${escapeHtml(a.content||"尚未补充内容")}</p><small>${escapeHtml(projectName(a.project_id))} · ${a.start_at?.slice(11,16)||"时间未记录"}${a.end_at?" – "+a.end_at.slice(11,16):""}</small></article>`).join("")}</div></div>`).join("")||'<p class="muted">这里还没有符合条件的活动记录。</p>';
+  $("#timeline-list").innerHTML=Object.entries(groups).map(([day,items])=>`<div class="timeline-day"><div class="timeline-day-label"><strong>${day==="时间未记录"?"—":day.slice(8,10)}</strong>${day==="时间未记录"?day:day.slice(0,7)}</div><div class="timeline-events">${items.map(a=>`<article class="timeline-event activity-clickable" data-activity="${a.id}" role="button" tabindex="0"><strong>${escapeHtml(a.title)}</strong><p>${escapeHtml(a.content||"尚未补充内容")}</p><small>${escapeHtml(projectName(a.project_id))} · ${a.start_at?.slice(11,16)||"时间未记录"}${a.end_at?" – "+a.end_at.slice(11,16):""}</small><span class="event-open">查看详情 ↗</span></article>`).join("")}</div></div>`).join("")||'<p class="muted">这里还没有符合条件的活动记录。</p>';
 }
 function renderMarks(){
   $("#all-marks").innerHTML=marks.slice().sort((a,b)=>(b.marked_at||"").localeCompare(a.marked_at||"")).map(m=>`<article class="large-mark"><div class="large-mark-icon">◇</div><div><h3>${escapeHtml(m.title)}</h3><p>${escapeHtml(m.content||"尚未补充内容")}</p><small>${escapeHtml(projectName(m.project_id))} · ${escapeHtml(m.marked_at||"时间未记录")}</small></div></article>`).join("")||'<p class="muted">还没有重要节点。</p>';
@@ -65,10 +67,45 @@ function renderProjectDetail(){
     </div>
     <section class="panel detail-section"><div class="section-heading"><div><p class="eyebrow">PROJECT OUTLINE</p><h2>项目脉络</h2></div></div><p class="detail-outline">${escapeHtml(p.outline||"这条项目脉络还没有补充内容。")}</p></section>
     <div class="detail-columns">
-      <section class="panel detail-section"><div class="section-heading"><div><p class="eyebrow">ACTIVITY HISTORY</p><h2>项目活动</h2></div><span class="muted">${rows.length} 条</span></div><div class="detail-record-list">${rows.map(a=>`<article class="detail-record"><span class="detail-record-date">${escapeHtml(dateLabel(a.start_at))} · ${a.start_at?.slice(11,16)||"时间未记录"}</span><strong>${escapeHtml(a.title)}</strong><p>${escapeHtml(a.content||"尚未补充内容")}</p></article>`).join("")||'<p class="empty-state">这个项目还没有活动记录。</p>'}</div></section>
+      <section class="panel detail-section"><div class="section-heading"><div><p class="eyebrow">ACTIVITY HISTORY</p><h2>项目活动</h2></div><span class="muted">${rows.length} 条</span></div><div class="detail-record-list">${rows.map(a=>`<article class="detail-record activity-clickable" data-activity="${a.id}" role="button" tabindex="0"><span class="detail-record-date">${escapeHtml(dateLabel(a.start_at))} · ${a.start_at?.slice(11,16)||"时间未记录"}</span><strong>${escapeHtml(a.title)}</strong><p>${escapeHtml(a.content||"尚未补充内容")}</p><span class="event-open">查看活动 ↗</span></article>`).join("")||'<p class="empty-state">这个项目还没有活动记录。</p>'}</div></section>
       <section class="panel detail-section"><div class="section-heading"><div><p class="eyebrow">MILESTONES</p><h2>重要节点</h2></div><span class="muted">${milestones.length} 个</span></div><div class="detail-record-list">${milestones.map(m=>`<article class="detail-record milestone-record"><span class="detail-record-date">${escapeHtml(m.marked_at||"时间未记录")}</span><strong>${escapeHtml(m.title)}</strong><p>${escapeHtml(m.content||"尚未补充内容")}</p></article>`).join("")||'<p class="empty-state">还没有主动标记的重要节点。</p>'}</div></section>
     </div>`;
 }
+function formatDateTime(value){
+  if(!value)return "未记录";
+  const d=new Date(value);
+  return Number.isNaN(d.getTime())?"未记录":d.toLocaleString("zh-CN",{year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"});
+}
+function renderActivityDetail(){
+  const a=activities.find(item=>item.id===selectedActivityId);if(!a)return;
+  const relatedMarks=marks.filter(m=>m.activity_id===a.id);
+  const duration=a.start_at&&a.end_at?Math.max(0,Math.round((new Date(a.end_at)-new Date(a.start_at))/60000)):null;
+  $("#activity-detail-content").innerHTML=`
+    <div class="page-heading project-detail-heading">
+      <div><p class="eyebrow">ACTIVITY / DETAIL</p><h1>${escapeHtml(a.title)}</h1><p class="subheading">${escapeHtml(projectName(a.project_id))} · 一段真实发生的经历</p></div>
+      ${a.project_id?'<div class="detail-actions"><button class="primary-button" data-activity-action="mark">◇ 将这段活动标记为重要节点</button></div>':""}
+    </div>
+    <div class="detail-stats">
+      <article class="stat-card"><span>开始时间</span><strong class="detail-date">${escapeHtml(formatDateTime(a.start_at))}</strong><small>活动开始</small></article>
+      <article class="stat-card"><span>结束时间</span><strong class="detail-date">${escapeHtml(formatDateTime(a.end_at))}</strong><small>活动结束</small></article>
+      <article class="stat-card"><span>持续时长</span><strong class="detail-date">${duration===null?"未记录":duration<60?duration+" 分钟":Math.floor(duration/60)+" 小时"+(duration%60?duration%60+" 分钟":"")}</strong><small>仅在起止时间都存在时计算</small></article>
+    </div>
+    <section class="panel detail-section">
+      <div class="section-heading"><div><p class="eyebrow">WHAT HAPPENED</p><h2>活动内容</h2></div></div>
+      <p class="detail-outline activity-content">${escapeHtml(a.content||"这段活动还没有补充具体内容。")}</p>
+    </section>
+    <div class="detail-columns">
+      <section class="panel detail-section">
+        <div class="section-heading"><div><p class="eyebrow">PROJECT CONTEXT</p><h2>所属项目</h2></div></div>
+        ${a.project_id?'<button class="related-project-link" data-open-project="'+a.project_id+'">查看项目详情 ↗</button>': '<p class="empty-state">这是一段独立活动，没有归属于任何项目。</p>'}
+      </section>
+      <section class="panel detail-section">
+        <div class="section-heading"><div><p class="eyebrow">LINKED MILESTONES</p><h2>关联的重要节点</h2></div><span class="muted">${relatedMarks.length} 个</span></div>
+        <div class="detail-record-list">${relatedMarks.map(m=>`<article class="detail-record milestone-record"><span class="detail-record-date">${escapeHtml(m.marked_at||"时间未记录")}</span><strong>${escapeHtml(m.title)}</strong><p>${escapeHtml(m.content||"尚未补充内容")}</p></article>`).join("")||'<p class="empty-state">还没有与这段活动关联的重要节点。</p>'}</div>
+      </section>
+    </div>`;
+}
+function openActivity(id){if(!activities.some(a=>a.id===id))return;selectedActivityId=id;renderActivityDetail();$("#activity-back").onclick=()=>{if(selectedProjectId&&activities.find(a=>a.id===id)?.project_id===selectedProjectId)go("project-detail");else go("timeline")};go("activity-detail")}
 function go(page){
   $$(".page").forEach(el=>el.classList.toggle("active",el.id==="page-"+page));
   $$(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.page===(page==="project-detail"?"projects":page)));
@@ -76,7 +113,8 @@ function go(page){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function openProject(id){if(!projects.some(p=>p.id===id))return;selectedProjectId=id;renderProjectDetail();go("project-detail")}
-function openDialog(type,projectId=null){
+function openDialog(type,projectId=null,activityId=null){
+  pendingMarkActivityId=type==="mark"?activityId:null;
   const form=$("#record-form");form.reset();$("#record-type").value=type;
   const config={project:{title:"新建项目",project:false,content:true,time:false,mark:false},activity:{title:"记录一段活动",project:true,content:true,time:true,mark:false},mark:{title:"添加重要节点",project:true,content:true,time:false,mark:true}};
   const c=config[type];$("#dialog-title").textContent=c.title;$("#project-field").hidden=!c.project;$("#content-field").hidden=!c.content;$("#time-fields").hidden=!c.time;$("#mark-date-field").hidden=!c.mark;
@@ -100,15 +138,18 @@ $("#record-form").addEventListener("submit",e=>{
     if(start_at&&end_at&&new Date(end_at)<new Date(start_at)){alert("结束时间不能早于开始时间。");return}
     activities.unshift({id:crypto.randomUUID(),title,content,project_id,start_at,end_at});
   }
-  if(type==="mark"){if(!project_id){alert("重要节点必须选择所属项目。");return}marks.unshift({id:crypto.randomUUID(),title,content,project_id,activity_id:null,marked_at:$("#record-marked").value||null})}
-  $("#record-dialog").close();render();
+  if(type==="mark"){if(!project_id){alert("重要节点必须选择所属项目。");return}marks.unshift({id:crypto.randomUUID(),title,content,project_id,activity_id:pendingMarkActivityId,marked_at:$("#record-marked").value||null})}
+  $("#record-dialog").close();pendingMarkActivityId=null;render();
   if(type==="project")go("projects");
   if((type==="activity"||type==="mark")&&selectedProjectId&&project_id===selectedProjectId)go("project-detail");
 });
 document.addEventListener("click",e=>{
+  const activity=e.target.closest("[data-activity]");if(activity){openActivity(activity.dataset.activity);return}
+  const relatedProject=e.target.closest("[data-open-project]");if(relatedProject){openProject(relatedProject.dataset.openProject);return}
+  const activityAction=e.target.closest("[data-activity-action]");if(activityAction&&selectedActivityId){const a=activities.find(x=>x.id===selectedActivityId);openDialog("mark",a?.project_id,selectedActivityId);return}
   const card=e.target.closest("[data-project]");if(card){openProject(card.dataset.project);return}
   const action=e.target.closest("[data-detail-action]");if(action&&selectedProjectId)openDialog(action.dataset.detailAction,selectedProjectId);
 });
-document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-project][role=button]")){e.preventDefault();openProject(e.target.dataset.project)}});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-project][role=button], [data-activity][role=button]")){e.preventDefault();e.target.matches("[data-activity]")?openActivity(e.target.dataset.activity):openProject(e.target.dataset.project)}});
 $("#today-label").textContent=new Date().toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"short"});
 render();
