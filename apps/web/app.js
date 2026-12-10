@@ -390,7 +390,7 @@ document.addEventListener("contextmenu",e=>{
 });
 document.addEventListener("click",e=>{
  const directDelete=e.target.closest("[data-delete-direct]");if(directDelete){const ok=confirm("确定将这个项目及其活动记录、重要节点一起移入回收站吗？");if(ok)trashItem(directDelete.dataset.deleteDirect,directDelete.dataset.id);return;}
- const edit=e.target.closest("[data-edit]");if(edit){openEdit(edit.dataset.edit,edit.dataset.id);return;}
+ const edit=e.target.closest("[data-edit]");if(edit&&!e.target.closest("[data-inline-edit]")){openEdit(edit.dataset.edit,edit.dataset.id);return;}
  const menuTrigger=e.target.closest("[data-item-menu]");if(menuTrigger){const r=menuTrigger.getBoundingClientRect();showItemMenu(menuTrigger.dataset.itemMenu,menuTrigger.dataset.id,r.right,r.bottom);return;}
  const menuEdit=e.target.closest("[data-menu-edit]");if(menuEdit){$("#item-menu").hidden=true;openEdit(menuEdit.dataset.menuEdit,menuEdit.dataset.id);return;}
  const menuDelete=e.target.closest("[data-menu-delete]");if(menuDelete){$("#item-menu").hidden=true;trashItem(menuDelete.dataset.menuDelete,menuDelete.dataset.id);return;}
