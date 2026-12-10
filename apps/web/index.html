@@ -36,11 +36,17 @@
         </div>
         <div class="day-controls">
           <button class="quiet-button" id="previous-day" aria-label="前一天">←</button>
-          <input id="date-picker" type="date" aria-label="选择日期">
+          <div class="calendar-wrap">
+            <button class="calendar-toggle" id="calendar-toggle" aria-label="打开日历"><span class="calendar-icon" aria-hidden="true">▦</span><span id="calendar-current"></span><span class="calendar-caret">⌄</span></button>
+            <div class="calendar-popover" id="calendar-popover" hidden>
+              <div class="calendar-head"><button class="calendar-month-button" id="calendar-prev" aria-label="上个月">‹</button><strong id="calendar-month-label"></strong><button class="calendar-month-button" id="calendar-next" aria-label="下个月">›</button></div>
+              <div class="calendar-grid calendar-weekdays"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+              <div class="calendar-grid" id="calendar-days"></div>
+            </div>
+          </div>
           <button class="quiet-button" id="next-day" aria-label="后一天">→</button>
           <button class="today-button" id="jump-today">回到今天</button>
         </div>
-        <div class="day-summary" id="day-summary"></div>
         <div class="day-timeline" id="day-timeline"></div>
       </section>
 
