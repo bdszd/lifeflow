@@ -978,3 +978,12 @@ body, button, input, textarea, select {
 .delete-confirm-danger.is-permanent{background:#c94f4b;color:#fff}
 .delete-confirm-danger.is-permanent:hover{background:#b83e3a}
 @media(max-width:520px){.delete-confirm-content{padding:24px}.delete-confirm-actions button{flex:1}}
+
+
+/* Keep the activity time and title on one line without changing their type sizes. */
+.event-heading-line { display:flex; align-items:baseline; flex-wrap:wrap; column-gap:16px; row-gap:2px; }
+.event-heading-line .event-time-inline { margin-bottom:0; flex:0 0 auto; }
+.event-heading-line .event-title-row { display:inline-flex; min-width:0; }
+@media(max-width:700px) {
+  .event-heading-line { column-gap:10px; }
+}
