@@ -62,6 +62,7 @@ const sortActivities = (a, b) => (a.start_at || "9999").localeCompare(b.start_at
 
 let currentPage = "today";
 let selectedDate = today();
+let calendarMonth = today().slice(0, 7);
 let selectedProjectId = null;
 let selectedActivityId = null;
 let selectedMarkId = null;
@@ -86,30 +87,44 @@ function renderToday() {
   const isToday = selectedDate === today();
   $("#selected-date-title").textContent = isToday ? "时间轴" : parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {month:"long",day:"numeric",weekday:"long"});
   $("#selected-date-subtitle").textContent = isToday ? "几孤风月，屡变星霜。" : parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric"});
-  $("#date-picker").value = selectedDate;
+  $("#calendar-current").textContent = parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric"});
+  renderCalendar();
+
   const rows = activities.filter(a => a.start_at && a.start_at.slice(0,10) === selectedDate).sort(sortActivities);
-  const totalMinutes = rows.reduce((sum, a) => {
-    if (!a.start_at || !a.end_at) return sum;
-    const minutes = (new Date(a.end_at) - new Date(a.start_at)) / 60000;
-    return sum + (Number.isFinite(minutes) && minutes > 0 ? minutes : 0);
-  }, 0);
-  $("#day-summary").innerHTML = rows.length
-    ? `<span>${rows.length} 段活动</span><i></i><span>${totalMinutes ? formatDuration(totalMinutes) : "时长未完整记录"}</span>`
-    : "";
-  $("#day-timeline").innerHTML = rows.length
-    ? rows.map(activity => {
-        const project = projectById(activity.project_id);
-        const duration = activity.start_at && activity.end_at ? formatDuration((new Date(activity.end_at) - new Date(activity.start_at)) / 60000) : "";
-        return `<article class="day-event activity-clickable" data-activity="${activity.id}" tabindex="0" role="button">
-          <div class="event-time"><strong>${timeText(activity.start_at)}</strong>${activity.end_at ? `<span>至 ${timeText(activity.end_at)}</span>` : ""}</div>
-          <div class="event-rail"><i></i></div>
-          <div class="event-body"><div class="event-title-row"><h3>${escapeHtml(activity.title)}</h3><span class="event-chevron">↗</span></div>
-            ${activity.content ? `<p>${escapeHtml(activity.content)}</p>` : ""}
-            <div class="event-meta"><span class="project-dot symbol-${project?.tone || "green"}"></span><span>${escapeHtml(projectName(activity.project_id))}</span>${duration ? `<span class="meta-separator">·</span><span>${duration}</span>` : ""}</div>
-          </div>
-        </article>`;
-      }).join("")
-    : `<div class="empty-day"><div class="empty-mark">◷</div><strong>这一天还没有活动记录</strong><p>发生了什么，可以慢慢补充进来。</p><button class="text-button" data-action="new-activity">记录一段活动</button></div>`;
+  const hourLines = Array.from({length:25}, (_, hour) =>
+    `<div class="timeline-hour" style="top:${hour * 60}%;"><span>${String(hour).padStart(2,"0")}:00</span><i></i></div>`
+  ).join("");
+  const blocks = rows.map(activity => {
+    const project = projectById(activity.project_id);
+    const start = activity.start_at ? Number(activity.start_at.slice(11,13)) * 60 + Number(activity.start_at.slice(14,16)) : 0;
+    let end = activity.end_at ? Number(activity.end_at.slice(11,13)) * 60 + Number(activity.end_at.slice(14,16)) : start + 30;
+    if (end <= start) end = start + 30;
+    end = Math.min(1440, end);
+    const top = Math.max(0, Math.min(1439, start));
+    const height = Math.max(24, end - top);
+    const tone = ["green","orange","blue"].includes(project?.tone) ? project.tone : "green";
+    return `<article class="timeline-block tone-${tone} activity-clickable" data-activity="${activity.id}" tabindex="0" role="button" style="--event-top:${top / 60}%;--event-height:${height / 60}%;">
+      <span class="timeline-block-time">${timeText(activity.start_at)}${activity.end_at ? ` – ${timeText(activity.end_at)}` : ""}</span>
+      <strong>${escapeHtml(activity.title)}</strong>
+      <span class="timeline-block-project">${escapeHtml(projectName(activity.project_id))}</span>
+    </article>`;
+  }).join("");
+  $("#day-timeline").innerHTML = `<div class="full-day-timeline"><div class="timeline-hours">${hourLines}</div><div class="timeline-events">${blocks}</div></div>`;
+}
+
+function renderCalendar() {
+  const [year, month] = calendarMonth.split("-").map(Number);
+  const firstDay = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  $("#calendar-month-label").textContent = `${year}年${month}月`;
+  const cells = [];
+  for (let i = 0; i < firstDay; i++) cells.push('<span class="calendar-blank"></span>');
+  for (let day = 1; day <= daysInMonth; day++) {
+    const value = `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+    const classes = ["calendar-day", value === selectedDate ? "selected" : "", value === today() ? "is-today" : ""].filter(Boolean).join(" ");
+    cells.push(`<button class="${classes}" data-calendar-date="${value}">${day}</button>`);
+  }
+  $("#calendar-days").innerHTML = cells.join("");
 }
 function formatDuration(minutes) {
   if (!Number.isFinite(minutes) || minutes <= 0) return "";
@@ -289,7 +304,11 @@ document.addEventListener("keydown", event => {
 $("#previous-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, -1); renderToday(); });
 $("#next-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, 1); renderToday(); });
 $("#jump-today").addEventListener("click", () => { selectedDate = today(); renderToday(); });
-$("#date-picker").addEventListener("change", event => { if (event.target.value) { selectedDate = event.target.value; renderToday(); } });
+$("#calendar-toggle").addEventListener("click", () => { const popover = $("#calendar-popover"); popover.hidden = !popover.hidden; });
+$("#calendar-prev").addEventListener("click", () => { const [y,m] = calendarMonth.split("-").map(Number); const d = new Date(y,m-2,1); calendarMonth = localDateString(d).slice(0,7); renderCalendar(); });
+$("#calendar-next").addEventListener("click", () => { const [y,m] = calendarMonth.split("-").map(Number); const d = new Date(y,m,1); calendarMonth = localDateString(d).slice(0,7); renderCalendar(); });
+$("#calendar-days").addEventListener("click", event => { const button = event.target.closest("[data-calendar-date]"); if (!button) return; selectedDate = button.dataset.calendarDate; calendarMonth = selectedDate.slice(0,7); $("#calendar-popover").hidden = true; renderToday(); });
+document.addEventListener("click", event => { if (!event.target.closest(".calendar-wrap")) $("#calendar-popover").hidden = true; });
 $("#activity-back").addEventListener("click", () => showPage(activityReturnPage));
 $("#mark-back").addEventListener("click", () => showPage(markReturnPage));
 $("#today-label").textContent = new Date().toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
