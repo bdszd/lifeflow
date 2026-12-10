@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f1f4f7">
+<title>LifeFlow · 视觉方向预览</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f4f7;--surface:#fff;--soft:#e8edf2;--ink:#19283a;--text:#35465a;--muted:#596a7d;--line:#d8e0e8;--accent:#b9573e;--accent-soft:#f5e7e2;--blue:#58738f;--green:#527568;--serif:"Noto Serif SC","Songti SC",serif;--sans:"Manrope","Noto Sans SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit}
+.site-header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(32px,calc((100vw - 1320px)/2));background:rgba(255,255,255,.76)}
+.brand{font:800 22px/1 var(--sans);letter-spacing:-1px}
+.brand span{color:var(--accent)}
+.nav{display:flex;align-items:center;gap:34px;color:#526276;font-size:14px;font-weight:600}
+.nav a:first-child{color:var(--ink)}
+.header-right{font-size:13px;color:var(--muted)}
+main{max-width:1320px;margin:0 auto;padding:66px 42px 100px}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:50px;align-items:end;padding:0 0 48px;border-bottom:1px solid var(--line)}
+.kicker{display:flex;align-items:center;gap:10px;color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.04em;margin-bottom:18px}
+.kicker:before{content:"";width:26px;height:2px;background:var(--accent)}
+h1{font:600 clamp(38px,4.3vw,60px)/1.24 var(--serif);letter-spacing:-.035em;margin:0;max-width:780px;text-wrap:balance}
+.lead{font-size:17px;line-height:1.8;color:var(--muted);max-width:620px;margin:18px 0 0}
+.year-note{border-left:2px solid var(--accent);padding:6px 0 6px 20px;color:var(--muted);font-size:14px}
+.year-note strong{display:block;font:800 38px/1.1 var(--sans);letter-spacing:-.06em;color:var(--ink);margin-bottom:6px}
+.content{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.8fr);gap:72px;padding-top:52px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:24px}
+.section-head h2{font-size:24px;line-height:1.3;margin:0;font-weight:700;letter-spacing:-.03em}
+.section-head span{font-size:13px;color:var(--muted)}
+.timeline{position:relative;padding-left:38px}
+.timeline:before{content:"";position:absolute;left:8px;top:9px;bottom:16px;width:1px;background:#c5d0dc}
+.day{position:relative;padding:0 0 30px}
+.day:before{content:"";position:absolute;left:-35px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 5px var(--bg)}
+.day.featured:before{background:var(--accent);box-shadow:0 0 0 5px var(--accent-soft)}
+.day-date{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;font-weight:600;margin-bottom:8px}
+.day-date b{font:700 15px var(--sans);color:var(--ink)}
+.entry{padding:0 0 20px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.entry:last-child{border:0;margin-bottom:0}
+.entry h3{font-size:19px;line-height:1.45;margin:0 0 7px;font-weight:700;letter-spacing:-.02em}
+.entry p{font-size:15px;line-height:1.8;color:var(--text);margin:0;max-width:680px}
+.entry-meta{font-size:13px;color:var(--muted);margin-top:9px}
+.entry-meta em{font-style:normal;color:var(--blue);font-weight:600}
+.side-section{margin-bottom:42px}
+.project-list{list-style:none;padding:0;margin:0}
+.project-list li{padding:17px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:4px 1fr;gap:15px}
+.project-list li:last-child{border:0}
+.project-bar{background:var(--blue);border-radius:4px}
+.project-list li:nth-child(2) .project-bar{background:var(--accent)}
+.project-list li:nth-child(3) .project-bar{background:var(--green)}
+.project-list strong{display:block;font-size:17px;font-weight:700}
+.project-list p{font-size:14px;color:var(--muted);margin:4px 0 0;line-height:1.65}
+.mark-list{border-top:1px solid var(--line)}
+.mark{padding:16px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:54px 1fr;gap:12px}
+.mark time{font:700 13px var(--sans);color:var(--accent);padding-top:2px}
+.mark strong{font-size:15px;line-height:1.5}
+.mark p{font-size:13px;color:var(--muted);margin:4px 0 0}
+.preview-note{margin-top:56px;padding:16px 20px;background:var(--soft);color:#42546a;font-size:13px;border-radius:8px}
+@media(max-width:800px){.site-header{height:auto;min-height:68px;padding:16px 22px;flex-wrap:wrap;gap:14px}.nav{order:3;width:100%;gap:22px;overflow:auto;padding:3px 0}.header-right{margin-left:auto}main{padding:42px 22px 70px}.intro{grid-template-columns:1fr;gap:24px;padding-bottom:32px}.year-note{max-width:220px}.content{grid-template-columns:1fr;gap:42px;padding-top:38px}}
+@media(max-width:480px){.brand{font-size:20px}.nav{gap:18px;font-size:13px}main{padding-left:18px;padding-right:18px}h1{font-size:36px}.lead{font-size:16px}.section-head h2{font-size:22px}.timeline{padding-left:30px}.timeline:before{left:6px}.day:before{left:-28px}.entry h3{font-size:18px}.entry p{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#">Life<span>Flow</span></a>
+  <nav class="nav" aria-label="主导航"><a href="#">总览</a><a href="#">项目</a><a href="#">活动</a><a href="#">重要节点</a><a href="#">回顾</a></nav>
+  <div class="header-right">个人档案 · 2026</div>
+</header>
+<main>
+  <section class="intro">
+    <div>
+      <div class="kicker">生活档案 · 持续生长</div>
+      <h1>走过的每一段路，<br>都在慢慢成为你。</h1>
+      <p class="lead">这里不安排未来，也不催促你完成什么。它只认真收好那些已经发生的事。</p>
+    </div>
+    <div class="year-note"><strong>2026</strong>你的生活，正在留下新的线索。</div>
+  </section>
+  <div class="content">
+    <section>
+      <div class="section-head"><h2>最近发生</h2><span>按时间排列</span></div>
+      <div class="timeline">
+        <article class="day featured">
+          <div class="day-date"><b>12月 10日</b> 星期四</div>
+          <div class="entry"><h3>梳理 LifeFlow 的交互协议</h3><p>明确 Project、Activity、Mark 的职责，以及 W / R / Review 的使用方式。</p><div class="entry-meta"><em>LifeFlow</em>　09:30 — 10:40</div></div>
+        </article>
+        <article class="day">
+          <div class="day-date"><b>12月 9日</b> 星期三</div>
+          <div class="entry"><h3>完成 API 基础结构</h3><p>建立三个核心业务模块及其基础读写接口。</p><div class="entry-meta"><em>LifeFlow</em>　15:00 — 17:10</div></div>
+          <div class="entry"><h3>整理农场世界的季节设定</h3><p>确定从秋种时期开始，参考淮河源附近的平原环境。</p><div class="entry-meta"><em>Euler Farm</em>　11:00 — 12:15</div></div>
+        </article>
+        <article class="day">
+          <div class="day-date"><b>12月 8日</b> 星期二</div>
+          <div class="entry"><h3>学习 Rust 异步与线程模型</h3><p>从线程池和运行时调度的区别切入。</p><div class="entry-meta"><em>Rust 学习</em>　19:00 — 20:30</div></div>
+        </article>
+      </div>
+    </section>
+    <aside>
+      <section class="side-section">
+        <div class="section-head"><h2>正在延伸</h2><span>3 条脉络</span></div>
+        <ul class="project-list">
+          <li><i class="project-bar"></i><div><strong>LifeFlow</strong><p>记录真实生活与长期变化</p></div></li>
+          <li><i class="project-bar"></i><div><strong>Euler Farm</strong><p>一个从秋种开始的像素农场</p></div></li>
+          <li><i class="project-bar"></i><div><strong>Rust 学习</strong><p>从项目实践连接系统知识</p></div></li>
+        </ul>
+      </section>
+      <section class="side-section">
+        <div class="section-head"><h2>留下的标记</h2><span>重要节点</span></div>
+        <div class="mark-list">
+          <article class="mark"><time>12.09</time><div><strong>LifeFlow 后端基础结构建立</strong><p>三个核心模块有了最初的边界。</p></div></article>
+          <article class="mark"><time>12.08</time><div><strong>确定 LifeFlow 的记录理念</strong><p>它不是任务管理器，而是生活档案。</p></div></article>
+          <article class="mark"><time>12.06</time><div><strong>开始系统学习 Rust</strong><p>从具体项目出发建立知识脉络。</p></div></article>
+        </div>
+      </section>
+    </aside>
+  </div>
+  <div class="preview-note">视觉方向预览 · 页面内容取自当前仓库的演示数据；字体使用 Noto Sans SC / Noto Serif SC + Manrope。此页不连接后端，也不会修改现有记录。</div>
+</main>
+</body>
+</html>
