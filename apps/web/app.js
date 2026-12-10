@@ -360,7 +360,9 @@ $("#record-form").addEventListener("submit", event => {
   showPage("marks");
 });
 
-document.addEventListener("click", event => {\n  const searchResult = event.target.closest("[data-search-type]");\n  if (searchResult) { openSearchResult(searchResult.dataset.searchType, searchResult.dataset.searchId); return; }
+document.addEventListener("click", event => {
+  const searchResult = event.target.closest("[data-search-type]");
+  if (searchResult) { openSearchResult(searchResult.dataset.searchType, searchResult.dataset.searchId); return; }
   if (event.target.closest("#marks-view-toggle")) {
     marksByProject = !marksByProject;
     renderMarks();
