@@ -593,14 +593,13 @@ body, button, input, textarea, select {
   content: "";
   position: absolute;
   left: 0;
-  top: 14px;
+  top: 0;
+  bottom: 0;
   width: 22px;
-  height: 2px;
-  border-radius: 999px;
 }
-.day-event.tone-green:before { background: #91a99a; }
-.day-event.tone-orange:before { background: #c5a27e; }
-.day-event.tone-blue:before { background: #91a8b7; }
+.day-event.tone-green:before { background: rgba(145,169,154,.28); }
+.day-event.tone-orange:before { background: rgba(197,162,126,.28); }
+.day-event.tone-blue:before { background: rgba(145,168,183,.28); }
 .day-event .event-body {
   position: relative;
   display: inline-block;
