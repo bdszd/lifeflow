@@ -649,3 +649,32 @@ body, button, input, textarea, select {
 @media (max-width: 700px) {
   #page-projects .page-heading h1 { font-size: 28px !important; }
 }
+
+
+/* Give the activity dialog enough room for both native date-time controls. */
+.record-dialog {
+  width: min(640px, calc(100% - 28px));
+}
+.record-dialog form,
+.record-dialog label,
+.form-row {
+  min-width: 0;
+}
+.form-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.record-dialog input[type="datetime-local"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  .record-dialog {
+    width: calc(100% - 24px);
+    padding: 22px 20px;
+  }
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
