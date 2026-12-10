@@ -25,7 +25,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
   if (saved && Array.isArray(saved.projects) && Array.isArray(saved.activities) && Array.isArray(saved.marks)) {
     projects.splice(0, projects.length, ...saved.projects);
-    activities = saved.activities.filter(a => projects.some(p => p.id === a.project_id));
+    activities = saved.activities.filter(a => projects.some(p => p.id === a.project_id) || (saved.trash || []).some(t => t.type === "project" && t.item.id === a.project_id));
     marks = saved.marks;
     trash = Array.isArray(saved.trash) ? saved.trash : [];
   }
@@ -234,7 +234,7 @@ function renderActivityDetail() {
   if (!activity) return;
   const relatedMarks = marks.filter(mark => mark.activity_id === activity.id);
   $("#activity-detail-content").innerHTML = `
-    <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}</p></div></div>
+    <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}</p></div><div class="detail-actions"><button class="icon-action" data-item-menu="activity" data-id="${activity.id}" aria-label="更多活动操作">···</button></div></div>
     <div class="activity-detail-meta"><div><span>日期</span><strong>${dateText(activity.start_at)}</strong></div><div><span>开始</span><strong>${timeText(activity.start_at)}</strong></div><div><span>结束</span><strong>${timeText(activity.end_at)}</strong></div></div>
     <section class="project-outline"><h2>活动内容</h2><p>${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p></section>
     <section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2><button class="icon-action" data-edit="reflection" data-id="${activity.id}" aria-label="编辑心得">✎</button></div><p>${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>
@@ -331,7 +331,7 @@ function trashItem(type,id){
  const group=crypto.randomUUID();const now=new Date().toISOString();
  const add=(t,item)=>trash.push({type:t,item,deleted_at:now,group});
  if(type==="project"){const p=projectById(id);if(!p)return;add("project",p);activities.filter(x=>x.project_id===id).forEach(x=>add("activity",x));marks.filter(x=>x.project_id===id).forEach(x=>add("mark",x));projects=projects.filter(x=>x.id!==id);activities=activities.filter(x=>x.project_id!==id);marks=marks.filter(x=>x.project_id!==id);if(selectedProjectId===id)showPage("projects");}
- else if(type==="activity"){const item=activityById(id);if(!item)return;add(type,item);activities=activities.filter(x=>x.id!==id);marks=marks.map(m=>m.activity_id===id?{...m,activity_id:null}:m);}
+ else if(type==="activity"){const item=activityById(id);if(!item)return;add(type,item);activities=activities.filter(x=>x.id!==id);}
  else {const item=marks.find(x=>x.id===id);if(!item)return;add(type,item);marks=marks.filter(x=>x.id!==id);}
  persistState();updateTrashCount();if(currentPage!=="projects"||type!=="project")showPage(currentPage);
 }
