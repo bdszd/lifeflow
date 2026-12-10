@@ -691,43 +691,30 @@ body, button, input, textarea, select {
 }
 
 
-/* Marks page: switch between chronological list and project grouping. */
+/* Single icon toggle for marks presentation mode. */
 .marks-heading-actions {
   display: flex;
   align-items: center;
   gap: 14px;
   flex: none;
 }
-.view-switch {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px;
-  gap: 2px;
+.view-toggle {
+  width: 38px;
+  height: 38px;
+  display: inline-grid;
+  place-items: center;
   border: 1px solid #e5e5ea;
   border-radius: 10px;
   background: #f5f5f7;
-}
-.view-switch-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: #77777d;
-  font-size: 12px;
-  white-space: nowrap;
+  color: #55565c;
+  font-size: 19px;
   transition: background .15s, color .15s, box-shadow .15s;
 }
-.view-switch-button > span:first-child { font-size: 16px; }
-.view-switch-button.active {
-  background: #fff;
-  color: #24252a;
-  box-shadow: 0 1px 4px #1d1d1f18;
+.view-toggle:hover {
+  background: #ebebef;
+  color: #1d1d1f;
 }
+.view-toggle:active { transform: scale(.96); }
 .marks-by-project { display: grid; gap: 27px; }
 .mark-project-heading {
   display: flex;
@@ -748,7 +735,6 @@ body, button, input, textarea, select {
 }
 .mark-project-group .mark-row:first-of-type { border-top: 0; }
 @media (max-width: 700px) {
-  .marks-heading-actions { flex-direction: column-reverse; align-items: flex-end; gap: 9px; }
-  .view-switch-button { min-height: 31px; padding: 0 9px; font-size: 11px; }
+  .view-toggle { width: 35px; height: 35px; }
   .mark-project-heading h2 { font-size: 14px; }
 }
