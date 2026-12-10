@@ -47,3 +47,28 @@
 .mark-clickable:hover{background:#f8f8f3}
 .large-mark.mark-clickable{border-radius:10px;padding:15px}
 .large-mark.mark-clickable .event-open,.mark-card.mark-clickable .event-open{display:block;font-size:10px;color:#8a967f;margin-top:8px}
+
+
+/* Homepage record map */
+.record-map{background:#fff;border:1px solid #eeede7;border-radius:12px;padding:20px 22px;margin:0 0 20px}
+.record-map-heading{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:15px}
+.record-map-heading .eyebrow{margin:0 0 6px}
+.record-map-heading h2{font-size:15px;margin:0;font-weight:600}
+.record-map-heading>p{font-size:10px;color:#a0a399;margin:0 0 2px}
+.record-map-cards{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr) 48px minmax(0,1fr);align-items:stretch;gap:7px}
+.record-map-card{min-width:0;text-align:left;border:1px solid #eeede7;border-radius:9px;padding:14px;background:#fbfbf8;color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;transition:transform .15s,border-color .15s}
+.record-map-card:hover{transform:translateY(-2px);border-color:#cbd5c6}
+.record-map-symbol{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#edf1e9;color:#61785e;font-size:17px;margin-bottom:10px}
+.activity-map-card .record-map-symbol{background:#eaf0f2;color:#66818b}
+.mark-map-card .record-map-symbol{background:#f6eee6;color:#b98255}
+.record-map-label{font-size:9px;letter-spacing:1px;color:#9a9e94}
+.record-map-card strong{font-size:12px;margin:6px 0}
+.record-map-card small{font-size:10px;line-height:1.7;color:#858a80;min-height:34px}
+.record-map-link{font-size:10px;color:#73846e;margin-top:12px}
+.record-map-link b{font-weight:400;margin-left:4px}
+.record-map-connector{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#a0a399}
+.record-map-connector span{font-size:9px;white-space:nowrap}
+.record-map-connector i{font-size:18px;font-style:normal;color:#aab5a4}
+.record-map-note{font-size:10px;color:#8b9086;background:#f7f8f4;border-radius:7px;padding:9px 12px;margin:13px 0 0}
+@media(max-width:900px){.record-map-cards{grid-template-columns:1fr;gap:7px}.record-map-connector{flex-direction:row;min-height:20px}.record-map-connector i{transform:rotate(90deg)}.record-map-card small{min-height:0}}
+@media(max-width:700px){.record-map{padding:16px}.record-map-heading{align-items:flex-start;gap:6px;flex-direction:column}.record-map-heading>p{margin:0}.record-map-card{padding:12px}}
