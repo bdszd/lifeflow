@@ -19,6 +19,7 @@ let marks = [
 ];
 
 const STORAGE_KEY = "lifeflow.demo.v1";
+let marksView = "list";
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
   if (saved && Array.isArray(saved.projects) && Array.isArray(saved.activities) && Array.isArray(saved.marks)) {
@@ -201,8 +202,26 @@ function renderActivityDetail() {
 }
 function renderMarks() {
   const rows = marks.slice().sort((a,b) => (b.marked_at || "").localeCompare(a.marked_at || ""));
-  $("#all-marks").innerHTML = rows.length ? rows.map(mark => `
-    <button class="mark-row" data-mark="${mark.id}"><span class="mark-symbol">◇</span><span class="mark-copy"><strong>${escapeHtml(mark.title)}</strong><small>${escapeHtml(projectName(mark.project_id))} · ${escapeHtml(mark.marked_at || "日期未记录")}</small>${mark.content ? `<span>${escapeHtml(mark.content)}</span>` : ""}</span><span class="card-chevron">↗</span></button>`).join("") : '<p class="empty-state">还没有重要节点。</p>';
+  const renderRow = mark => `
+    <button class="mark-row" data-mark="${mark.id}"><span class="mark-symbol">◇</span><span class="mark-copy"><strong>${escapeHtml(mark.title)}</strong><small>${escapeHtml(projectName(mark.project_id))} · ${escapeHtml(mark.marked_at || "日期未记录")}</small>${mark.content ? `<span>${escapeHtml(mark.content)}</span>` : ""}</span><span class="card-chevron">↗</span></button>`;
+  const container = $("#all-marks");
+  container.classList.toggle("marks-by-project", marksView === "project");
+  if (!rows.length) {
+    container.innerHTML = '<p class="empty-state">还没有重要节点。</p>';
+  } else if (marksView === "project") {
+    container.innerHTML = projects.map(project => {
+      const projectMarks = rows.filter(mark => mark.project_id === project.id);
+      if (!projectMarks.length) return "";
+      return `<section class="mark-project-group"><div class="mark-project-heading"><span class="project-dot symbol-${escapeHtml(project.tone || "green")}"></span><h2>${escapeHtml(project.name)}</h2><span>${projectMarks.length} 个节点</span></div>${projectMarks.map(renderRow).join("")}</section>`;
+    }).join("") + rows.filter(mark => !projectById(mark.project_id)).map(renderRow).join("");
+  } else {
+    container.innerHTML = rows.map(renderRow).join("");
+  }
+  document.querySelectorAll("[data-mark-view]").forEach(button => {
+    const active = button.dataset.markView === marksView;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
 }
 function openMark(id, fromPage = currentPage) {
   selectedMarkId = id;
