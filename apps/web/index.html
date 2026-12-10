@@ -26,7 +26,12 @@
     <main class="main-area">
       <header class="topbar">
         <div class="breadcrumb"><span>LifeFlow</span><span>/</span><strong id="breadcrumb-current">时间轴</strong></div>
-        <span class="topbar-date" id="today-label"></span>
+        <div class="topbar-actions">
+          <button type="button" class="search-trigger" id="search-open" aria-label="搜索 LifeFlow" title="搜索（Ctrl/⌘ + K）">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.7"></circle><path d="m13 13 4 4"></path></svg>
+          </button>
+          <span class="topbar-date" id="today-label"></span>
+        </div>
       </header>
 
       <section class="page active" id="page-today">
@@ -83,6 +88,20 @@
       </section>
     </main>
   </div>
+
+  <dialog id="search-dialog" class="search-dialog" aria-label="搜索 LifeFlow">
+    <div class="search-panel">
+      <div class="search-input-row">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.7"></circle><path d="m13 13 4 4"></path></svg>
+        <input id="global-search-input" type="search" autocomplete="off" placeholder="搜索项目、活动和重要节点…" aria-label="搜索项目、活动和重要节点">
+        <kbd>ESC</kbd>
+      </div>
+      <div class="search-results" id="search-results">
+        <p class="search-empty">输入关键词，寻找走过的片段。</p>
+      </div>
+      <div class="search-footer"><span>搜索整个 LifeFlow</span><span><kbd>↵</kbd> 打开</span></div>
+    </div>
+  </dialog>
 
   <dialog id="record-dialog" class="record-dialog">
     <form id="record-form">
