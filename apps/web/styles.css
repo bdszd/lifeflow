@@ -941,3 +941,16 @@ body, button, input, textarea, select {
 .trash-row>div:first-child{display:grid;gap:6px}.trash-row small{font-size:11px;color:var(--muted)}.trash-row strong{font-size:14px;font-weight:550}
 .trash-actions{display:flex;align-items:center;gap:8px}.trash-actions .secondary-button{padding:7px 12px}
 @media(max-width:700px){.detail-heading{gap:12px;flex-wrap:wrap}.detail-actions{margin-left:auto}.trash-row{align-items:flex-start}.trash-actions{flex:none}}
+
+/* Project detail: inline editing and compact actions */
+.project-heading-editable,.project-outline-editable{cursor:pointer;border-radius:8px;transition:background .15s ease}
+.project-heading-editable:hover,.project-outline-editable:hover{background:rgba(0,0,0,.025)}
+.project-heading-editable{padding:4px 8px;margin:-4px -8px}
+.project-outline-editable{padding-left:10px;padding-right:10px;margin-left:-10px;margin-right:-10px}
+.project-detail-actions{margin-left:auto;flex:0 0 auto;justify-content:flex-end}
+.project-detail-actions .primary-button{margin-left:0!important}
+.icon-action svg{width:17px;height:17px;display:block}
+@media(max-width:700px){
+ .project-detail-actions{margin-left:auto}
+ .project-detail-actions .primary-button{margin-left:0!important}
+}
