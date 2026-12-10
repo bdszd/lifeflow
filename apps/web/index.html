@@ -17,6 +17,7 @@
         <button class="nav-item" data-page="marks"><span class="nav-icon">◇</span>重要节点</button>
         <button class="nav-item" data-page="review"><span class="nav-icon">⌁</span>回顾</button>
       </nav>
+      <button class="nav-item trash-nav" data-page="trash"><span class="nav-icon">⌑</span>回收站 <span id="trash-count" class="trash-count"></span></button>
       <div class="sidebar-bottom">
         <span class="storage-note"><i></i>保存在此浏览器</span>
         <div class="profile"><span class="avatar">E</span><span><strong>Euler</strong><small>个人空间</small></span></div>
@@ -80,6 +81,8 @@
         <div id="mark-detail-content"></div>
       </section>
 
+      <section class="page" id="page-trash"><div class="page-heading"><div><p class="eyebrow">RECENTLY DELETED</p><h1>回收站</h1><p class="subheading">暂时放在这里的记录，可以随时恢复。</p></div></div><div id="trash-list" class="trash-list"></div></section>
+
       <section class="page" id="page-review">
         <div class="page-heading"><div><p class="eyebrow">LOOK BACK</p><h1>回顾</h1><p class="subheading">东临碣石有遗篇。</p></div></div>
         <div class="review-stats" id="review-stats"></div>
@@ -117,6 +120,8 @@
       <p class="form-hint">当前版本仅保存在此浏览器中。</p>
     </form>
   </dialog>
+  <dialog id="edit-dialog" class="record-dialog edit-dialog"><form id="edit-form"><div class="dialog-heading"><div><p class="eyebrow">EDIT YOUR ARCHIVE</p><h2 id="edit-title">编辑内容</h2></div><button type="button" class="close-button" data-close-edit aria-label="关闭">×</button></div><div id="edit-fields"></div><div class="dialog-actions"><button type="button" class="secondary-button" data-close-edit>取消</button><button type="submit" class="primary-button">保存修改</button></div></form></dialog>
+  <div id="item-menu" class="item-menu" hidden></div>
   <script src="./app.js"></script>
 </body>
 </html>
