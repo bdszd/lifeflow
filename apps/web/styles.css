@@ -599,9 +599,9 @@ body, button, input, textarea, select {
   position: absolute;
   left: 0;
   top: 5px;
-  bottom: 9px;
   width: 3px;
-  border-radius: 4px;
+  height: 18px;
+  border-radius: 999px;
 }
 .day-event.tone-green .event-body:before { background: #91a99a; }
 .day-event.tone-orange .event-body:before { background: #c5a27e; }
