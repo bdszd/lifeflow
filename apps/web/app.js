@@ -18,6 +18,7 @@ let marks = [
   {id:"m4",project_id:"p3",activity_id:null,title:"开始系统学习 Rust",content:"从具体项目出发建立知识脉络。",marked_at:"2026-12-06"}
 ];
 
+let trash = [];
 const STORAGE_KEY = "lifeflow.demo.v1";
 let marksByProject = false;
 try {
@@ -26,6 +27,7 @@ try {
     projects.splice(0, projects.length, ...saved.projects);
     activities = saved.activities.filter(a => projects.some(p => p.id === a.project_id));
     marks = saved.marks;
+    trash = Array.isArray(saved.trash) ? saved.trash : [];
   }
 } catch (error) {
   console.warn("LifeFlow 本地记录读取失败，继续使用演示数据。", error);
@@ -50,7 +52,7 @@ function shiftDate(value, amount) {
   return localDateString(date);
 }
 function persistState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({projects, activities, marks})); }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({projects, activities, marks, trash})); }
   catch (error) { console.warn("LifeFlow 本地保存失败。", error); }
 }
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -74,7 +76,7 @@ function showPage(page) {
   currentPage = page;
   all(".page").forEach(section => section.classList.toggle("active", section.id === `page-${page}`));
   all(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === page || (page === "project-detail" && button.dataset.page === "projects")));
-  const labels = {today:"时间轴",projects:"项目","project-detail":"项目", "activity-detail":"活动",marks:"重要节点","mark-detail":"重要节点",review:"回顾"};
+  const labels = {today:"时间轴",projects:"项目","project-detail":"项目", "activity-detail":"活动",marks:"重要节点","mark-detail":"重要节点",review:"回顾",trash:"回收站"};
   $("#breadcrumb-current").textContent = labels[page] || "LifeFlow";
   if (page === "today") renderToday();
   if (page === "projects") renderProjects();
@@ -83,6 +85,8 @@ function showPage(page) {
   if (page === "marks") renderMarks();
   if (page === "mark-detail") renderMarkDetail();
   if (page === "review") renderReview();
+  if (page === "trash") renderTrash();
+  updateTrashCount();
 }
 
 function openGlobalSearch() {
@@ -208,8 +212,8 @@ function renderProjectDetail() {
   const rows = activities.filter(a => a.project_id === project.id).sort((a,b) => (b.start_at || "").localeCompare(a.start_at || ""));
   const projectMarks = marks.filter(mark => mark.project_id === project.id).sort((a,b) => (b.marked_at || "").localeCompare(a.marked_at || ""));
   $("#project-detail-content").innerHTML = `
-    <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div><p class="eyebrow">PROJECT</p><h1>${escapeHtml(project.name)}</h1><p class="subheading">${escapeHtml(project.description || "尚未补充项目描述")}</p></div><button class="primary-button" data-action="new-activity" data-project-id="${project.id}">＋ 记录活动</button></div>
-    <section class="project-outline"><h2>项目脉络</h2><p>${escapeHtml(project.outline || "这条脉络还没有补充内容。")}</p></section>
+    <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div><p class="eyebrow">PROJECT</p><h1>${escapeHtml(project.name)}</h1><p class="subheading">${escapeHtml(project.description || "尚未补充项目描述")}</p></div><div class="detail-actions"><button class="icon-action" data-edit="project" data-id="${project.id}" aria-label="编辑项目">✎</button><button class="icon-action danger" data-item-menu="project" data-id="${project.id}" aria-label="更多项目操作">···</button><button class="primary-button" data-action="new-activity" data-project-id="${project.id}">＋ 记录活动</button></div></div>
+    <section class="project-outline"><div class="editable-section-heading"><h2>项目脉络</h2><button class="icon-action" data-edit="project" data-id="${project.id}" aria-label="编辑项目">✎</button></div><p>${escapeHtml(project.outline || "这条脉络还没有补充内容。")}</p></section>
     <div class="project-detail-columns">
       <section class="detail-section"><div class="section-heading"><h2>活动记录</h2><span>${rows.length}</span></div>
         ${rows.length ? rows.map(a => `<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${a.start_at ? dateText(a.start_at).replace(/星期./,"") : "时间未记录"}</span><strong>${escapeHtml(a.title)}</strong><small>${timeText(a.start_at)}${a.end_at ? ` – ${timeText(a.end_at)}` : ""}</small></button>`).join("") : '<p class="empty-state">这个项目还没有活动记录。</p>'}
@@ -233,6 +237,8 @@ function renderActivityDetail() {
     <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}</p></div></div>
     <div class="activity-detail-meta"><div><span>日期</span><strong>${dateText(activity.start_at)}</strong></div><div><span>开始</span><strong>${timeText(activity.start_at)}</strong></div><div><span>结束</span><strong>${timeText(activity.end_at)}</strong></div></div>
     <section class="project-outline"><h2>活动内容</h2><p>${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p></section>
+    <section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2><button class="icon-action" data-edit="reflection" data-id="${activity.id}" aria-label="编辑心得">✎</button></div><p>${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>
+    <div class="detail-actions standalone-actions"><button class="icon-action" data-item-menu="activity" data-id="${activity.id}" aria-label="更多活动操作">···</button></div>
     <section class="detail-section related-section"><div class="section-heading"><h2>关联的重要节点</h2><span>${relatedMarks.length}</span></div>
       ${relatedMarks.length ? relatedMarks.map(mark => `<button class="record-line mark-line" data-mark="${mark.id}"><span class="record-line-date">${escapeHtml(mark.marked_at || "")}</span><strong>${escapeHtml(mark.title)}</strong></button>`).join("") : '<p class="empty-state">还没有关联的重要节点。</p>'}
     </section>`;
@@ -273,8 +279,8 @@ function renderMarkDetail() {
   if (!mark) return;
   const linkedActivity = activityById(mark.activity_id);
   $("#mark-detail-content").innerHTML = `
-    <div class="detail-heading"><span class="mark-symbol large">◇</span><div><p class="eyebrow">MARK</p><h1>${escapeHtml(mark.title)}</h1><p class="subheading">${escapeHtml(projectName(mark.project_id))} · ${escapeHtml(mark.marked_at || "日期未记录")}</p></div></div>
-    <section class="project-outline"><h2>节点记录</h2><p>${escapeHtml(mark.content || "这个节点还没有补充内容。")}</p></section>
+    <div class="detail-heading"><span class="mark-symbol large">◇</span><div><p class="eyebrow">MARK</p><h1>${escapeHtml(mark.title)}</h1><p class="subheading">${escapeHtml(projectName(mark.project_id))} · ${escapeHtml(mark.marked_at || "日期未记录")}</p></div><div class="detail-actions"><button class="icon-action" data-edit="mark" data-id="${mark.id}" aria-label="编辑节点">✎</button><button class="icon-action" data-item-menu="mark" data-id="${mark.id}" aria-label="更多节点操作">···</button></div></div>
+    <section class="project-outline"><div class="editable-section-heading"><h2>节点记录</h2><button class="icon-action" data-edit="mark" data-id="${mark.id}" aria-label="编辑节点">✎</button></div><p>${escapeHtml(mark.content || "这个节点还没有补充内容。")}</p></section>
     ${linkedActivity ? `<section class="detail-section"><div class="section-heading"><h2>关联活动</h2></div><button class="record-line" data-activity="${linkedActivity.id}"><span class="record-line-date">${dateText(linkedActivity.start_at)}</span><strong>${escapeHtml(linkedActivity.title)}</strong><small>查看活动 ↗</small></button></section>` : ""}`;
   $("#mark-back").textContent = markReturnPage === "project-detail" ? "← 返回项目" : "← 重要节点";
 }
@@ -297,6 +303,73 @@ function renderReview() {
     return `<div class="project-review-row"><span>${escapeHtml(project.name)}</span><div><i style="width:${width}%"></i></div><small>${count}</small></div>`;
   }).join("");
 }
+
+
+function updateTrashCount(){const el=$("#trash-count");if(el)el.textContent=trash.length?String(trash.length):"";}
+function editField(label,name,value,type="text"){return `<label>${label}<${type==="textarea"?"textarea":"input"} name="${name}" ${type==="textarea"?'rows="5"':`type="${type}"`}>${escapeHtml(value||"")}${type==="textarea"?"</textarea>":""}</label>`;}
+let editingItem=null;
+function openEdit(type,id){
+ const item=type==="project"?projectById(id):type==="activity"?activityById(id):marks.find(x=>x.id===id);
+ if(!item)return;editingItem={type,id};
+ let fields="";
+ if(type==="project")fields=editField("项目名称","name",item.name)+editField("项目描述","description",item.description,"textarea")+editField("项目脉络","outline",item.outline,"textarea");
+ if(type==="reflection")fields=editField("我的心得","reflection",item.reflection,"textarea");
+ if(type==="mark")fields=editField("节点标题","title",item.title)+editField("节点内容","content",item.content,"textarea")+editField("节点日期","marked_at",item.marked_at,"date");
+ $("#edit-title").textContent=type==="reflection"?"补充心得":type==="project"?"编辑项目":"编辑重要节点";
+ $("#edit-fields").innerHTML=fields;$("#edit-dialog").showModal();
+}
+$("#edit-form").addEventListener("submit",e=>{
+ e.preventDefault();if(!editingItem)return;
+ const form=new FormData(e.currentTarget);const item=editingItem.type==="project"?projectById(editingItem.id):editingItem.type==="activity"?activityById(editingItem.id):marks.find(x=>x.id===editingItem.id);
+ if(!item)return;
+ if(editingItem.type==="project"){item.name=String(form.get("name")||"").trim();item.description=String(form.get("description")||"").trim();item.outline=String(form.get("outline")||"").trim();}
+ else if(editingItem.type==="reflection")item.reflection=String(form.get("reflection")||"").trim();
+ else {item.title=String(form.get("title")||"").trim();item.content=String(form.get("content")||"").trim();item.marked_at=String(form.get("marked_at")||"")||null;}
+ persistState();$("#edit-dialog").close();showPage(currentPage);
+});
+function trashItem(type,id){
+ const group=crypto.randomUUID();const now=new Date().toISOString();
+ const add=(t,item)=>trash.push({type:t,item,deleted_at:now,group});
+ if(type==="project"){const p=projectById(id);if(!p)return;add("project",p);activities.filter(x=>x.project_id===id).forEach(x=>add("activity",x));marks.filter(x=>x.project_id===id).forEach(x=>add("mark",x));projects=projects.filter(x=>x.id!==id);activities=activities.filter(x=>x.project_id!==id);marks=marks.filter(x=>x.project_id!==id);if(selectedProjectId===id)showPage("projects");}
+ else if(type==="activity"){const item=activityById(id);if(!item)return;add(type,item);activities=activities.filter(x=>x.id!==id);marks=marks.map(m=>m.activity_id===id?{...m,activity_id:null}:m);}
+ else {const item=marks.find(x=>x.id===id);if(!item)return;add(type,item);marks=marks.filter(x=>x.id!==id);}
+ persistState();updateTrashCount();if(currentPage!=="projects"||type!=="project")showPage(currentPage);
+}
+function restoreTrash(index){
+ const entry=trash[index];if(!entry)return;const batch=trash.filter(x=>x.group===entry.group);
+ const ordered=batch.sort((a,b)=>({project:0,activity:1,mark:2}[a.type]-({project:0,activity:1,mark:2}[b.type])));
+ ordered.forEach(x=>{if(x.type==="project"&&!projectById(x.item.id))projects.push(x.item);if(x.type==="activity"&&!activityById(x.item.id)&&projectById(x.item.project_id))activities.push(x.item);if(x.type==="mark"&&!marks.some(m=>m.id===x.item.id)&&projectById(x.item.project_id))marks.push(x.item);});
+ trash=trash.filter(x=>x.group!==entry.group);persistState();renderTrash();updateTrashCount();
+}
+function renderTrash(){
+ const box=$("#trash-list");if(!box)return;updateTrashCount();
+ box.innerHTML=trash.length?trash.slice().sort((a,b)=>b.deleted_at.localeCompare(a.deleted_at)).map(entry=>{
+ const label={project:"项目",activity:"活动记录",mark:"重要节点"}[entry.type];const title=entry.item.name||entry.item.title||"未命名";
+ const index=trash.indexOf(entry);return `<article class="trash-row"><div><small>${label} · 删除于 ${new Date(entry.deleted_at).toLocaleDateString("zh-CN")}</small><strong>${escapeHtml(title)}</strong></div><div class="trash-actions"><button class="secondary-button" data-restore="${index}">恢复</button><button class="icon-action danger" data-permanent="${index}" aria-label="永久删除">×</button></div></article>`;
+ }).join(""):'<p class="empty-state">回收站是空的。暂时没有需要处理的记录。</p>';
+}
+function permanentDelete(index){if(!trash[index])return;if(!confirm("永久删除后将无法恢复，确定继续吗？"))return;const group=trash[index].group;trash=trash.filter(x=>x.group!==group);persistState();renderTrash();}
+function showItemMenu(type,id,x,y){
+ const menu=$("#item-menu");menu.innerHTML=`<button data-menu-edit="${type}" data-id="${id}">✎　编辑可修改内容</button><button class="danger" data-menu-delete="${type}" data-id="${id}">⌫　移入回收站</button>`;
+ menu.hidden=false;menu.style.left=Math.min(x,innerWidth-210)+"px";menu.style.top=Math.min(y,innerHeight-100)+"px";
+}
+document.addEventListener("contextmenu",e=>{
+ const target=e.target.closest("[data-project],[data-activity],[data-mark]");
+ if(!target)return;e.preventDefault();
+ const type=target.hasAttribute("data-project")?"project":target.hasAttribute("data-activity")?"activity":"mark";
+ const id=target.dataset.project||target.dataset.activity||target.dataset.mark;showItemMenu(type,id,e.clientX,e.clientY);
+});
+document.addEventListener("click",e=>{
+ const edit=e.target.closest("[data-edit]");if(edit){openEdit(edit.dataset.edit,edit.dataset.id);return;}
+ const menuTrigger=e.target.closest("[data-item-menu]");if(menuTrigger){const r=menuTrigger.getBoundingClientRect();showItemMenu(menuTrigger.dataset.itemMenu,menuTrigger.dataset.id,r.right,r.bottom);return;}
+ const menuEdit=e.target.closest("[data-menu-edit]");if(menuEdit){$("#item-menu").hidden=true;openEdit(menuEdit.dataset.menuEdit,menuEdit.dataset.id);return;}
+ const menuDelete=e.target.closest("[data-menu-delete]");if(menuDelete){$("#item-menu").hidden=true;trashItem(menuDelete.dataset.menuDelete,menuDelete.dataset.id);return;}
+ const restore=e.target.closest("[data-restore]");if(restore){restoreTrash(Number(restore.dataset.restore));return;}
+ const permanent=e.target.closest("[data-permanent]");if(permanent){permanentDelete(Number(permanent.dataset.permanent));return;}
+ if(!e.target.closest("#item-menu"))$("#item-menu").hidden=true;
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#item-menu").hidden=true;});
+document.querySelectorAll("[data-close-edit]").forEach(b=>b.addEventListener("click",()=>$("#edit-dialog").close()));
 
 function openDialog(type, projectId = null, activityId = null) {
   const form = $("#record-form");
