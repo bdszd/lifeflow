@@ -102,7 +102,7 @@ function renderToday() {
 
   const ticks = Array.from({length:39}, (_, index) => {
     const minutes = dayStartMinutes + index * 30;
-    const major = index % 4 === 0;
+    const major = index % 4 === 0 || index === 38;
     const hour = Math.floor(minutes / 60);
     const label = major ? `${String(hour).padStart(2,"0")}:00` : "";
     const kind = major ? "major" : index % 2 === 0 ? "hour" : "half";
