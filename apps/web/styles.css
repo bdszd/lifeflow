@@ -575,7 +575,7 @@ body, button, input, textarea, select {
 }
 .day-events {
   position: absolute;
-  inset: 0 0 0 calc(var(--axis-left) + 18px);
+  inset: 0 0 0 calc(var(--axis-left) - 13px);
 }
 .day-event {
   position: absolute !important;
@@ -586,26 +586,30 @@ body, button, input, textarea, select {
   min-height: 0 !important;
   height: auto;
   margin: 0;
-  padding: 0 0 0 14px;
+  padding: 0 0 0 22px;
   cursor: pointer;
 }
-.day-event .event-body {
-  position: relative;
-  padding: 2px 12px 12px 14px !important;
-  border-radius: 9px;
-}
-.day-event .event-body:before {
+.day-event:before {
   content: "";
   position: absolute;
   left: 0;
-  top: 5px;
-  width: 3px;
-  height: 18px;
+  top: 14px;
+  width: 22px;
+  height: 2px;
   border-radius: 999px;
 }
-.day-event.tone-green .event-body:before { background: #91a99a; }
-.day-event.tone-orange .event-body:before { background: #c5a27e; }
-.day-event.tone-blue .event-body:before { background: #91a8b7; }
+.day-event.tone-green:before { background: #91a99a; }
+.day-event.tone-orange:before { background: #c5a27e; }
+.day-event.tone-blue:before { background: #91a8b7; }
+.day-event .event-body {
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: min(680px, 100%);
+  padding: 2px 12px 12px 12px !important;
+  border-radius: 9px;
+  vertical-align: top;
+}
 .day-event .event-time-inline {
   margin-bottom: 3px;
   color: #858b94;
@@ -623,9 +627,10 @@ body, button, input, textarea, select {
 @media(max-width:700px) {
   .day-timeline-canvas { --axis-left: 59px; margin-top: 22px; }
   .day-axis-tick > span { right: 17px; font-size: 10px; }
-  .day-events { left: calc(var(--axis-left) + 13px); }
-  .day-event { padding-left: 8px; }
-  .day-event .event-body { padding: 2px 5px 10px 10px !important; }
+  .day-events { left: calc(var(--axis-left) - 13px); }
+  .day-event { padding-left: 19px; }
+  .day-event:before { width: 19px; }
+  .day-event .event-body { max-width: min(100%, calc(100vw - var(--axis-left) - 30px)); padding: 2px 5px 10px 10px !important; }
   .day-event .event-title-row h3 { font-size: 14px !important; }
   .day-event .event-body p { font-size: 12px !important; }
   .day-event .event-meta { font-size: 10px !important; }
