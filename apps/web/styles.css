@@ -41,3 +41,9 @@
 .mark-clickable:hover{background:#f8f8f3}
 .large-mark.mark-clickable{border-radius:10px;padding:15px}
 .large-mark.mark-clickable .event-open{display:block;font-size:10px;color:#8a967f;margin-top:8px}
+
+/* Mark detail and clickable overview milestones */
+.mark-clickable{cursor:pointer;transition:background .16s ease,border-color .16s ease}
+.mark-clickable:hover{background:#f8f8f3}
+.large-mark.mark-clickable{border-radius:10px;padding:15px}
+.large-mark.mark-clickable .event-open,.mark-card.mark-clickable .event-open{display:block;font-size:10px;color:#8a967f;margin-top:8px}
