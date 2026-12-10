@@ -309,7 +309,7 @@ function updateTrashCount(){const el=$("#trash-count");if(el)el.textContent=tras
 function editField(label,name,value,type="text"){return `<label>${label}<${type==="textarea"?"textarea":"input"} name="${name}" ${type==="textarea"?'rows="5"':`type="${type}"`}>${escapeHtml(value||"")}${type==="textarea"?"</textarea>":""}</label>`;}
 let editingItem=null;
 function openEdit(type,id){
- const item=type==="project"?projectById(id):type==="activity"?activityById(id):marks.find(x=>x.id===id);
+ const item=type==="project"?projectById(id):(type==="activity"||type==="reflection")?activityById(id):marks.find(x=>x.id===id);
  if(!item)return;editingItem={type,id};
  let fields="";
  if(type==="project")fields=editField("项目名称","name",item.name)+editField("项目描述","description",item.description,"textarea")+editField("项目脉络","outline",item.outline,"textarea");
@@ -320,7 +320,7 @@ function openEdit(type,id){
 }
 $("#edit-form").addEventListener("submit",e=>{
  e.preventDefault();if(!editingItem)return;
- const form=new FormData(e.currentTarget);const item=editingItem.type==="project"?projectById(editingItem.id):editingItem.type==="activity"?activityById(editingItem.id):marks.find(x=>x.id===editingItem.id);
+ const form=new FormData(e.currentTarget);const item=editingItem.type==="project"?projectById(editingItem.id):(editingItem.type==="activity"||editingItem.type==="reflection")?activityById(editingItem.id):marks.find(x=>x.id===editingItem.id);
  if(!item)return;
  if(editingItem.type==="project"){item.name=String(form.get("name")||"").trim();item.description=String(form.get("description")||"").trim();item.outline=String(form.get("outline")||"").trim();}
  else if(editingItem.type==="reflection")item.reflection=String(form.get("reflection")||"").trim();
