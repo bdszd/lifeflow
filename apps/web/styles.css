@@ -942,11 +942,8 @@ body, button, input, textarea, select {
 .trash-actions{display:flex;align-items:center;gap:8px}.trash-actions .secondary-button{padding:7px 12px}
 @media(max-width:700px){.detail-heading{gap:12px;flex-wrap:wrap}.detail-actions{margin-left:auto}.trash-row{align-items:flex-start}.trash-actions{flex:none}}
 
-/* Project detail: inline editing and compact actions */
-.project-heading-editable,.project-outline-editable{cursor:pointer;border-radius:8px;transition:background .15s ease}
-.project-heading-editable:hover,.project-outline-editable:hover{background:rgba(0,0,0,.025)}
-.project-heading-editable{padding:4px 8px;margin:-4px -8px}
-.project-outline-editable{padding-left:10px;padding-right:10px;margin-left:-10px;margin-right:-10px}
+/* Project detail layout; editable text itself has no hover frame. */
+.project-heading-editable,.project-outline-editable{cursor:default}
 .project-detail-actions{margin-left:auto;flex:0 0 auto;justify-content:flex-end}
 .project-detail-actions .primary-button{margin-left:0!important}
 .icon-action svg{width:17px;height:17px;display:block}
@@ -961,8 +958,7 @@ body, button, input, textarea, select {
 .icon-action.danger{color:#77777c}
 .icon-action.danger:hover{color:#c45c57;background:#fff6f5;border-color:#ead0ce}
 
-/* Inline text editing */
-[data-inline-edit]{cursor:text;border-radius:4px;outline:none;transition:background .15s ease,box-shadow .15s ease}
-[data-inline-edit]:not([contenteditable=true]):hover{background:transparent;box-shadow:none}
-[data-inline-edit][contenteditable=true]{cursor:text;background:#fff;box-shadow:0 0 0 2px rgba(70,110,160,.22);outline:none;user-select:text;white-space:pre-wrap}
-[data-inline-edit][contenteditable=true]:focus{background:#fff}
+/* Inline editing behaves like ordinary document text: caret only, no hover frame. */
+[data-inline-edit]{cursor:text;outline:none;border:0;border-radius:0;background:transparent;box-shadow:none;transition:none}
+[data-inline-edit]:hover,[data-inline-edit]:focus,[data-inline-edit][contenteditable=true],[data-inline-edit][contenteditable=true]:focus{background:transparent!important;box-shadow:none!important;outline:none!important;border:0!important}
+[data-inline-edit][contenteditable=true]{user-select:text;white-space:pre-wrap}
