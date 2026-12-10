@@ -72,7 +72,7 @@ function showPage(page) {
   currentPage = page;
   all(".page").forEach(section => section.classList.toggle("active", section.id === `page-${page}`));
   all(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === page || (page === "project-detail" && button.dataset.page === "projects")));
-  const labels = {today:"今天",projects:"项目","project-detail":"项目", "activity-detail":"活动",marks:"重要节点","mark-detail":"重要节点",review:"回顾"};
+  const labels = {today:"时间轴",projects:"项目","project-detail":"项目", "activity-detail":"活动",marks:"重要节点","mark-detail":"重要节点",review:"回顾"};
   $("#breadcrumb-current").textContent = labels[page] || "LifeFlow";
   if (page === "today") renderToday();
   if (page === "projects") renderProjects();
