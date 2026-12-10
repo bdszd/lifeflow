@@ -109,7 +109,7 @@ function openActivity(id){if(!activities.some(a=>a.id===id))return;selectedActiv
 function go(page){
   $$(".page").forEach(el=>el.classList.toggle("active",el.id==="page-"+page));
   $$(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.page===(page==="project-detail"?"projects":page)));
-  $("#breadcrumb-current").textContent=({"overview":"总览","projects":"项目","project-detail":"项目详情","timeline":"活动时间轴","marks":"重要节点","analysis":"回顾与分析"})[page]||"LifeFlow";
+  $("#breadcrumb-current").textContent=({"overview":"总览","projects":"项目","project-detail":"项目详情","activity-detail":"活动详情","timeline":"活动时间轴","marks":"重要节点","analysis":"回顾与分析"})[page]||"LifeFlow";
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function openProject(id){if(!projects.some(p=>p.id===id))return;selectedProjectId=id;renderProjectDetail();go("project-detail")}
