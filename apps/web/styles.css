@@ -24,3 +24,14 @@
 .empty-state{font-size:11px;color:#a0a399;margin:5px 0}
 @media(max-width:900px){.detail-columns{grid-template-columns:1fr}}
 @media(max-width:700px){.detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.project-detail-heading{align-items:flex-start}.detail-actions{width:100%;flex-wrap:wrap}.detail-back-row{margin-top:-5px}}
+
+/* Activity detail and navigation */
+.activity-clickable{cursor:pointer;transition:background .16s ease,border-color .16s ease}
+.activity-clickable:hover{background:#f8f8f3}
+.timeline-event.activity-clickable{position:relative;padding-right:95px}
+.timeline-event .event-open{display:block;font-size:10px;color:#8a967f;margin-top:8px;opacity:.8}
+.detail-record.activity-clickable{border-radius:8px;padding-left:10px;padding-right:8px}
+.detail-record.activity-clickable:hover{border-left:2px solid #b8c7a8}
+.activity-content{min-height:72px}
+.related-project-link{border:0;background:#f1f3eb;color:#66785c;border-radius:8px;padding:11px 14px;font:inherit;font-size:12px;cursor:pointer}
+@media(max-width:700px){.timeline-event.activity-clickable{padding-right:12px}}
