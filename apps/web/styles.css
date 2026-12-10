@@ -328,3 +328,14 @@ h1 { font-size: clamp(38px, 3vw, 46px); }
   .project-review-row { grid-template-columns: 85px minmax(0,1fr) 20px; gap: 8px; }
   .form-row { grid-template-columns: 1fr; }
 }
+
+
+/* Prefer modern sans-serif CJK system fonts; no remote font dependency. */
+:root {
+  font-family: "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC",
+    "Source Han Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-synthesis: none;
+}
+body, button, input, textarea, select {
+  font-family: inherit;
+}
