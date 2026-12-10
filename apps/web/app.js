@@ -181,59 +181,81 @@ function renderToday() {
 }
 function layoutDayTimeline(canvas) {
   if (!canvas) return;
+
   const start = 5 * 60;
   const end = 24 * 60;
   const pixelsPerHour = 64;
   const gap = 18;
+  const itemGap = 8;
   const baseY = minute => (minute - start) / 60 * pixelsPerHour;
   const events = [...canvas.querySelectorAll(".day-event")];
   const groups = [];
+
   events.forEach(event => {
     const minute = Number(event.dataset.minute);
     let group = groups[groups.length - 1];
     if (!group || group.minute !== minute) {
-      group = {minute, events:[], top:0, height:0};
+      group = {minute, events:[]};
       groups.push(group);
     }
     group.events.push(event);
   });
 
+  // Measure the visible card itself, not the absolutely positioned article.
+  // The article receives an explicit height so its colored project strip and
+  // the collision calculation always use the same geometry.
   let previousBottom = 0;
   groups.forEach(group => {
-    group.top = Math.max(baseY(group.minute), previousBottom ? previousBottom + gap : 0);
-    let cursor = group.top;
+    const top = Math.max(baseY(group.minute), previousBottom ? previousBottom + gap : 0);
+    let cursor = top;
+
     group.events.forEach(event => {
+      const body = event.querySelector(".event-body");
+      const height = body ? Math.ceil(body.getBoundingClientRect().height) : 0;
       event.style.top = `${cursor}px`;
-      const height = event.getBoundingClientRect().height;
-      cursor += height + 8;
+      event.style.height = `${height}px`;
+      cursor += height + itemGap;
     });
-    group.height = cursor - group.top - 8;
-    previousBottom = cursor - 8;
+
+    previousBottom = cursor - itemGap;
   });
 
-  const anchors = [{minute:start,y:0}, ...groups.map(group => ({minute:group.minute,y:group.top})), {minute:end,y:Math.max(baseY(end),previousBottom + (groups.length ? gap : 0))}];
-  const uniqueAnchors = anchors.filter((anchor,index) => index === 0 || anchor.minute > anchors[index-1].minute);
+  const anchors = [{minute:start,y:0}];
+  groups.forEach(group => {
+    const event = group.events[0];
+    anchors.push({minute:group.minute,y:Number.parseFloat(event.style.top) || 0});
+  });
+  anchors.push({
+    minute:end,
+    y:Math.max(baseY(end), previousBottom + (groups.length ? gap : 0))
+  });
+
   const yForMinute = minute => {
-    const rightIndex = uniqueAnchors.findIndex(anchor => anchor.minute >= minute);
-    if (rightIndex <= 0) return rightIndex === 0 ? uniqueAnchors[0].y : uniqueAnchors[uniqueAnchors.length-1].y;
-    const left = uniqueAnchors[rightIndex-1], right = uniqueAnchors[rightIndex];
-    const ratio = (minute-left.minute)/(right.minute-left.minute);
-    return left.y + (right.y-left.y)*ratio;
+    let rightIndex = anchors.findIndex(anchor => anchor.minute >= minute);
+    if (rightIndex < 0) return anchors[anchors.length - 1].y;
+    if (rightIndex === 0) return anchors[0].y;
+    const left = anchors[rightIndex - 1];
+    const right = anchors[rightIndex];
+    const ratio = (minute - left.minute) / (right.minute - left.minute);
+    return left.y + (right.y - left.y) * ratio;
   };
 
   canvas.querySelectorAll(".day-axis-tick").forEach(tick => {
     tick.style.top = `${yForMinute(Number(tick.dataset.minute))}px`;
   });
-  const height = yForMinute(end);
-  canvas.style.height = `${height}px`;
-  const line = canvas.querySelector(".day-axis-line");
-  if (line) line.style.bottom = "0";
+
+  canvas.style.height = `${yForMinute(end)}px`;
 }
+
+// Recalculate after text wrapping changes card height (for example on resize).
 if (!window.__lifeFlowTimelineResizeBound) {
   window.__lifeFlowTimelineResizeBound = true;
+  let timelineLayoutFrame = 0;
   window.addEventListener("resize", () => {
     const canvas = $("#day-timeline .day-timeline-canvas");
-    if (canvas) requestAnimationFrame(() => layoutDayTimeline(canvas));
+    if (!canvas) return;
+    cancelAnimationFrame(timelineLayoutFrame);
+    timelineLayoutFrame = requestAnimationFrame(() => layoutDayTimeline(canvas));
   });
 }
 function renderCalendar() {
