@@ -490,3 +490,18 @@ body, button, input, textarea, select {
   .calendar-toggle { font-size: 13px !important; }
   .calendar-icon { font-size: 18px !important; }
 }
+
+
+.calendar-month-picker { display:flex; align-items:center; justify-content:center; min-width:112px; }
+.calendar-month-label {
+  border:0; background:transparent; color:var(--ink); font:inherit;
+  font-size:17px; font-weight:650; padding:7px 9px; border-radius:8px;
+  cursor:pointer;
+}
+.calendar-month-label:hover { background:#f4f4f6; }
+.calendar-month-input, #calendar-month-input {
+  width:112px; border:1px solid #dfe1e5; border-radius:8px;
+  padding:8px 7px; color:var(--ink); background:#fff;
+  font:inherit; font-size:15px; text-align:center; outline:none;
+}
+#calendar-month-input:focus { border-color:#9ba8b5; }
