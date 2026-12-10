@@ -642,3 +642,10 @@ body, button, input, textarea, select {
     max-width: none;
   }
 }
+
+
+/* Match the projects page title scale to the timeline page. */
+#page-projects .page-heading h1 { font-size: 36px !important; }
+@media (max-width: 700px) {
+  #page-projects .page-heading h1 { font-size: 28px !important; }
+}
