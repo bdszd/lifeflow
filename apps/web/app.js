@@ -91,22 +91,40 @@ function renderToday() {
   renderCalendar();
 
   const rows = activities.filter(a => a.start_at && a.start_at.slice(0,10) === selectedDate).sort(sortActivities);
-  $("#day-timeline").innerHTML = rows.length
-    ? rows.map(activity => {
-        const project = projectById(activity.project_id);
-        const duration = activity.start_at && activity.end_at ? formatDuration((new Date(activity.end_at) - new Date(activity.start_at)) / 60000) : "";
-        const tone = ["green","orange","blue"].includes(project?.tone) ? project.tone : "green";
-        return `<article class="day-event activity-clickable tone-${tone}" data-activity="${activity.id}" tabindex="0" role="button">
-          <div class="event-time"><strong>${timeText(activity.start_at)}</strong>${activity.end_at ? `<span>至 ${timeText(activity.end_at)}</span>` : ""}</div>
-          <div class="event-rail"><i></i></div>
-          <div class="event-body"><div class="event-title-row"><h3>${escapeHtml(activity.title)}</h3><span class="event-chevron">↗</span></div>
-            ${activity.content ? `<p>${escapeHtml(activity.content)}</p>` : ""}
-            <div class="event-meta"><span class="project-dot symbol-${tone}"></span><span>${escapeHtml(projectName(activity.project_id))}</span>${duration ? `<span class="meta-separator">·</span><span>${duration}</span>` : ""}
-            </div>
-          </div>
-        </article>`;
-      }).join("")
-    : `<div class="empty-day"><div class="empty-mark">◷</div><strong>这一天还没有活动记录</strong><p>发生了什么，可以慢慢补充进来。</p><button class="text-button" data-action="new-activity">记录一段活动</button></div>`;
+  const pixelsPerHour = 64;
+  const halfHourHeight = pixelsPerHour / 2;
+  const axisHeight = pixelsPerHour * 24;
+  const ticks = Array.from({length:49}, (_, index) => {
+    const minutes = index * 30;
+    const major = index % 4 === 0;
+    const hour = Math.floor(minutes / 60);
+    const minute = minutes % 60;
+    const label = major ? (hour === 24 ? "24:00" : `${String(hour).padStart(2,"0")}:00`) : "";
+    return `<div class="day-axis-tick ${major ? "major" : index % 2 === 0 ? "hour" : "half"}" style="top:${index * halfHourHeight}px">${label ? `<span>${label}</span>` : ""}</div>`;
+  }).join("");
+
+  const events = rows.map(activity => {
+    const project = projectById(activity.project_id);
+    const startDate = new Date(activity.start_at);
+    const minutes = startDate.getHours() * 60 + startDate.getMinutes();
+    const top = Math.min(axisHeight - 34, Math.max(0, minutes / 60 * pixelsPerHour));
+    const duration = activity.start_at && activity.end_at ? formatDuration((new Date(activity.end_at) - startDate) / 60000) : "";
+    const tone = ["green","orange","blue"].includes(project?.tone) ? project.tone : "green";
+    return `<article class="day-event activity-clickable tone-${tone}" data-activity="${activity.id}" tabindex="0" role="button" style="top:${top}px">
+      <div class="event-body">
+        <div class="event-time-inline">${timeText(activity.start_at)}${activity.end_at ? ` – ${timeText(activity.end_at)}` : ""}</div>
+        <div class="event-title-row"><h3>${escapeHtml(activity.title)}</h3><span class="event-chevron">↗</span></div>
+        ${activity.content ? `<p>${escapeHtml(activity.content)}</p>` : ""}
+        <div class="event-meta"><span class="project-dot symbol-${tone}"></span><span>${escapeHtml(projectName(activity.project_id))}</span>${duration ? `<span class="meta-separator">·</span><span>${duration}</span>` : ""}
+        </div>
+      </div>
+    </article>`;
+  }).join("");
+
+  $("#day-timeline").innerHTML = `<div class="day-timeline-canvas" style="height:${axisHeight}px">
+    <div class="day-axis" aria-label="每日时间刻度">${ticks}<div class="day-axis-line"></div></div>
+    <div class="day-events">${events || `<div class="empty-day"><div class="empty-mark">◷</div><strong>这一天还没有活动记录</strong><p>发生了什么，可以慢慢补充进来。</p><button class="text-button" data-action="new-activity">记录一段活动</button></div>`}</div>
+  </div>`;
 }
 function renderCalendar() {
   const [year, month] = calendarMonth.split("-").map(Number);
