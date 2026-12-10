@@ -1007,3 +1007,28 @@ body, button, input, textarea, select {
     line-height: 1.6 !important;
   }
 }
+
+
+/* Fine-tune timeline spacing and the colored time-span marker. */
+.day-event .event-body p {
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+}
+.day-event {
+  padding-left: 18px;
+}
+.day-event:before {
+  width: 18px;
+  border-radius: 0 5px 5px 0;
+}
+@media (max-width:700px) {
+  .day-event .event-body p {
+    font-size: 11px !important;
+  }
+  .day-event {
+    padding-left: 16px;
+  }
+  .day-event:before {
+    width: 16px;
+  }
+}
