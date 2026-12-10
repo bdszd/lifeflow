@@ -84,6 +84,44 @@ function showPage(page) {
   if (page === "mark-detail") renderMarkDetail();
   if (page === "review") renderReview();
 }
+
+function openGlobalSearch() {
+  const dialog = $("#search-dialog");
+  if (!dialog.open) dialog.showModal();
+  renderSearchResults($("#global-search-input").value);
+  requestAnimationFrame(() => $("#global-search-input").focus());
+}
+function renderSearchResults(rawQuery) {
+  const query = rawQuery.trim().toLocaleLowerCase();
+  const container = $("#search-results");
+  if (!query) { container.innerHTML = '<p class="search-empty">输入关键词，寻找走过的片段。</p>'; return; }
+  const includes = value => String(value ?? "").toLocaleLowerCase().includes(query);
+  const projectRows = projects.filter(p => [p.name,p.description,p.outline].some(includes)).slice(0,6);
+  const activityRows = activities.filter(a => [a.title,a.content,projectName(a.project_id),a.start_at,a.end_at].some(includes)).sort((a,b)=>(b.start_at||"").localeCompare(a.start_at||"")).slice(0,8);
+  const markRows = marks.filter(m => [m.title,m.content,projectName(m.project_id),m.marked_at].some(includes)).sort((a,b)=>(b.marked_at||"").localeCompare(a.marked_at||"")).slice(0,6);
+  const group = (title,rows,render) => rows.length ? `<section class="search-group"><div class="search-group-title">${title}</div>${rows.map(render).join("")}</section>` : "";
+  const result = (type,id,symbol,title,meta,kind="") => `<button class="search-result" data-search-type="${type}" data-search-id="${escapeHtml(id)}"><span class="search-result-symbol ${kind}">${symbol}</span><span class="search-result-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(meta)}</small></span><span class="search-result-arrow">↗</span></button>`;
+  const html = group("项目",projectRows,p=>result("project",p.id,escapeHtml(p.symbol||"◈"),p.name,p.description||"项目"))
+    + group("活动记录",activityRows,a=>result("activity",a.id,"◷",a.title,`${projectName(a.project_id)} · ${a.start_at ? dateText(a.start_at).replace(/星期./,"") : "时间未记录"}`,"activity"))
+    + group("重要节点",markRows,m=>result("mark",m.id,"◇",m.title,`${projectName(m.project_id)} · ${m.marked_at||"日期未记录"}`,"mark"));
+  container.innerHTML = html || '<p class="search-empty">没有找到匹配的记录。</p>';
+}
+function openSearchResult(type,id) {
+  $("#search-dialog").close();
+  if (type === "project") { if (!projectById(id)) return; selectedProjectId=id; showPage("project-detail"); }
+  else if (type === "activity") openActivity(id,currentPage);
+  else if (type === "mark") openMark(id,currentPage);
+}
+$("#search-open").addEventListener("click",openGlobalSearch);
+$("#global-search-input").addEventListener("input",event=>renderSearchResults(event.target.value));
+$("#search-dialog").addEventListener("click",event=>{ if(event.target===$("#search-dialog")) $("#search-dialog").close(); });
+$("#search-dialog").addEventListener("keydown",event=>{
+  if(event.key==="Enter"&&!event.isComposing){const first=$("#search-results .search-result");if(first){event.preventDefault();first.click();}}
+});
+document.addEventListener("keydown",event=>{
+  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();openGlobalSearch();}
+});
+
 function renderToday() {
   const isToday = selectedDate === today();
   $("#selected-date-title").textContent = isToday ? "时间轴" : parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {month:"long",day:"numeric",weekday:"long"});
@@ -322,7 +360,7 @@ $("#record-form").addEventListener("submit", event => {
   showPage("marks");
 });
 
-document.addEventListener("click", event => {
+document.addEventListener("click", event => {\n  const searchResult = event.target.closest("[data-search-type]");\n  if (searchResult) { openSearchResult(searchResult.dataset.searchType, searchResult.dataset.searchId); return; }
   if (event.target.closest("#marks-view-toggle")) {
     marksByProject = !marksByProject;
     renderMarks();
