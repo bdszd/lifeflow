@@ -83,8 +83,8 @@ h1{font-size:34px;line-height:1.18;letter-spacing:-1.1px;font-weight:650;margin:
 .record-line{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;border:0;border-top:1px solid var(--line);background:white;padding:13px 7px;color:var(--ink);transition:background .15s}
 .record-line-date,.record-line small{font-size:10px;color:var(--muted)}.record-line strong{font-size:12px;font-weight:550}
 .mark-line{border-left:2px solid #d9c3a7;padding-left:12px}
-.activity-detail-meta{display:flex;gap:48px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:22px}
-.activity-detail-meta div span,.activity-detail-meta div strong{display:block}.activity-detail-meta div span{font-size:10px;color:var(--muted);margin-bottom:6px}.activity-detail-meta div strong{font-size:12px;font-weight:500}
+.activity-detail-meta{display:flex;align-items:center;gap:36px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:22px;flex-wrap:wrap}
+.activity-detail-meta div span,.activity-detail-meta div strong{display:block}.activity-detail-meta div span{font-size:12px;color:var(--muted);margin-bottom:7px}.activity-detail-meta div strong{font-size:15px;font-weight:500}.activity-detail-meta>.secondary-button{margin-left:auto;white-space:nowrap}
 .related-section{max-width:650px}
 .marks-list{display:grid;gap:0}
 .mark-row{display:flex;align-items:flex-start;gap:15px;width:100%;padding:17px 8px;text-align:left;border:0;border-top:1px solid var(--line);background:#fff;color:var(--ink);transition:background .15s}
@@ -127,7 +127,7 @@ h1{font-size:34px;line-height:1.18;letter-spacing:-1.1px;font-weight:650;margin:
   .event-time{padding-right:9px}.event-body{padding-left:14px}.event-title-row h3{font-size:13px}.event-body p{font-size:11px}
   .projects-grid{grid-template-columns:1fr}.project-detail-columns{grid-template-columns:1fr;gap:28px}
   .detail-heading{align-items:flex-start;flex-wrap:wrap}.detail-heading .primary-button{margin-left:49px}
-  .activity-detail-meta{gap:18px;justify-content:space-between}.activity-detail-meta div strong{font-size:10px}
+  .activity-detail-meta{gap:18px;justify-content:flex-start}.activity-detail-meta div span{font-size:12px}.activity-detail-meta div strong{font-size:14px}.activity-detail-meta>.secondary-button{margin-left:0}
   .review-stats{gap:7px}.review-stats article{padding:13px}.review-stats strong{font-size:22px}
   .month-chart{gap:7px;padding-left:0;padding-right:0}.project-review-row{grid-template-columns:85px minmax(0,1fr) 20px;gap:8px}
   .form-row{grid-template-columns:1fr}
