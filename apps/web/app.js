@@ -19,6 +19,7 @@ let marks = [
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let selectedProjectId=null;
 let selectedActivityId=null;
+let selectedMarkId=null;
 let pendingMarkActivityId=null;
 const projectName=id=>projects.find(p=>p.id===id)?.name||"独立记录";
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -47,7 +48,7 @@ function renderTimeline(){
   $("#timeline-list").innerHTML=Object.entries(groups).map(([day,items])=>`<div class="timeline-day"><div class="timeline-day-label"><strong>${day==="时间未记录"?"—":day.slice(8,10)}</strong>${day==="时间未记录"?day:day.slice(0,7)}</div><div class="timeline-events">${items.map(a=>`<article class="timeline-event activity-clickable" data-activity="${a.id}" role="button" tabindex="0"><strong>${escapeHtml(a.title)}</strong><p>${escapeHtml(a.content||"尚未补充内容")}</p><small>${escapeHtml(projectName(a.project_id))} · ${a.start_at?.slice(11,16)||"时间未记录"}${a.end_at?" – "+a.end_at.slice(11,16):""}</small><span class="event-open">查看详情 ↗</span></article>`).join("")}</div></div>`).join("")||'<p class="muted">这里还没有符合条件的活动记录。</p>';
 }
 function renderMarks(){
-  $("#all-marks").innerHTML=marks.slice().sort((a,b)=>(b.marked_at||"").localeCompare(a.marked_at||"")).map(m=>`<article class="large-mark"><div class="large-mark-icon">◇</div><div><h3>${escapeHtml(m.title)}</h3><p>${escapeHtml(m.content||"尚未补充内容")}</p><small>${escapeHtml(projectName(m.project_id))} · ${escapeHtml(m.marked_at||"时间未记录")}</small></div></article>`).join("")||'<p class="muted">还没有重要节点。</p>';
+  $("#all-marks").innerHTML=marks.slice().sort((a,b)=>(b.marked_at||"").localeCompare(a.marked_at||"")).map(m=>`<article class="large-mark mark-clickable" data-mark="${m.id}" role="button" tabindex="0"><div class="large-mark-icon">◇</div><div><h3>${escapeHtml(m.title)}</h3><p>${escapeHtml(m.content||"尚未补充内容")}</p><small>${escapeHtml(projectName(m.project_id))} · ${escapeHtml(m.marked_at||"时间未记录")}</small><span class="event-open">查看节点详情 ↗</span></div></article>`).join("")||'<p class="muted">还没有重要节点。</p>';
 }
 function renderAnalysis(){
   const heights=[34,52,41,75,58,88,48,68,93,57,76,45];
@@ -68,7 +69,7 @@ function renderProjectDetail(){
     <section class="panel detail-section"><div class="section-heading"><div><p class="eyebrow">PROJECT OUTLINE</p><h2>项目脉络</h2></div></div><p class="detail-outline">${escapeHtml(p.outline||"这条项目脉络还没有补充内容。")}</p></section>
     <div class="detail-columns">
       <section class="panel detail-section"><div class="section-heading"><div><p class="eyebrow">ACTIVITY HISTORY</p><h2>项目活动</h2></div><span class="muted">${rows.length} 条</span></div><div class="detail-record-list">${rows.map(a=>`<article class="detail-record activity-clickable" data-activity="${a.id}" role="button" tabindex="0"><span class="detail-record-date">${escapeHtml(dateLabel(a.start_at))} · ${a.start_at?.slice(11,16)||"时间未记录"}</span><strong>${escapeHtml(a.title)}</strong><p>${escapeHtml(a.content||"尚未补充内容")}</p><span class="event-open">查看活动 ↗</span></article>`).join("")||'<p class="empty-state">这个项目还没有活动记录。</p>'}</div></section>
-      <section class="panel detail-section"><div class="section-heading"><div><p class="eyebrow">MILESTONES</p><h2>重要节点</h2></div><span class="muted">${milestones.length} 个</span></div><div class="detail-record-list">${milestones.map(m=>`<article class="detail-record milestone-record"><span class="detail-record-date">${escapeHtml(m.marked_at||"时间未记录")}</span><strong>${escapeHtml(m.title)}</strong><p>${escapeHtml(m.content||"尚未补充内容")}</p></article>`).join("")||'<p class="empty-state">还没有主动标记的重要节点。</p>'}</div></section>
+      <section class="panel detail-section"><div class="section-heading"><div><p class="eyebrow">MILESTONES</p><h2>重要节点</h2></div><span class="muted">${milestones.length} 个</span></div><div class="detail-record-list">${milestones.map(m=>`<article class="detail-record milestone-record mark-clickable" data-mark="${m.id}" role="button" tabindex="0"><span class="detail-record-date">${escapeHtml(m.marked_at||"时间未记录")}</span><strong>${escapeHtml(m.title)}</strong><p>${escapeHtml(m.content||"尚未补充内容")}</p><span class="event-open">查看节点 ↗</span></article>`).join("")||'<p class="empty-state">还没有主动标记的重要节点。</p>'}</div></section>
     </div>`;
 }
 function formatDateTime(value){
@@ -101,15 +102,53 @@ function renderActivityDetail(){
       </section>
       <section class="panel detail-section">
         <div class="section-heading"><div><p class="eyebrow">LINKED MILESTONES</p><h2>关联的重要节点</h2></div><span class="muted">${relatedMarks.length} 个</span></div>
-        <div class="detail-record-list">${relatedMarks.map(m=>`<article class="detail-record milestone-record"><span class="detail-record-date">${escapeHtml(m.marked_at||"时间未记录")}</span><strong>${escapeHtml(m.title)}</strong><p>${escapeHtml(m.content||"尚未补充内容")}</p></article>`).join("")||'<p class="empty-state">还没有与这段活动关联的重要节点。</p>'}</div>
+        <div class="detail-record-list">${relatedMarks.map(m=>`<article class="detail-record milestone-record mark-clickable" data-mark="${m.id}" role="button" tabindex="0"><span class="detail-record-date">${escapeHtml(m.marked_at||"时间未记录")}</span><strong>${escapeHtml(m.title)}</strong><p>${escapeHtml(m.content||"尚未补充内容")}</p><span class="event-open">查看节点 ↗</span></article>`).join("")||'<p class="empty-state">还没有与这段活动关联的重要节点。</p>'}</div>
       </section>
     </div>`;
 }
 function openActivity(id){if(!activities.some(a=>a.id===id))return;selectedActivityId=id;renderActivityDetail();$("#activity-back").onclick=()=>{if(selectedProjectId&&activities.find(a=>a.id===id)?.project_id===selectedProjectId)go("project-detail");else go("timeline")};go("activity-detail")}
+function renderMarkDetail(){
+  const m=marks.find(item=>item.id===selectedMarkId);if(!m)return;
+  const activity=m.activity_id?activities.find(a=>a.id===m.activity_id):null;
+  $("#mark-detail-content").innerHTML=`
+    <div class="page-heading project-detail-heading">
+      <div><p class="eyebrow">MILESTONE / DETAIL</p><h1>${escapeHtml(m.title)}</h1><p class="subheading">${escapeHtml(projectName(m.project_id))} · 一个人主动标记的重要时刻</p></div>
+    </div>
+    <div class="detail-stats">
+      <article class="stat-card"><span>标记时间</span><strong class="detail-date">${escapeHtml(m.marked_at||"未记录")}</strong><small>这个节点被记录的时间</small></article>
+      <article class="stat-card"><span>所属项目</span><strong class="detail-date">${escapeHtml(projectName(m.project_id))}</strong><small>节点所在的项目脉络</small></article>
+      <article class="stat-card"><span>关联活动</span><strong class="detail-date">${activity?"已关联":"未关联"}</strong><small>${activity?"可查看对应活动":"该节点独立于具体活动"}</small></article>
+    </div>
+    <section class="panel detail-section">
+      <div class="section-heading"><div><p class="eyebrow">WHY IT MATTERS</p><h2>节点记录</h2></div></div>
+      <p class="detail-outline activity-content">${escapeHtml(m.content||"这个重要节点还没有补充具体内容。")}</p>
+    </section>
+    <div class="detail-columns">
+      <section class="panel detail-section">
+        <div class="section-heading"><div><p class="eyebrow">PROJECT CONTEXT</p><h2>所属项目</h2></div></div>
+        <button class="related-project-link" data-open-project="${m.project_id}">查看项目详情 ↗</button>
+      </section>
+      <section class="panel detail-section">
+        <div class="section-heading"><div><p class="eyebrow">RELATED ACTIVITY</p><h2>关联活动</h2></div></div>
+        ${activity?`<article class="detail-record activity-clickable" data-activity="${activity.id}" role="button" tabindex="0"><span class="detail-record-date">${escapeHtml(dateLabel(activity.start_at))} · ${activity.start_at?.slice(11,16)||"时间未记录"}</span><strong>${escapeHtml(activity.title)}</strong><p>${escapeHtml(activity.content||"尚未补充内容")}</p><span class="event-open">查看活动 ↗</span></article>`:'<p class="empty-state">这个节点没有关联具体活动。</p>'}
+      </section>
+    </div>`;
+}
+function openMark(id){
+  if(!marks.some(m=>m.id===id))return;
+  selectedMarkId=id;renderMarkDetail();
+  $("#mark-back").onclick=()=>{
+    const m=marks.find(item=>item.id===id);
+    if(selectedActivityId&&m?.activity_id===selectedActivityId)go("activity-detail");
+    else if(selectedProjectId&&m?.project_id===selectedProjectId)go("project-detail");
+    else go("marks");
+  };
+  go("mark-detail");
+}
 function go(page){
   $$(".page").forEach(el=>el.classList.toggle("active",el.id==="page-"+page));
   $$(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.page===(page==="project-detail"?"projects":page)));
-  $("#breadcrumb-current").textContent=({"overview":"总览","projects":"项目","project-detail":"项目详情","activity-detail":"活动详情","timeline":"活动时间轴","marks":"重要节点","analysis":"回顾与分析"})[page]||"LifeFlow";
+  $("#breadcrumb-current").textContent=({"overview":"总览","projects":"项目","project-detail":"项目详情","activity-detail":"活动详情","mark-detail":"节点详情","timeline":"活动时间轴","marks":"重要节点","analysis":"回顾与分析"})[page]||"LifeFlow";
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function openProject(id){if(!projects.some(p=>p.id===id))return;selectedProjectId=id;renderProjectDetail();go("project-detail")}
@@ -144,12 +183,13 @@ $("#record-form").addEventListener("submit",e=>{
   if((type==="activity"||type==="mark")&&selectedProjectId&&project_id===selectedProjectId)go("project-detail");
 });
 document.addEventListener("click",e=>{
+  const mark=e.target.closest("[data-mark]");if(mark){openMark(mark.dataset.mark);return}
   const activity=e.target.closest("[data-activity]");if(activity){openActivity(activity.dataset.activity);return}
   const relatedProject=e.target.closest("[data-open-project]");if(relatedProject){openProject(relatedProject.dataset.openProject);return}
   const activityAction=e.target.closest("[data-activity-action]");if(activityAction&&selectedActivityId){const a=activities.find(x=>x.id===selectedActivityId);openDialog("mark",a?.project_id,selectedActivityId);return}
   const card=e.target.closest("[data-project]");if(card){openProject(card.dataset.project);return}
   const action=e.target.closest("[data-detail-action]");if(action&&selectedProjectId)openDialog(action.dataset.detailAction,selectedProjectId);
 });
-document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-project][role=button], [data-activity][role=button]")){e.preventDefault();e.target.matches("[data-activity]")?openActivity(e.target.dataset.activity):openProject(e.target.dataset.project)}});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-project][role=button], [data-activity][role=button], [data-mark][role=button]")){e.preventDefault();e.target.matches("[data-mark]")?openMark(e.target.dataset.mark):e.target.matches("[data-activity]")?openActivity(e.target.dataset.activity):openProject(e.target.dataset.project)}});
 $("#today-label").textContent=new Date().toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"short"});
 render();
