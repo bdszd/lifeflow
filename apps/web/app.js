@@ -301,6 +301,38 @@ $("#previous-day").addEventListener("click", () => { selectedDate = shiftDate(se
 $("#next-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, 1); renderToday(); });
 $("#jump-today").addEventListener("click", () => { selectedDate = today(); renderToday(); });
 $("#calendar-toggle").addEventListener("click", () => { const popover = $("#calendar-popover"); popover.hidden = !popover.hidden; });
+$("#calendar-month-label").addEventListener("click", () => {
+  const label = $("#calendar-month-label");
+  const input = $("#calendar-month-input");
+  label.hidden = true;
+  input.hidden = false;
+  input.value = calendarMonth;
+  input.focus();
+  input.select();
+});
+function applyCalendarMonth() {
+  const input = $("#calendar-month-input");
+  const match = input.value.trim().match(/^(\\d{4})-(\\d{1,2})$/);
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    if (year >= 1 && year <= 9999 && month >= 1 && month <= 12) {
+      calendarMonth = `${String(year).padStart(4,"0")}-${String(month).padStart(2,"0")}`;
+      renderCalendar();
+    }
+  }
+  input.hidden = true;
+  $("#calendar-month-label").hidden = false;
+}
+$("#calendar-month-input").addEventListener("keydown", event => {
+  if (event.key === "Enter") { event.preventDefault(); applyCalendarMonth(); }
+  if (event.key === "Escape") {
+    event.preventDefault();
+    $("#calendar-month-input").hidden = true;
+    $("#calendar-month-label").hidden = false;
+  }
+});
+$("#calendar-month-input").addEventListener("blur", applyCalendarMonth);
 $("#calendar-prev").addEventListener("click", () => { const [y,m] = calendarMonth.split("-").map(Number); const d = new Date(y,m-2,1); calendarMonth = localDateString(d).slice(0,7); renderCalendar(); });
 $("#calendar-next").addEventListener("click", () => { const [y,m] = calendarMonth.split("-").map(Number); const d = new Date(y,m,1); calendarMonth = localDateString(d).slice(0,7); renderCalendar(); });
 $("#calendar-days").addEventListener("click", event => { const button = event.target.closest("[data-calendar-date]"); if (!button) return; selectedDate = button.dataset.calendarDate; calendarMonth = selectedDate.slice(0,7); $("#calendar-popover").hidden = true; renderToday(); });
