@@ -505,3 +505,20 @@ body, button, input, textarea, select {
   font:inherit; font-size:15px; text-align:center; outline:none;
 }
 #calendar-month-input:focus { border-color:#9ba8b5; }
+
+
+/* Soft rounded project marker and restrained hover lift for activity details. */
+.day-event .event-body:before {
+  border-radius: 999px !important;
+}
+.day-event .event-body {
+  border-radius: 12px;
+  transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .day-event:hover .event-body {
+    background: rgba(255,255,255,.82);
+    box-shadow: 0 7px 22px rgba(35,42,52,.07);
+    transform: translateY(-2px);
+  }
+}
