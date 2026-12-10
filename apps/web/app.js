@@ -87,31 +87,27 @@ function renderToday() {
   const isToday = selectedDate === today();
   $("#selected-date-title").textContent = isToday ? "时间轴" : parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {month:"long",day:"numeric",weekday:"long"});
   $("#selected-date-subtitle").textContent = isToday ? "几孤风月，屡变星霜。" : parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric"});
-  $("#calendar-current").textContent = parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric"});
+  $("#calendar-current").textContent = isToday ? "今天" : parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {month:"long",day:"numeric"});
   renderCalendar();
 
   const rows = activities.filter(a => a.start_at && a.start_at.slice(0,10) === selectedDate).sort(sortActivities);
-  const hourLines = Array.from({length:25}, (_, hour) =>
-    `<div class="timeline-hour" style="top:${hour * 60}%;"><span>${String(hour).padStart(2,"0")}:00</span><i></i></div>`
-  ).join("");
-  const blocks = rows.map(activity => {
-    const project = projectById(activity.project_id);
-    const start = activity.start_at ? Number(activity.start_at.slice(11,13)) * 60 + Number(activity.start_at.slice(14,16)) : 0;
-    let end = activity.end_at ? Number(activity.end_at.slice(11,13)) * 60 + Number(activity.end_at.slice(14,16)) : start + 30;
-    if (end <= start) end = start + 30;
-    end = Math.min(1440, end);
-    const top = Math.max(0, Math.min(1439, start));
-    const height = Math.max(24, end - top);
-    const tone = ["green","orange","blue"].includes(project?.tone) ? project.tone : "green";
-    return `<article class="timeline-block tone-${tone} activity-clickable" data-activity="${activity.id}" tabindex="0" role="button" style="--event-top:${top / 60}%;--event-height:${height / 60}%;">
-      <span class="timeline-block-time">${timeText(activity.start_at)}${activity.end_at ? ` – ${timeText(activity.end_at)}` : ""}</span>
-      <strong>${escapeHtml(activity.title)}</strong>
-      <span class="timeline-block-project">${escapeHtml(projectName(activity.project_id))}</span>
-    </article>`;
-  }).join("");
-  $("#day-timeline").innerHTML = `<div class="full-day-timeline"><div class="timeline-hours">${hourLines}</div><div class="timeline-events">${blocks}</div></div>`;
+  $("#day-timeline").innerHTML = rows.length
+    ? rows.map(activity => {
+        const project = projectById(activity.project_id);
+        const duration = activity.start_at && activity.end_at ? formatDuration((new Date(activity.end_at) - new Date(activity.start_at)) / 60000) : "";
+        const tone = ["green","orange","blue"].includes(project?.tone) ? project.tone : "green";
+        return `<article class="day-event activity-clickable tone-${tone}" data-activity="${activity.id}" tabindex="0" role="button">
+          <div class="event-time"><strong>${timeText(activity.start_at)}</strong>${activity.end_at ? `<span>至 ${timeText(activity.end_at)}</span>` : ""}</div>
+          <div class="event-rail"><i></i></div>
+          <div class="event-body"><div class="event-title-row"><h3>${escapeHtml(activity.title)}</h3><span class="event-chevron">↗</span></div>
+            ${activity.content ? `<p>${escapeHtml(activity.content)}</p>` : ""}
+            <div class="event-meta"><span class="project-dot symbol-${tone}"></span><span>${escapeHtml(projectName(activity.project_id))}</span>${duration ? `<span class="meta-separator">·</span><span>${duration}</span>` : ""}
+            </div>
+          </div>
+        </article>`;
+      }).join("")
+    : `<div class="empty-day"><div class="empty-mark">◷</div><strong>这一天还没有活动记录</strong><p>发生了什么，可以慢慢补充进来。</p><button class="text-button" data-action="new-activity">记录一段活动</button></div>`;
 }
-
 function renderCalendar() {
   const [year, month] = calendarMonth.split("-").map(Number);
   const firstDay = new Date(year, month - 1, 1).getDay();
