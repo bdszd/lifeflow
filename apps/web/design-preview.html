@@ -3,123 +3,88 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f1f4f7">
-<title>LifeFlow · 视觉方向预览</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#f5f6f7">
+<title>LifeFlow · 界面原型</title>
 <style>
-:root{--bg:#f1f4f7;--surface:#fff;--soft:#e8edf2;--ink:#19283a;--text:#35465a;--muted:#596a7d;--line:#d8e0e8;--accent:#b9573e;--accent-soft:#f5e7e2;--blue:#58738f;--green:#527568;--serif:"Noto Serif SC","Songti SC",serif;--sans:"Manrope","Noto Sans SC","Microsoft YaHei",sans-serif}
-*{box-sizing:border-box}
-html{background:var(--bg)}
-body{margin:0;color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
-a{color:inherit;text-decoration:none}
-button{font:inherit}
-.site-header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(32px,calc((100vw - 1320px)/2));background:rgba(255,255,255,.76)}
-.brand{font:800 22px/1 var(--sans);letter-spacing:-1px}
-.brand span{color:var(--accent)}
-.nav{display:flex;align-items:center;gap:34px;color:#526276;font-size:14px;font-weight:600}
-.nav a:first-child{color:var(--ink)}
-.header-right{font-size:13px;color:var(--muted)}
-main{max-width:1320px;margin:0 auto;padding:66px 42px 100px}
-.intro{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:50px;align-items:end;padding:0 0 48px;border-bottom:1px solid var(--line)}
-.kicker{display:flex;align-items:center;gap:10px;color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.04em;margin-bottom:18px}
-.kicker:before{content:"";width:26px;height:2px;background:var(--accent)}
-h1{font:600 clamp(38px,4.3vw,60px)/1.24 var(--serif);letter-spacing:-.035em;margin:0;max-width:780px;text-wrap:balance}
-.lead{font-size:17px;line-height:1.8;color:var(--muted);max-width:620px;margin:18px 0 0}
-.year-note{border-left:2px solid var(--accent);padding:6px 0 6px 20px;color:var(--muted);font-size:14px}
-.year-note strong{display:block;font:800 38px/1.1 var(--sans);letter-spacing:-.06em;color:var(--ink);margin-bottom:6px}
-.content{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.8fr);gap:72px;padding-top:52px}
-.section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:24px}
-.section-head h2{font-size:24px;line-height:1.3;margin:0;font-weight:700;letter-spacing:-.03em}
-.section-head span{font-size:13px;color:var(--muted)}
-.timeline{position:relative;padding-left:38px}
-.timeline:before{content:"";position:absolute;left:8px;top:9px;bottom:16px;width:1px;background:#c5d0dc}
-.day{position:relative;padding:0 0 30px}
-.day:before{content:"";position:absolute;left:-35px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 5px var(--bg)}
-.day.featured:before{background:var(--accent);box-shadow:0 0 0 5px var(--accent-soft)}
-.day-date{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;font-weight:600;margin-bottom:8px}
-.day-date b{font:700 15px var(--sans);color:var(--ink)}
-.entry{padding:0 0 20px;border-bottom:1px solid var(--line);margin-bottom:18px}
-.entry:last-child{border:0;margin-bottom:0}
-.entry h3{font-size:19px;line-height:1.45;margin:0 0 7px;font-weight:700;letter-spacing:-.02em}
-.entry p{font-size:15px;line-height:1.8;color:var(--text);margin:0;max-width:680px}
-.entry-meta{font-size:13px;color:var(--muted);margin-top:9px}
-.entry-meta em{font-style:normal;color:var(--blue);font-weight:600}
-.side-section{margin-bottom:42px}
-.project-list{list-style:none;padding:0;margin:0}
-.project-list li{padding:17px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:4px 1fr;gap:15px}
-.project-list li:last-child{border:0}
-.project-bar{background:var(--blue);border-radius:4px}
-.project-list li:nth-child(2) .project-bar{background:var(--accent)}
-.project-list li:nth-child(3) .project-bar{background:var(--green)}
-.project-list strong{display:block;font-size:17px;font-weight:700}
-.project-list p{font-size:14px;color:var(--muted);margin:4px 0 0;line-height:1.65}
-.mark-list{border-top:1px solid var(--line)}
-.mark{padding:16px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:54px 1fr;gap:12px}
-.mark time{font:700 13px var(--sans);color:var(--accent);padding-top:2px}
-.mark strong{font-size:15px;line-height:1.5}
-.mark p{font-size:13px;color:var(--muted);margin:4px 0 0}
-.preview-note{margin-top:56px;padding:16px 20px;background:var(--soft);color:#42546a;font-size:13px;border-radius:8px}
-@media(max-width:800px){.site-header{height:auto;min-height:68px;padding:16px 22px;flex-wrap:wrap;gap:14px}.nav{order:3;width:100%;gap:22px;overflow:auto;padding:3px 0}.header-right{margin-left:auto}main{padding:42px 22px 70px}.intro{grid-template-columns:1fr;gap:24px;padding-bottom:32px}.year-note{max-width:220px}.content{grid-template-columns:1fr;gap:42px;padding-top:38px}}
-@media(max-width:480px){.brand{font-size:20px}.nav{gap:18px;font-size:13px}main{padding-left:18px;padding-right:18px}h1{font-size:36px}.lead{font-size:16px}.section-head h2{font-size:22px}.timeline{padding-left:30px}.timeline:before{left:6px}.day:before{left:-28px}.entry h3{font-size:18px}.entry p{font-size:15px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+:root{--bg:#f5f6f7;--paper:#fff;--ink:#202a35;--body:#485563;--muted:#78838e;--line:#e6e9ec;--soft:#f0f2f4;--accent:#9b5948;--blue:#657e91;--green:#71877b;--radius:7px}
+*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
+.topbar{height:62px;background:var(--paper);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 max(24px,calc((100vw - 1240px)/2));gap:42px}
+.brand{font-size:19px;font-weight:700;letter-spacing:-.5px;white-space:nowrap}.brand span{color:var(--accent)}
+.nav{height:100%;display:flex;align-items:center;gap:28px}.nav button{height:100%;border:0;border-bottom:2px solid transparent;background:none;color:#68737e;font-size:14px;padding:2px 0 0}.nav button.active{color:var(--ink);border-color:var(--accent);font-weight:600}
+.top-right{margin-left:auto;color:var(--muted);font-size:13px}
+.shell{max-width:1240px;margin:0 auto;padding:36px 28px 80px}
+.page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}.crumb{font-size:13px;color:var(--muted);margin-bottom:5px}.page-title{font-size:25px;font-weight:650;letter-spacing:-.5px;line-height:1.35}.page-sub{font-size:13px;color:var(--muted);margin-top:4px}
+.action{border:1px solid #d8dde2;background:#fff;border-radius:5px;padding:8px 13px;color:#384653;font-size:13px}.action.primary{background:#344654;color:#fff;border-color:#344654}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px;align-items:start}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius)}
+.panel-head{height:53px;padding:0 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.panel-head h2{font-size:14px;font-weight:650;margin:0}.panel-head span{font-size:12px;color:var(--muted)}
+.records{padding:0 18px}.record{display:grid;grid-template-columns:92px 70px minmax(0,1fr) 116px;gap:12px;align-items:center;min-height:76px;border-bottom:1px solid var(--line)}.record:last-child{border-bottom:0}
+.record-date{font-size:13px;color:#56616d}.record-date strong{display:block;font-size:14px;color:var(--ink);font-weight:600}.record-time{font-size:12px;color:var(--muted)}
+.kind{display:inline-flex;align-items:center;justify-content:center;border-radius:3px;padding:2px 7px;font-size:11px;width:max-content;background:#eef1f3;color:#596977}.kind.mark{background:#f4ece9;color:var(--accent)}.kind.project{background:#edf1ee;color:#5d7668}
+.record-main{min-width:0}.record-title{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.record-desc{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.record-project{text-align:right;font-size:12px;color:#687783;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-label{padding:15px 0 8px;color:#697580;font-size:12px;font-weight:650;border-bottom:1px solid var(--line)}
+.side-panel{padding:17px 18px}.side-panel+.side-panel{margin-top:14px}.side-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.side-title strong{font-size:14px}.side-title span{font-size:12px;color:var(--muted)}
+.project-row{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line);align-items:flex-start}.project-dot{width:7px;height:7px;border-radius:50%;background:var(--blue);margin-top:8px;flex:none}.project-row:nth-of-type(3) .project-dot{background:var(--accent)}.project-row:nth-of-type(4) .project-dot{background:var(--green)}.project-row strong{font-size:13px;font-weight:600;display:block}.project-row small{font-size:12px;color:var(--muted)}
+.mark-row{padding:10px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:42px 1fr;gap:8px}.mark-row time{font-size:12px;color:var(--accent)}.mark-row strong{font-size:12px;font-weight:600;display:block}.mark-row small{font-size:11px;color:var(--muted)}
+.filters{display:flex;gap:8px;align-items:center}.filters button{border:1px solid var(--line);background:#fff;border-radius:4px;padding:6px 10px;font-size:12px;color:#65717d}.filters button.active{border-color:#8998a4;color:#263541;background:#f4f6f7}
+.project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px}.project-card{border:1px solid var(--line);border-radius:5px;padding:17px;background:#fff;text-align:left}.project-card:hover{border-color:#aab5bd}.project-card strong{font-size:15px;display:block}.project-card p{font-size:13px;color:var(--muted);margin:5px 0 12px}.project-card small{font-size:12px;color:#71808c}
+.detail-block{padding:22px}.detail-block h3{font-size:16px;margin:0 0 8px}.detail-block p{font-size:14px;color:var(--body);margin:0;max-width:760px}.detail-meta{font-size:12px;color:var(--muted);margin-top:14px}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}.stat{padding:17px 18px;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}.stat span{display:block;font-size:12px;color:var(--muted)}.stat strong{display:block;font-size:25px;font-weight:650;line-height:1.3;margin-top:5px}.bar-list{padding:18px}.bar-item{display:grid;grid-template-columns:110px 1fr 34px;gap:12px;align-items:center;margin:13px 0;font-size:13px}.bar-track{height:8px;background:#eef1f3;border-radius:10px;overflow:hidden}.bar-fill{height:100%;background:#82968b;border-radius:10px}
+.empty{padding:44px 20px;text-align:center;color:var(--muted);font-size:13px}
+.footer-note{margin-top:18px;color:#8a949d;font-size:11px;text-align:right}
+@media(max-width:850px){.topbar{padding:0 18px;gap:22px}.nav{gap:17px;overflow:auto}.top-right{display:none}.shell{padding:25px 16px 55px}.layout{grid-template-columns:1fr}.side-column{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side-panel+.side-panel{margin-top:0}}
+@media(max-width:560px){.topbar{height:auto;min-height:58px;flex-wrap:wrap;gap:0;padding:12px 16px}.brand{width:100%;margin-bottom:9px}.nav{height:34px;width:100%;justify-content:space-between;gap:12px}.nav button{font-size:13px;white-space:nowrap}.page-title{font-size:22px}.page-head{align-items:flex-end}.record{grid-template-columns:58px 52px minmax(0,1fr);gap:7px;min-height:72px}.record-project{display:none}.records{padding:0 12px}.record-date{font-size:11px}.record-date strong{font-size:12px}.record-title{font-size:13px}.record-desc{font-size:11px}.side-column{grid-template-columns:1fr}.stat-grid{gap:7px}.stat{padding:12px}.stat strong{font-size:21px}.project-grid{grid-template-columns:1fr;padding:10px}}
 </style>
 </head>
 <body>
-<header class="site-header">
-  <a class="brand" href="#">Life<span>Flow</span></a>
-  <nav class="nav" aria-label="主导航"><a href="#">总览</a><a href="#">项目</a><a href="#">活动</a><a href="#">重要节点</a><a href="#">回顾</a></nav>
-  <div class="header-right">个人档案 · 2026</div>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="LifeFlow 首页">Life<span>Flow</span></a>
+  <nav class="nav" aria-label="主导航">
+    <button class="active" data-view="overview">总览</button><button data-view="projects">项目</button><button data-view="activities">活动</button><button data-view="marks">重要节点</button><button data-view="review">回顾</button>
+  </nav>
+  <div class="top-right">个人空间</div>
 </header>
-<main>
-  <section class="intro">
-    <div>
-      <div class="kicker">生活档案 · 持续生长</div>
-      <h1>走过的每一段路，<br>都在慢慢成为你。</h1>
-      <p class="lead">这里不安排未来，也不催促你完成什么。它只认真收好那些已经发生的事。</p>
-    </div>
-    <div class="year-note"><strong>2026</strong>你的生活，正在留下新的线索。</div>
-  </section>
-  <div class="content">
-    <section>
-      <div class="section-head"><h2>最近发生</h2><span>按时间排列</span></div>
-      <div class="timeline">
-        <article class="day featured">
-          <div class="day-date"><b>12月 10日</b> 星期四</div>
-          <div class="entry"><h3>梳理 LifeFlow 的交互协议</h3><p>明确 Project、Activity、Mark 的职责，以及 W / R / Review 的使用方式。</p><div class="entry-meta"><em>LifeFlow</em>　09:30 — 10:40</div></div>
-        </article>
-        <article class="day">
-          <div class="day-date"><b>12月 9日</b> 星期三</div>
-          <div class="entry"><h3>完成 API 基础结构</h3><p>建立三个核心业务模块及其基础读写接口。</p><div class="entry-meta"><em>LifeFlow</em>　15:00 — 17:10</div></div>
-          <div class="entry"><h3>整理农场世界的季节设定</h3><p>确定从秋种时期开始，参考淮河源附近的平原环境。</p><div class="entry-meta"><em>Euler Farm</em>　11:00 — 12:15</div></div>
-        </article>
-        <article class="day">
-          <div class="day-date"><b>12月 8日</b> 星期二</div>
-          <div class="entry"><h3>学习 Rust 异步与线程模型</h3><p>从线程池和运行时调度的区别切入。</p><div class="entry-meta"><em>Rust 学习</em>　19:00 — 20:30</div></div>
-        </article>
-      </div>
-    </section>
-    <aside>
-      <section class="side-section">
-        <div class="section-head"><h2>正在延伸</h2><span>3 条脉络</span></div>
-        <ul class="project-list">
-          <li><i class="project-bar"></i><div><strong>LifeFlow</strong><p>记录真实生活与长期变化</p></div></li>
-          <li><i class="project-bar"></i><div><strong>Euler Farm</strong><p>一个从秋种开始的像素农场</p></div></li>
-          <li><i class="project-bar"></i><div><strong>Rust 学习</strong><p>从项目实践连接系统知识</p></div></li>
-        </ul>
-      </section>
-      <section class="side-section">
-        <div class="section-head"><h2>留下的标记</h2><span>重要节点</span></div>
-        <div class="mark-list">
-          <article class="mark"><time>12.09</time><div><strong>LifeFlow 后端基础结构建立</strong><p>三个核心模块有了最初的边界。</p></div></article>
-          <article class="mark"><time>12.08</time><div><strong>确定 LifeFlow 的记录理念</strong><p>它不是任务管理器，而是生活档案。</p></div></article>
-          <article class="mark"><time>12.06</time><div><strong>开始系统学习 Rust</strong><p>从具体项目出发建立知识脉络。</p></div></article>
-        </div>
-      </section>
-    </aside>
-  </div>
-  <div class="preview-note">视觉方向预览 · 页面内容取自当前仓库的演示数据；字体使用 Noto Sans SC / Noto Serif SC + Manrope。此页不连接后端，也不会修改现有记录。</div>
+<main class="shell">
+  <div id="app"></div>
+  <div class="footer-note">交互原型 · 使用演示数据 · 不连接后端</div>
 </main>
+<script>
+const projects=[
+ {id:"lifeflow",name:"LifeFlow",desc:"个人生活与项目过程记录系统",outline:"从真实发生的活动出发，把项目、活动和重要节点放在同一套记录关系中。先完成前端体验，再根据实际使用确定 API。",count:8},
+ {id:"euler",name:"Euler Farm",desc:"从秋种开始的像素农场",outline:"以淮河源附近的平原环境为参考，从秋季播种开始设计作物、季节与土地条件。",count:5},
+ {id:"rust",name:"Rust 学习",desc:"从项目实践连接系统知识",outline:"围绕正在开发的 Rust 项目，逐步理解语言、异步运行时、网络和数据库背后的机制。",count:12}
+];
+const activities=[
+ {date:"2026-12-10",time:"09:30–10:40",title:"梳理 LifeFlow 的交互协议",desc:"明确 W / R / Review 的输入约定，以及写入前的目标确认。",project:"LifeFlow"},
+ {date:"2026-12-09",time:"15:00–17:10",title:"完成 API 基础结构",desc:"建立 Project、Activity、Mark 三个核心业务模块的初始边界。",project:"LifeFlow"},
+ {date:"2026-12-09",time:"11:00–12:15",title:"整理农场世界的季节设定",desc:"确定从秋种时期开始，参考淮河源附近的平原环境。",project:"Euler Farm"},
+ {date:"2026-12-08",time:"19:00–20:30",title:"学习 Rust 异步与线程模型",desc:"从线程池和运行时调度的区别切入。",project:"Rust 学习"},
+ {date:"2026-12-07",time:"14:20–15:00",title:"整理项目数据模型",desc:"梳理长期项目、日常活动和重要节点之间的关系。",project:"LifeFlow"},
+ {date:"2026-12-06",time:"20:00–21:10",title:"搭建农场原型场景",desc:"完成基础地块与作物显示的第一轮尝试。",project:"Euler Farm"}
+];
+const marks=[
+ {date:"2026-12-09",title:"LifeFlow 后端基础结构建立",desc:"三个核心模块有了最初的边界。",project:"LifeFlow"},
+ {date:"2026-12-08",title:"确定 LifeFlow 的记录理念",desc:"以真实生活档案为核心，不做任务管理。",project:"LifeFlow"},
+ {date:"2026-12-06",title:"Euler Farm 开始形成世界设定",desc:"确定从秋种季节切入，并参考家乡平原环境。",project:"Euler Farm"}
+];
+const app=document.getElementById("app");
+let activeProject="lifeflow",activityFilter="全部";
+const dateLabel=d=>{const [y,m,day]=d.split("-");return y+"年"+Number(m)+"月"+Number(day)+"日"};
+const projectName=n=>n||"独立记录";
+function head(title,sub,action=""){return '<div class="page-head"><div><div class="crumb">LifeFlow / '+title+'</div><div class="page-title">'+title+'</div>'+(sub?'<div class="page-sub">'+sub+'</div>':'')+'</div>'+(action?'<button class="action">'+action+'</button>':'')+'</div>'}
+function recordRows(items,showDate=true){if(!items.length)return '<div class="empty">这里暂时还没有记录</div>';return '<div class="records">'+items.map(x=>'<div class="record"><div class="record-date">'+(showDate?'<strong>'+x.date.slice(5).replace("-"," / ")+'</strong>':'')+'</div><div><span class="kind">活动</span></div><div class="record-main"><div class="record-title">'+x.title+'</div><div class="record-desc">'+x.desc+'</div></div><div class="record-project">'+projectName(x.project)+'</div></div>').join("")+'</div>'}
+function groupedActivities(items){let out="",last="";for(const x of items){if(x.date!==last){out+='<div class="day-label">'+dateLabel(x.date)+'</div>';last=x.date}out+='<div class="record"><div class="record-date"><strong>'+x.date.slice(5).replace("-"," / ")+'</strong></div><div class="record-time">'+x.time+'</div><div class="record-main"><div class="record-title">'+x.title+'</div><div class="record-desc">'+x.desc+'</div></div><div class="record-project">'+projectName(x.project)+'</div></div>'}return '<div class="records">'+out+'</div>'}
+function side(){return '<div class="side-column"><section class="panel side-panel"><div class="side-title"><strong>项目</strong><span>3 个</span></div>'+projects.map(p=>'<div class="project-row"><i class="project-dot"></i><div><strong>'+p.name+'</strong><small>'+p.desc+'</small></div></div>').join("")+'</section><section class="panel side-panel"><div class="side-title"><strong>重要节点</strong><span>最近</span></div>'+marks.slice(0,3).map(m=>'<div class="mark-row"><time>'+m.date.slice(5).replace("-",".")+'</time><div><strong>'+m.title+'</strong><small>'+m.project+'</small></div></div>').join("")+'</section></div>'}
+function overview(){return head("总览","2026 年 12 月 · 最近的记录与项目")+'<div class="layout"><section class="panel"><div class="panel-head"><h2>最近记录</h2><span>按发生时间倒序</span></div>'+groupedActivities(activities.slice(0,5))+'</section>'+side()+'</div>'}
+function projectView(){const p=projects.find(x=>x.id===activeProject)||projects[0];return head("项目","记录长期推进中的不同方向")+'<div class="layout"><section class="panel"><div class="panel-head"><h2>全部项目</h2><span>'+projects.length+' 个项目</span></div><div class="project-grid">'+projects.map(x=>'<button class="project-card" data-project="'+x.id+'"><strong>'+x.name+'</strong><p>'+x.desc+'</p><small>'+x.count+' 条相关记录　→</small></button>').join("")+'</div><div class="panel-head"><h2>'+p.name+' · 项目脉络</h2><span>项目详情预览</span></div><div class="detail-block"><h3>'+p.desc+'</h3><p>'+p.outline+'</p><div class="detail-meta">关联活动：'+activities.filter(x=>x.project===p.name).length+' 条　·　重要节点：'+marks.filter(x=>x.project===p.name).length+' 条</div></div></section>'+side()+'</div>'}
+function activityView(){const names=["全部",...projects.map(p=>p.name)];return head("活动","所有真实发生的活动记录")+'<section class="panel"><div class="panel-head"><h2>活动记录</h2><div class="filters">'+names.map(n=>'<button class="'+(activityFilter===n?'active':'')+'" data-filter="'+n+'">'+n+'</button>').join("")+'</div></div>'+groupedActivities(activities.filter(x=>activityFilter==="全部"||x.project===activityFilter))+'</section>'}
+function markView(){return head("重要节点","由你主动标记、值得单独记住的时刻")+'<section class="panel"><div class="panel-head"><h2>节点记录</h2><span>'+marks.length+' 个节点</span></div><div class="records">'+marks.map(m=>'<div class="record"><div class="record-date"><strong>'+m.date.slice(5).replace("-"," / ")+'</strong></div><div><span class="kind mark">节点</span></div><div class="record-main"><div class="record-title">'+m.title+'</div><div class="record-desc">'+m.desc+'</div></div><div class="record-project">'+m.project+'</div></div>').join("")+'</div></section>'}
+function reviewView(){const counts=projects.map(p=>({name:p.name,n:activities.filter(a=>a.project===p.name).length}));const max=Math.max(...counts.map(x=>x.n));return head("回顾","基于当前演示记录的简单统计")+'<div class="stat-grid"><div class="stat"><span>活动记录</span><strong>'+activities.length+'</strong></div><div class="stat"><span>持续项目</span><strong>'+projects.length+'</strong></div><div class="stat"><span>重要节点</span><strong>'+marks.length+'</strong></div></div><section class="panel"><div class="panel-head"><h2>活动在项目间的分布</h2><span>演示数据</span></div><div class="bar-list">'+counts.map(x=>'<div class="bar-item"><span>'+x.name+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(x.n/max*100)+'%"></div></div><span>'+x.n+'</span></div>').join("")+'</div></section>'}
+function render(view="overview"){document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));app.innerHTML=({overview,projects:projectView,activities:activityView,marks:markView,review:reviewView}[view]||overview)();app.dataset.view=view}
+document.querySelector(".nav").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(b)render(b.dataset.view)});
+app.addEventListener("click",e=>{const p=e.target.closest("[data-project]");if(p){activeProject=p.dataset.project;render("projects");return}const f=e.target.closest("[data-filter]");if(f){activityFilter=f.dataset.filter;render("activities")}});
+render();
+</script>
 </body>
 </html>
