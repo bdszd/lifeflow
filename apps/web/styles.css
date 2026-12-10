@@ -1009,27 +1009,29 @@ body, button, input, textarea, select {
 }
 
 
-/* Fine-tune timeline spacing and the colored time-span marker. */
+/* Fine-tune timeline spacing; round the full-width project-tinted activity block. */
 .day-event .event-body p {
   font-size: 13px !important;
   line-height: 1.6 !important;
 }
+/* Restore the narrow left marker to its original square-edged appearance. */
 .day-event {
-  padding-left: 18px;
+  padding-left: 22px;
+  border-radius: 0 8px 8px 0;
 }
 .day-event:before {
-  width: 18px;
-  border-radius: 0 6px 6px 0 !important;
-  overflow: hidden;
+  width: 22px;
+  border-radius: 0 !important;
+  overflow: visible;
 }
 @media (max-width:700px) {
   .day-event .event-body p {
     font-size: 11px !important;
   }
   .day-event {
-    padding-left: 16px;
+    padding-left: 19px;
   }
   .day-event:before {
-    width: 16px;
+    width: 19px;
   }
 }
