@@ -212,8 +212,8 @@ function renderProjectDetail() {
   const rows = activities.filter(a => a.project_id === project.id).sort((a,b) => (b.start_at || "").localeCompare(a.start_at || ""));
   const projectMarks = marks.filter(mark => mark.project_id === project.id).sort((a,b) => (b.marked_at || "").localeCompare(a.marked_at || ""));
   $("#project-detail-content").innerHTML = `
-    <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div><p class="eyebrow">PROJECT</p><h1>${escapeHtml(project.name)}</h1><p class="subheading">${escapeHtml(project.description || "尚未补充项目描述")}</p></div><div class="detail-actions"><button class="icon-action" data-edit="project" data-id="${project.id}" aria-label="编辑项目">✎</button><button class="icon-action danger" data-item-menu="project" data-id="${project.id}" aria-label="更多项目操作">···</button><button class="primary-button" data-action="new-activity" data-project-id="${project.id}">＋ 记录活动</button></div></div>
-    <section class="project-outline"><div class="editable-section-heading"><h2>项目脉络</h2><button class="icon-action" data-edit="project" data-id="${project.id}" aria-label="编辑项目">✎</button></div><p>${escapeHtml(project.outline || "这条脉络还没有补充内容。")}</p></section>
+    <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable" data-edit="project" data-id="${project.id}" title="点击编辑项目"><p class="eyebrow">PROJECT</p><h1>${escapeHtml(project.name)}</h1><p class="subheading">${escapeHtml(project.description || "尚未补充项目描述")}</p></div><div class="detail-actions"><button class="icon-action danger" data-delete-direct="project" data-id="${project.id}" aria-label="删除项目" title="移入回收站"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="primary-button" data-action="new-activity" data-project-id="${project.id}">＋ 记录活动</button></div></div>
+    <section class="project-outline project-outline-editable" data-edit="project" data-id="${project.id}" title="点击编辑项目脉络"><h2>项目脉络</h2><p>${escapeHtml(project.outline || "这条脉络还没有补充内容。")}</p></section>
     <div class="project-detail-columns">
       <section class="detail-section"><div class="section-heading"><h2>活动记录</h2><span>${rows.length}</span></div>
         ${rows.length ? rows.map(a => `<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${a.start_at ? dateText(a.start_at).replace(/星期./,"") : "时间未记录"}</span><strong>${escapeHtml(a.title)}</strong><small>${timeText(a.start_at)}${a.end_at ? ` – ${timeText(a.end_at)}` : ""}</small></button>`).join("") : '<p class="empty-state">这个项目还没有活动记录。</p>'}
@@ -366,6 +366,7 @@ document.addEventListener("contextmenu",e=>{
  const id=target.dataset.project||target.dataset.activity||target.dataset.mark;showItemMenu(type,id,e.clientX,e.clientY);
 });
 document.addEventListener("click",e=>{
+ const directDelete=e.target.closest("[data-delete-direct]");if(directDelete){trashItem(directDelete.dataset.deleteDirect,directDelete.dataset.id);return;}
  const edit=e.target.closest("[data-edit]");if(edit){openEdit(edit.dataset.edit,edit.dataset.id);return;}
  const menuTrigger=e.target.closest("[data-item-menu]");if(menuTrigger){const r=menuTrigger.getBoundingClientRect();showItemMenu(menuTrigger.dataset.itemMenu,menuTrigger.dataset.id,r.right,r.bottom);return;}
  const menuEdit=e.target.closest("[data-menu-edit]");if(menuEdit){$("#item-menu").hidden=true;openEdit(menuEdit.dataset.menuEdit,menuEdit.dataset.id);return;}
