@@ -422,3 +422,45 @@ body, button, input, textarea, select {
   .timeline-block strong { font-size: 13px; }
   .timeline-block-time,.timeline-block-project { font-size: 10px; }
 }
+
+
+/* Final daily timeline refinements */
+.calendar-toggle {
+  min-height: 34px !important;
+  gap: 8px !important;
+  padding: 0 2px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #62636a !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+.calendar-toggle:hover { background: transparent !important; color: #24252a !important; }
+.calendar-icon { font-size: 17px !important; color: #92949b !important; }
+.calendar-wrap { margin-left: 1px; }
+.day-event { grid-template-columns: 112px 22px minmax(0,1fr) !important; min-height: 112px !important; }
+.event-time { padding: 3px 17px 22px 0 !important; }
+.event-time strong { font-size: 12px !important; font-weight: 550 !important; }
+.event-time span { font-size: 9px !important; }
+.event-title-row h3 { font-size: 12px !important; font-weight: 600 !important; }
+.event-body p { font-size: 10px !important; line-height: 1.75 !important; margin-top: 6px !important; }
+.event-meta { font-size: 9px !important; margin-top: 8px !important; }
+.event-body { padding-left: 17px !important; }
+.event-body:before { width: 2px; height: 15px; border-radius: 3px; }
+.event-rail:before {
+  width: 22px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 100' preserveAspectRatio='none'%3E%3Cpath d='M11 0 C3 27 19 66 11 100' fill='none' stroke='%23e6e8ec' stroke-width='1'/%3E%3C/svg%3E") !important;
+}
+@media(max-width:700px) {
+  .calendar-toggle { font-size: 12px !important; min-height: 36px !important; }
+  .calendar-icon { font-size: 17px !important; }
+  .day-event { grid-template-columns: 70px 19px minmax(0,1fr) !important; min-height: 96px !important; }
+  .event-time { padding-right: 9px !important; }
+  .event-time strong { font-size: 11px !important; }
+  .event-time span { font-size: 9px !important; }
+  .event-title-row h3 { font-size: 12px !important; }
+  .event-body p { font-size: 10px !important; }
+  .event-meta { font-size: 9px !important; }
+  .event-body { padding-left: 13px !important; }
+}
