@@ -963,6 +963,6 @@ body, button, input, textarea, select {
 
 /* Inline text editing */
 [data-inline-edit]{cursor:text;border-radius:4px;outline:none;transition:background .15s ease,box-shadow .15s ease}
-[data-inline-edit]:not([contenteditable=true]):hover{background:rgba(0,0,0,.035);box-shadow:0 0 0 4px rgba(0,0,0,.035)}
+[data-inline-edit]:not([contenteditable=true]):hover{background:transparent;box-shadow:none}
 [data-inline-edit][contenteditable=true]{cursor:text;background:#fff;box-shadow:0 0 0 2px rgba(70,110,160,.22);outline:none;user-select:text;white-space:pre-wrap}
 [data-inline-edit][contenteditable=true]:focus{background:#fff}
