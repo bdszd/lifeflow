@@ -177,7 +177,8 @@ function renderToday() {
     <div class="day-axis" aria-label="每日时间刻度，从05:00到24:00">${ticks}<div class="day-axis-line"></div></div>
     <div class="day-events">${events || `<div class="empty-day"><div class="empty-mark">◷</div><strong>这一天还没有活动记录</strong><p>发生了什么，可以慢慢补充进来。</p><button class="text-button" data-action="new-activity">记录一段活动</button></div>`}</div>
   </div>`;
-  layoutDayTimeline($("#day-timeline .day-timeline-canvas"));
+  const timelineCanvas = $("#day-timeline .day-timeline-canvas");
+  requestAnimationFrame(() => layoutDayTimeline(timelineCanvas));
 }
 function layoutDayTimeline(canvas) {
   if (!canvas) return;
@@ -201,20 +202,24 @@ function layoutDayTimeline(canvas) {
     group.events.push(event);
   });
 
-  // Measure the visible card itself, not the absolutely positioned article.
-  // The article receives an explicit height so its colored project strip and
-  // the collision calculation always use the same geometry.
+  // First clear previous calculated heights, then measure the cards at their
+  // current rendered width. This prevents a stale layout from being reused.
+  events.forEach(event => {
+    event.style.height = "auto";
+    event.style.top = "0px";
+  });
+
   let previousBottom = 0;
   groups.forEach(group => {
-    const top = Math.max(baseY(group.minute), previousBottom ? previousBottom + gap : 0);
-    let cursor = top;
+    const groupTop = Math.max(baseY(group.minute), previousBottom ? previousBottom + gap : 0);
+    let cursor = groupTop;
 
     group.events.forEach(event => {
       const body = event.querySelector(".event-body");
-      const height = body ? Math.ceil(body.getBoundingClientRect().height) : 0;
+      const cardHeight = body ? Math.ceil(body.getBoundingClientRect().height) : 0;
       event.style.top = `${cursor}px`;
-      event.style.height = `${height}px`;
-      cursor += height + itemGap;
+      event.style.height = `${cardHeight}px`;
+      cursor += cardHeight + itemGap;
     });
 
     previousBottom = cursor - itemGap;
@@ -222,8 +227,10 @@ function layoutDayTimeline(canvas) {
 
   const anchors = [{minute:start,y:0}];
   groups.forEach(group => {
-    const event = group.events[0];
-    anchors.push({minute:group.minute,y:Number.parseFloat(event.style.top) || 0});
+    anchors.push({
+      minute:group.minute,
+      y:Number.parseFloat(group.events[0].style.top) || 0
+    });
   });
   anchors.push({
     minute:end,
@@ -231,7 +238,7 @@ function layoutDayTimeline(canvas) {
   });
 
   const yForMinute = minute => {
-    let rightIndex = anchors.findIndex(anchor => anchor.minute >= minute);
+    const rightIndex = anchors.findIndex(anchor => anchor.minute >= minute);
     if (rightIndex < 0) return anchors[anchors.length - 1].y;
     if (rightIndex === 0) return anchors[0].y;
     const left = anchors[rightIndex - 1];
@@ -243,10 +250,21 @@ function layoutDayTimeline(canvas) {
   canvas.querySelectorAll(".day-axis-tick").forEach(tick => {
     tick.style.top = `${yForMinute(Number(tick.dataset.minute))}px`;
   });
-
   canvas.style.height = `${yForMinute(end)}px`;
-}
 
+  // Watch actual card height changes (text wrapping, font loading, hover width).
+  if (canvas._timelineResizeObserver) canvas._timelineResizeObserver.disconnect();
+  if (typeof ResizeObserver !== "undefined") {
+    let frame = 0;
+    canvas._timelineResizeObserver = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => layoutDayTimeline(canvas));
+    });
+    canvas.querySelectorAll(".event-body").forEach(body => {
+      canvas._timelineResizeObserver.observe(body);
+    });
+  }
+}
 // Recalculate after text wrapping changes card height (for example on resize).
 if (!window.__lifeFlowTimelineResizeBound) {
   window.__lifeFlowTimelineResizeBound = true;
