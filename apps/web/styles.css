@@ -1019,7 +1019,8 @@ body, button, input, textarea, select {
 }
 .day-event:before {
   width: 18px;
-  border-radius: 0 5px 5px 0;
+  border-radius: 0 6px 6px 0 !important;
+  overflow: hidden;
 }
 @media (max-width:700px) {
   .day-event .event-body p {
