@@ -464,3 +464,20 @@ body, button, input, textarea, select {
   .event-meta { font-size: 9px !important; }
   .event-body { padding-left: 13px !important; }
 }
+
+
+/* Keep the adjustment limited to the page title. Restore timeline entry sizing. */
+.day-heading h1 { font-size: 36px !important; }
+.day-event .event-time strong { font-size: 16px !important; }
+.day-event .event-time span { font-size: 12px !important; }
+.day-event .event-title-row h3 { font-size: 19px !important; }
+.day-event .event-body p { font-size: 15px !important; line-height: 1.8 !important; }
+.day-event .event-meta { font-size: 13px !important; }
+@media(max-width:700px) {
+  .day-heading h1 { font-size: 28px !important; }
+  .day-event .event-time strong { font-size: 14px !important; }
+  .day-event .event-time span { font-size: 11px !important; }
+  .day-event .event-title-row h3 { font-size: 16px !important; }
+  .day-event .event-body p { font-size: 13px !important; }
+  .day-event .event-meta { font-size: 11px !important; }
+}
