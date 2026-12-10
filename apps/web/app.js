@@ -212,8 +212,8 @@ function renderProjectDetail() {
   const rows = activities.filter(a => a.project_id === project.id).sort((a,b) => (b.start_at || "").localeCompare(a.start_at || ""));
   const projectMarks = marks.filter(mark => mark.project_id === project.id).sort((a,b) => (b.marked_at || "").localeCompare(a.marked_at || ""));
   $("#project-detail-content").innerHTML = `
-    <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable" data-edit="project" data-id="${project.id}" title="点击编辑项目"><p class="eyebrow">PROJECT</p><h1>${escapeHtml(project.name)}</h1><p class="subheading">${escapeHtml(project.description || "尚未补充项目描述")}</p></div><div class="detail-actions"><button class="icon-action danger" data-delete-direct="project" data-id="${project.id}" aria-label="删除项目" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button><button class="primary-button" data-action="new-activity" data-project-id="${project.id}">＋ 记录活动</button></div></div>
-    <section class="project-outline project-outline-editable" data-edit="project" data-id="${project.id}" title="点击编辑项目脉络"><h2>项目脉络</h2><p>${escapeHtml(project.outline || "这条脉络还没有补充内容。")}</p></section>
+    <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable" data-edit="project" data-id="${project.id}" title="点击编辑项目"><p class="eyebrow">PROJECT</p><h1 data-inline-edit="project" data-id="${project.id}" data-field="name">${escapeHtml(project.name)}</h1><p class="subheading" data-inline-edit="project" data-id="${project.id}" data-field="description">${escapeHtml(project.description || "尚未补充项目描述")}</p></div><div class="detail-actions"><button class="icon-action danger" data-delete-direct="project" data-id="${project.id}" aria-label="删除项目" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button><button class="primary-button" data-action="new-activity" data-project-id="${project.id}">＋ 记录活动</button></div></div>
+    <section class="project-outline project-outline-editable" data-edit="project" data-id="${project.id}" title="点击编辑项目脉络"><h2>项目脉络</h2><p data-inline-edit="project" data-id="${project.id}" data-field="outline">${escapeHtml(project.outline || "这条脉络还没有补充内容。")}</p></section>
     <div class="project-detail-columns">
       <section class="detail-section"><div class="section-heading"><h2>活动记录</h2><span>${rows.length}</span></div>
         ${rows.length ? rows.map(a => `<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${a.start_at ? dateText(a.start_at).replace(/星期./,"") : "时间未记录"}</span><strong>${escapeHtml(a.title)}</strong><small>${timeText(a.start_at)}${a.end_at ? ` – ${timeText(a.end_at)}` : ""}</small></button>`).join("") : '<p class="empty-state">这个项目还没有活动记录。</p>'}
@@ -236,8 +236,8 @@ function renderActivityDetail() {
   $("#activity-detail-content").innerHTML = `
     <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}</p></div><div class="detail-actions"><button class="icon-action" data-item-menu="activity" data-id="${activity.id}" aria-label="更多活动操作">···</button></div></div>
     <div class="activity-detail-meta"><div><span>日期</span><strong>${dateText(activity.start_at)}</strong></div><div><span>开始</span><strong>${timeText(activity.start_at)}</strong></div><div><span>结束</span><strong>${timeText(activity.end_at)}</strong></div></div>
-    <section class="project-outline"><h2>活动内容</h2><p>${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p></section>
-    <section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2><button class="icon-action" data-edit="reflection" data-id="${activity.id}" aria-label="编辑心得">✎</button></div><p>${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>
+    <section class="project-outline"><h2>活动内容</h2><p data-inline-edit="activity" data-id="${activity.id}" data-field="content">${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p></section>
+    <section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2></div><p data-inline-edit="activity" data-id="${activity.id}" data-field="reflection">${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>
     <div class="detail-actions standalone-actions"><button class="secondary-button" data-edit="correction" data-id="${activity.id}">纠正归档记录</button><button class="icon-action" data-item-menu="activity" data-id="${activity.id}" aria-label="更多活动操作">···</button></div>
     <section class="detail-section related-section"><div class="section-heading"><h2>关联的重要节点</h2><span>${relatedMarks.length}</span></div>
       ${relatedMarks.length ? relatedMarks.map(mark => `<button class="record-line mark-line" data-mark="${mark.id}"><span class="record-line-date">${escapeHtml(mark.marked_at || "")}</span><strong>${escapeHtml(mark.title)}</strong></button>`).join("") : '<p class="empty-state">还没有关联的重要节点。</p>'}
@@ -279,8 +279,8 @@ function renderMarkDetail() {
   if (!mark) return;
   const linkedActivity = activityById(mark.activity_id);
   $("#mark-detail-content").innerHTML = `
-    <div class="detail-heading"><span class="mark-symbol large">◇</span><div><p class="eyebrow">MARK</p><h1>${escapeHtml(mark.title)}</h1><p class="subheading">${escapeHtml(projectName(mark.project_id))} · ${escapeHtml(mark.marked_at || "日期未记录")}</p></div><div class="detail-actions"><button class="icon-action" data-edit="mark" data-id="${mark.id}" aria-label="编辑节点">✎</button><button class="icon-action" data-item-menu="mark" data-id="${mark.id}" aria-label="更多节点操作">···</button></div></div>
-    <section class="project-outline"><div class="editable-section-heading"><h2>节点记录</h2><button class="icon-action" data-edit="mark" data-id="${mark.id}" aria-label="编辑节点">✎</button></div><p>${escapeHtml(mark.content || "这个节点还没有补充内容。")}</p></section>
+    <div class="detail-heading"><span class="mark-symbol large">◇</span><div><p class="eyebrow">MARK</p><h1 data-inline-edit="mark" data-id="${mark.id}" data-field="title">${escapeHtml(mark.title)}</h1><p class="subheading">${escapeHtml(projectName(mark.project_id))} · ${escapeHtml(mark.marked_at || "日期未记录")}</p></div><div class="detail-actions"><button class="icon-action" data-item-menu="mark" data-id="${mark.id}" aria-label="更多节点操作">···</button></div></div>
+    <section class="project-outline"><div class="editable-section-heading"><h2>节点记录</h2><button class="icon-action" data-edit="mark" data-id="${mark.id}" aria-label="编辑节点">✎</button></div><p data-inline-edit="mark" data-id="${mark.id}" data-field="content">${escapeHtml(mark.content || "这个节点还没有补充内容。")}</p></section>
     ${linkedActivity ? `<section class="detail-section"><div class="section-heading"><h2>关联活动</h2></div><button class="record-line" data-activity="${linkedActivity.id}"><span class="record-line-date">${dateText(linkedActivity.start_at)}</span><strong>${escapeHtml(linkedActivity.title)}</strong><small>查看活动 ↗</small></button></section>` : ""}`;
   $("#mark-back").textContent = markReturnPage === "project-detail" ? "← 返回项目" : "← 重要节点";
 }
@@ -305,6 +305,29 @@ function renderReview() {
 }
 
 
+function beginInlineEdit(el,event){
+ if(el.isContentEditable)return;
+ const type=el.dataset.inlineEdit,id=el.dataset.id,field=el.dataset.field;
+ const item=type==="project"?projectById(id):type==="activity"?activityById(id):marks.find(x=>x.id===id);
+ if(!item)return;
+ el.dataset.originalValue=String(item[field]||"");
+ el.contentEditable="true";el.setAttribute("role","textbox");
+ el.setAttribute("aria-multiline",["description","outline","content","reflection"].includes(field)?"true":"false");
+ el.classList.add("is-inline-editing");el.focus();
+ try{const range=document.caretRangeFromPoint?.(event.clientX,event.clientY);if(range){const selection=getSelection();selection.removeAllRanges();selection.addRange(range);}else{const range=document.createRange();range.selectNodeContents(el);range.collapse(false);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);}}catch{}
+}
+function finishInlineEdit(el,save=true){
+ if(!el?.isContentEditable)return;
+ const type=el.dataset.inlineEdit,id=el.dataset.id,field=el.dataset.field;
+ const item=type==="project"?projectById(id):type==="activity"?activityById(id):marks.find(x=>x.id===id);
+ const value=save?el.innerText.replace(/\\r/g,"").trim():String(el.dataset.originalValue||"");
+ if(item&&save&&value!==String(item[field]||"")){item[field]=value;persistState();}
+ el.contentEditable="false";el.removeAttribute("role");el.removeAttribute("aria-multiline");el.classList.remove("is-inline-editing");delete el.dataset.originalValue;
+ if(save)showPage(currentPage);else el.textContent=value;
+}
+document.addEventListener("click",event=>{const el=event.target.closest("[data-inline-edit]");if(el&&!el.isContentEditable)beginInlineEdit(el,event);});
+document.addEventListener("keydown",event=>{const el=event.target.closest?.("[data-inline-edit][contenteditable=true]");if(!el)return;if(event.key==="Escape"){event.preventDefault();finishInlineEdit(el,false);}else if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();finishInlineEdit(el,true);}});
+document.addEventListener("focusout",event=>{const el=event.target.closest?.("[data-inline-edit][contenteditable=true]");if(el)finishInlineEdit(el,true);});
 function updateTrashCount(){const el=$("#trash-count");if(el)el.textContent=trash.length?String(trash.length):"";}
 function editField(label,name,value,type="text"){return `<label>${label}<${type==="textarea"?"textarea":"input"} name="${name}" ${type==="textarea"?'rows="5"':`type="${type}"`}>${escapeHtml(value||"")}${type==="textarea"?"</textarea>":""}</label>`;}
 let editingItem=null;
