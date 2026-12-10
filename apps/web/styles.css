@@ -987,3 +987,10 @@ body, button, input, textarea, select {
 @media(max-width:700px) {
   .event-heading-line { column-gap:10px; }
 }
+
+
+/* Timeline activity title only: two steps smaller. */
+.day-event .event-title-row h3 { font-size: 14px !important; }
+@media(max-width:700px) {
+  .day-event .event-title-row h3 { font-size: 10px !important; }
+}
