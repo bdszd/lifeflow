@@ -378,7 +378,25 @@ function renderTrash(){
  const index=trash.indexOf(entry);return `<article class="trash-row"><div><small>${label} · 删除于 ${new Date(entry.deleted_at).toLocaleDateString("zh-CN")}</small><strong>${escapeHtml(title)}</strong></div><div class="trash-actions"><button class="secondary-button" data-restore="${index}">恢复</button><button class="icon-action danger" data-permanent="${index}" aria-label="永久删除">×</button></div></article>`;
  }).join(""):'<p class="empty-state">回收站是空的。暂时没有需要处理的记录。</p>';
 }
-function permanentDelete(index){if(!trash[index])return;if(!confirm("永久删除后将无法恢复，确定继续吗？"))return;const group=trash[index].group;trash=trash.filter(x=>x.group!==group);persistState();renderTrash();}
+let deleteConfirmResolver=null;
+function askDeleteConfirmation({title="确认删除",message="确定要将这条内容移入回收站吗？",action="移入回收站",permanent=false}={}){
+ const dialog=$("#delete-confirm-dialog");
+ $("#delete-confirm-title").textContent=title;
+ $("#delete-confirm-message").textContent=message;
+ const accept=dialog.querySelector("[data-delete-accept]");
+ accept.textContent=action;accept.classList.toggle("is-permanent",permanent);
+ dialog.showModal();
+ return new Promise(resolve=>{deleteConfirmResolver=resolve;});
+}
+function closeDeleteConfirmation(accepted){
+ const dialog=$("#delete-confirm-dialog");if(dialog.open)dialog.close();
+ if(deleteConfirmResolver){const resolve=deleteConfirmResolver;deleteConfirmResolver=null;resolve(accepted);}
+}
+document.querySelector("[data-delete-cancel]")?.addEventListener("click",()=>closeDeleteConfirmation(false));
+document.querySelector("[data-delete-accept]")?.addEventListener("click",()=>closeDeleteConfirmation(true));
+$("#delete-confirm-dialog")?.addEventListener("click",event=>{if(event.target.id==="delete-confirm-dialog")closeDeleteConfirmation(false);});
+$("#delete-confirm-dialog")?.addEventListener("cancel",event=>{event.preventDefault();closeDeleteConfirmation(false);});
+async function permanentDelete(index){if(!trash[index])return;const accepted=await askDeleteConfirmation({title:"永久删除这条记录？",message:"永久删除后将无法恢复。确定要继续吗？",action:"永久删除",permanent:true});if(!accepted||!trash[index])return;const group=trash[index].group;trash=trash.filter(x=>x.group!==group);persistState();renderTrash();}
 function showItemMenu(type,id,x,y){
  const menu=$("#item-menu");menu.innerHTML=`<button data-menu-edit="${type}" data-id="${id}">✎　编辑可修改内容</button><button class="danger" data-menu-delete="${type}" data-id="${id}">⌫　移入回收站</button>`;
  menu.hidden=false;menu.style.left=Math.min(x,innerWidth-210)+"px";menu.style.top=Math.min(y,innerHeight-100)+"px";
@@ -390,11 +408,11 @@ document.addEventListener("contextmenu",e=>{
  const id=target.dataset.project||target.dataset.activity||target.dataset.mark;showItemMenu(type,id,e.clientX,e.clientY);
 });
 document.addEventListener("click",e=>{
- const directDelete=e.target.closest("[data-delete-direct]");if(directDelete){const ok=confirm("确定将这个项目及其活动记录、重要节点一起移入回收站吗？");if(ok)trashItem(directDelete.dataset.deleteDirect,directDelete.dataset.id);return;}
+ const directDelete=e.target.closest("[data-delete-direct]");if(directDelete){const type=directDelete.dataset.deleteDirect,id=directDelete.dataset.id;askDeleteConfirmation({title:"删除这个项目？",message:"项目及其活动记录、重要节点会一起移入回收站。",action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
  const edit=e.target.closest("[data-edit]");if(edit&&!e.target.closest("[data-inline-edit]")){openEdit(edit.dataset.edit,edit.dataset.id);return;}
  const menuTrigger=e.target.closest("[data-item-menu]");if(menuTrigger){const r=menuTrigger.getBoundingClientRect();showItemMenu(menuTrigger.dataset.itemMenu,menuTrigger.dataset.id,r.right,r.bottom);return;}
  const menuEdit=e.target.closest("[data-menu-edit]");if(menuEdit){$("#item-menu").hidden=true;openEdit(menuEdit.dataset.menuEdit,menuEdit.dataset.id);return;}
- const menuDelete=e.target.closest("[data-menu-delete]");if(menuDelete){$("#item-menu").hidden=true;trashItem(menuDelete.dataset.menuDelete,menuDelete.dataset.id);return;}
+ const menuDelete=e.target.closest("[data-menu-delete]");if(menuDelete){$("#item-menu").hidden=true;const type=menuDelete.dataset.menuDelete,id=menuDelete.dataset.id;askDeleteConfirmation({title:"移入回收站？",message:"这条内容之后仍可从回收站恢复。",action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
  const restore=e.target.closest("[data-restore]");if(restore){restoreTrash(Number(restore.dataset.restore));return;}
  const permanent=e.target.closest("[data-permanent]");if(permanent){permanentDelete(Number(permanent.dataset.permanent));return;}
  if(!e.target.closest("#item-menu"))$("#item-menu").hidden=true;
