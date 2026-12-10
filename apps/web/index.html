@@ -2,142 +2,94 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f5f4f0">
-  <title>LifeFlow · 生活脉络</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>LifeFlow</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="#" aria-label="LifeFlow 首页">
-        <span class="brand-mark">L</span><span>LifeFlow</span>
-      </a>
-      <div class="workspace-label">WORKSPACE</div>
+      <a class="brand" href="#" data-page="today"><span class="brand-mark">L</span><span>LifeFlow</span></a>
       <nav class="main-nav" aria-label="主导航">
-        <button class="nav-item active" data-page="overview"><span class="nav-icon">⌂</span>总览</button>
-        <button class="nav-item" data-page="projects"><span class="nav-icon">▦</span>项目</button>
-        <button class="nav-item" data-page="timeline"><span class="nav-icon">◷</span>活动时间轴</button>
+        <button class="nav-item active" data-page="today"><span class="nav-icon">◷</span>今天</button>
+        <button class="nav-item" data-page="projects"><span class="nav-icon">▱</span>项目</button>
         <button class="nav-item" data-page="marks"><span class="nav-icon">◇</span>重要节点</button>
-        <button class="nav-item" data-page="analysis"><span class="nav-icon">⌁</span>回顾与分析</button>
+        <button class="nav-item" data-page="review"><span class="nav-icon">⌁</span>回顾</button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="storage-note"><span class="status-dot"></span><span>浏览器本地保存</span></div>
-        <div class="profile">
-          <div class="avatar">E</div>
-          <div><strong>Euler</strong><small>个人空间</small></div>
-          <span class="profile-more">···</span>
-        </div>
+        <span class="storage-note"><i></i>保存在此浏览器</span>
+        <div class="profile"><span class="avatar">E</span><span><strong>Euler</strong><small>个人空间</small></span></div>
       </div>
     </aside>
 
     <main class="main-area">
       <header class="topbar">
-        <div class="breadcrumb"><span>LifeFlow</span><span class="crumb-sep">/</span><strong id="breadcrumb-current">总览</strong></div>
-        <div class="topbar-actions"><span class="today-label" id="today-label"></span><button class="icon-button" title="通知">♧</button><button class="avatar small">E</button></div>
+        <div class="breadcrumb"><span>LifeFlow</span><span>/</span><strong id="breadcrumb-current">今天</strong></div>
+        <span class="topbar-date" id="today-label"></span>
       </header>
 
-      <section class="page active" id="page-overview">
-        <div class="page-heading">
-          <div><p class="eyebrow">YOUR LIFE, IN MOTION</p><h1>生活的轨迹</h1><p class="subheading">不是待办清单，而是那些真实发生过的事。</p></div>
-          <button class="primary-button" data-action="new-activity">＋ 记录一段活动</button>
+      <section class="page active" id="page-today">
+        <div class="day-heading">
+          <div><p class="eyebrow">YOUR DAY</p><h1 id="selected-date-title">今天</h1><p class="subheading" id="selected-date-subtitle"></p></div>
+          <button class="primary-button" data-action="new-activity">＋ 记录活动</button>
         </div>
-        <div class="welcome-strip"><div><span class="welcome-icon">✳</span><div><strong>每一段经历，都会成为生活的一部分。</strong><p>记录正在发生的事，也看见一路走来的变化。</p></div></div><span class="strip-decoration">LIFE / FLOW</span></div>
-        <section class="record-map" aria-label="LifeFlow记录之间的关系">
-          <div class="record-map-heading"><div><p class="eyebrow">HOW IT FITS TOGETHER</p><h2>LifeFlow 里有三种记录</h2></div><p>它们各自有用，也会彼此联系。</p></div>
-          <div class="record-map-cards">
-            <button class="record-map-card project-map-card" data-go="projects">
-              <span class="record-map-symbol">▦</span><span class="record-map-label">PROJECT / 项目</span>
-              <strong>一条长期的脉络</strong><small>例如：Euler Farm、Rust 学习。<br>用来收拢一段持续发展的事情。</small><span class="record-map-link">看看项目 <b>↗</b></span>
-            </button>
-            <div class="record-map-connector"><span>包含</span><i>→</i></div>
-            <button class="record-map-card activity-map-card" data-go="timeline">
-              <span class="record-map-symbol">◷</span><span class="record-map-label">ACTIVITY / 活动</span>
-              <strong>某次真实发生的事</strong><small>例如：完成一次开发、读完一章书。<br>可以属于某个项目，也可以独立存在。</small><span class="record-map-link">看看活动 <b>↗</b></span>
-            </button>
-            <div class="record-map-connector mark-connector"><span>特别标记</span><i>→</i></div>
-            <button class="record-map-card mark-map-card" data-go="marks">
-              <span class="record-map-symbol">◇</span><span class="record-map-label">MARK / 重要节点</span>
-              <strong>你认为值得记住的时刻</strong><small>由你主动挑出来，归属于一个项目；<br>也可以关联某次具体活动。</small><span class="record-map-link">看看节点 <b>↗</b></span>
-            </button>
-          </div>
-          <p class="record-map-note">简单来说：项目是一条线，活动是线上发生的事，重要节点是你特意留下的记号。</p>
-        </section>
-        <div class="stats-grid">
-          <article class="stat-card"><span>持续中的项目</span><strong id="stat-projects">3</strong><small>正在展开的几条脉络</small></article>
-          <article class="stat-card"><span>累计活动记录</span><strong id="stat-activities">12</strong><small>被认真留下的日常</small></article>
-          <article class="stat-card"><span>重要节点</span><strong id="stat-marks">4</strong><small>值得回看的时刻</small></article>
-          <article class="stat-card stat-quote"><span>一点提醒</span><strong>过程本身<br>就是答案。</strong><small>Keep the traces.</small></article>
+        <div class="day-controls">
+          <button class="quiet-button" id="previous-day" aria-label="前一天">←</button>
+          <input id="date-picker" type="date" aria-label="选择日期">
+          <button class="quiet-button" id="next-day" aria-label="后一天">→</button>
+          <button class="today-button" id="jump-today">回到今天</button>
         </div>
-        <div class="content-grid">
-          <section class="panel project-panel">
-            <div class="section-heading"><div><p class="eyebrow">ONGOING</p><h2>最近的项目</h2></div><button class="text-button" data-go="projects">查看全部 ↗</button></div>
-            <div id="overview-projects" class="project-list"></div>
-          </section>
-          <section class="panel recent-panel">
-            <div class="section-heading"><div><p class="eyebrow">RECENT TRACES</p><h2>最近发生</h2></div><button class="text-button" data-go="timeline">完整时间轴 ↗</button></div>
-            <div id="overview-activities" class="activity-list"></div>
-          </section>
-        </div>
-        <section class="panel milestone-panel"><div class="section-heading"><div><p class="eyebrow">MILESTONES</p><h2>值得记住的节点</h2></div><button class="text-button" data-go="marks">查看全部 ↗</button></div><div id="overview-marks" class="mark-strip"></div></section>
+        <div class="day-summary" id="day-summary"></div>
+        <div class="day-timeline" id="day-timeline"></div>
       </section>
 
       <section class="page" id="page-projects">
-        <div class="page-heading"><div><p class="eyebrow">YOUR LONG-TERM THREADS</p><h1>项目</h1><p class="subheading">每个项目，都是一条正在延伸的生活脉络。</p></div><button class="primary-button" data-action="new-project">＋ 新建项目</button></div>
-        <div class="filter-row"><span class="filter-caption">全部项目</span><span class="muted" id="project-count">3 个项目</span></div>
-        <div id="all-projects" class="projects-grid"></div>
+        <div class="page-heading"><div><p class="eyebrow">YOUR THREADS</p><h1>项目</h1><p class="subheading">持续发生的事情，都有自己的脉络。</p></div><button class="primary-button" data-action="new-project">＋ 新建项目</button></div>
+        <div class="projects-grid" id="all-projects"></div>
       </section>
 
       <section class="page" id="page-project-detail">
-        <div class="detail-back-row"><button class="text-button" data-go="projects">← 返回项目列表</button></div>
+        <div class="detail-back-row"><button class="back-button" data-page="projects">← 所有项目</button></div>
         <div id="project-detail-content"></div>
       </section>
 
       <section class="page" id="page-activity-detail">
-        <div class="detail-back-row"><button class="text-button" id="activity-back">← 返回活动时间轴</button></div>
+        <div class="detail-back-row"><button class="back-button" id="activity-back">← 返回</button></div>
         <div id="activity-detail-content"></div>
       </section>
 
+      <section class="page" id="page-marks">
+        <div class="page-heading"><div><p class="eyebrow">MOMENTS THAT MATTER</p><h1>重要节点</h1><p class="subheading">由你主动留下，值得单独回看的时刻。</p></div><button class="primary-button" data-action="new-mark">＋ 添加节点</button></div>
+        <div class="marks-list" id="all-marks"></div>
+      </section>
+
       <section class="page" id="page-mark-detail">
-        <div class="detail-back-row"><button class="text-button" id="mark-back">← 返回重要节点</button></div>
+        <div class="detail-back-row"><button class="back-button" id="mark-back">← 重要节点</button></div>
         <div id="mark-detail-content"></div>
       </section>
 
-      <section class="page" id="page-timeline">
-        <div class="page-heading"><div><p class="eyebrow">WHAT ACTUALLY HAPPENED</p><h1>活动时间轴</h1><p class="subheading">把发生过的事情放回时间里。</p></div><button class="primary-button" data-action="new-activity">＋ 记录活动</button></div>
-        <div class="timeline-toolbar"><div class="segmented"><button class="selected" data-filter="all">全部</button><button data-filter="project">项目活动</button><button data-filter="independent">独立活动</button></div><select id="timeline-project-filter"><option value="all">所有项目</option></select></div>
-        <div class="timeline-wrap"><div id="timeline-list" class="timeline-list"></div></div>
-      </section>
-
-      <section class="page" id="page-marks">
-        <div class="page-heading"><div><p class="eyebrow">MOMENTS THAT MATTER</p><h1>重要节点</h1><p class="subheading">不是任务勾选，而是项目发展中真实发生的转折与进展。</p></div><button class="primary-button" data-action="new-mark">＋ 添加节点</button></div>
-        <div class="marks-intro"><span>◇</span><p>节点由你主动指定。LifeFlow 不会替你判断什么值得纪念。</p></div>
-        <div id="all-marks" class="marks-grid"></div>
-      </section>
-
-      <section class="page" id="page-analysis">
-        <div class="page-heading"><div><p class="eyebrow">LOOK BACK, SEE THE PATTERN</p><h1>回顾与分析</h1><p class="subheading">从已经发生的记录中，慢慢看见自己的节奏与变化。</p></div><span class="coming-badge">功能构想 · 演示界面</span></div>
-        <div class="analysis-grid">
-          <article class="panel analysis-card wide"><div class="section-heading"><div><p class="eyebrow">ACTIVITY RHYTHM</p><h2>活动分布</h2></div><span class="muted">示意数据</span></div><div class="chart-area"><div class="chart-y"><span>多</span><span>中</span><span>少</span></div><div class="bar-chart" id="bar-chart"></div></div><div class="chart-legend"><span><i></i>记录活动</span><span class="muted">按周汇总 · 后续由查询结果动态计算</span></div></article>
-          <article class="panel analysis-card"><p class="eyebrow">PROJECT SHARE</p><h2>项目投入分布</h2><div class="donut-wrap"><div class="donut"><div><strong>3</strong><small>个项目</small></div></div></div><div class="legend-list" id="analysis-legend"></div></article>
-          <article class="panel analysis-card"><p class="eyebrow">A LONG VIEW</p><h2>项目发展脉络</h2><div class="insight-placeholder"><span>✳</span><strong>让记录积累一段时间</strong><p>这里可以逐渐呈现项目活动、重要节点与描述变化之间的联系。</p></div></article>
-        </div>
-        <div class="analysis-footnote">当前页面仅展示未来分析界面的可能形态，不代表已有分析算法或后端接口。</div>
+      <section class="page" id="page-review">
+        <div class="page-heading"><div><p class="eyebrow">LOOK BACK</p><h1>回顾</h1><p class="subheading">从已经发生的记录里，看看时间留下了什么。</p></div></div>
+        <div class="review-stats" id="review-stats"></div>
+        <section class="review-section"><div class="section-heading"><h2>最近 6 个月</h2><span>活动记录数量</span></div><div class="month-chart" id="month-chart"></div></section>
+        <section class="review-section"><div class="section-heading"><h2>项目记录</h2><span>按活动数量</span></div><div class="project-review-list" id="project-review-list"></div></section>
       </section>
     </main>
   </div>
 
   <dialog id="record-dialog" class="record-dialog">
     <form id="record-form">
-      <div class="dialog-heading"><div><p class="eyebrow">ADD A TRACE</p><h2 id="dialog-title">记录一段活动</h2></div><button type="button" class="close-button" data-close>×</button></div>
+      <div class="dialog-heading"><div><p class="eyebrow">ADD TO YOUR LIFE</p><h2 id="dialog-title">记录活动</h2></div><button type="button" class="close-button" data-close aria-label="关闭">×</button></div>
       <input type="hidden" id="record-type">
       <label>标题<input id="record-title" required maxlength="200" placeholder="这段时间发生了什么？"></label>
-      <label id="project-field">所属项目<select id="record-project"></select></label>
-      <label id="content-field">内容<textarea id="record-content" rows="4" placeholder="可以先留空，之后再慢慢补充。"></textarea></label>
+      <label id="project-field">所属项目<select id="record-project" required></select></label>
+      <label id="activity-field" hidden>关联活动（可选）<select id="record-activity"></select></label>
+      <label id="content-field">内容<textarea id="record-content" rows="4" placeholder="可以先留空，之后再补充。"></textarea></label>
       <div class="form-row" id="time-fields"><label>开始时间<input id="record-start" type="datetime-local"></label><label>结束时间<input id="record-end" type="datetime-local"></label></div>
-      <label id="mark-date-field" hidden>节点时间<input id="record-marked" type="datetime-local"></label>
-      <div class="dialog-actions"><button type="button" class="secondary-button" data-close>取消</button><button type="submit" class="primary-button">保存到演示数据</button></div>
-      <p class="form-hint">记录保存在当前浏览器的本地存储中，不会同步到其他设备或后端。清理浏览器数据可能导致记录丢失。</p>
+      <label id="mark-date-field" hidden>节点日期<input id="record-marked" type="date"></label>
+      <div class="dialog-actions"><button type="button" class="secondary-button" data-close>取消</button><button type="submit" class="primary-button">保存</button></div>
+      <p class="form-hint">当前版本仅保存在此浏览器中。</p>
     </form>
   </dialog>
   <script src="./app.js"></script>
