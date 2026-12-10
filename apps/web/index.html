@@ -121,6 +121,17 @@
     </form>
   </dialog>
   <dialog id="edit-dialog" class="record-dialog edit-dialog"><form id="edit-form"><div class="dialog-heading"><div><p class="eyebrow">EDIT YOUR ARCHIVE</p><h2 id="edit-title">编辑内容</h2></div><button type="button" class="close-button" data-close-edit aria-label="关闭">×</button></div><div id="edit-fields"></div><div class="dialog-actions"><button type="button" class="secondary-button" data-close-edit>取消</button><button type="submit" class="primary-button">保存修改</button></div></form></dialog>
+  <dialog id="delete-confirm-dialog" class="delete-confirm-dialog" aria-labelledby="delete-confirm-title">
+    <div class="delete-confirm-content">
+      <p class="eyebrow">LIFEFLOW ARCHIVE</p>
+      <h2 id="delete-confirm-title">确认删除</h2>
+      <p id="delete-confirm-message">此操作将把内容移入回收站。</p>
+      <div class="delete-confirm-actions">
+        <button type="button" class="secondary-button" data-delete-cancel>取消</button>
+        <button type="button" class="delete-confirm-danger" data-delete-accept>移入回收站</button>
+      </div>
+    </div>
+  </dialog>
   <div id="item-menu" class="item-menu" hidden></div>
   <script src="./app.js"></script>
 </body>
