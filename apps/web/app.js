@@ -164,8 +164,10 @@ function renderToday() {
     const tone = ["green","orange","blue"].includes(project?.tone) ? project.tone : "green";
     return `<article class="day-event activity-clickable tone-${tone}" data-activity="${activity.id}" data-minute="${minutes}" tabindex="0" role="button">
       <div class="event-body">
-        <div class="event-time-inline">${timeText(activity.start_at)}${activity.end_at ? ` – ${timeText(activity.end_at)}` : ""}</div>
-        <div class="event-title-row"><h3>${escapeHtml(activity.title)}</h3><span class="event-chevron">↗</span></div>
+        <div class="event-heading-line">
+          <div class="event-time-inline">${timeText(activity.start_at)}${activity.end_at ? ` – ${timeText(activity.end_at)}` : ""}</div>
+          <div class="event-title-row"><h3>${escapeHtml(activity.title)}</h3><span class="event-chevron">↗</span></div>
+        </div>
         ${activity.content ? `<p>${escapeHtml(activity.content)}</p>` : ""}
         <div class="event-meta"><span class="project-dot symbol-${tone}"></span><span>${escapeHtml(projectName(activity.project_id))}</span>${duration ? `<span class="meta-separator">·</span><span>${duration}</span>` : ""}
         </div>
