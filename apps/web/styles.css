@@ -634,3 +634,11 @@ body, button, input, textarea, select {
   .day-event .event-body p { font-size: 12px !important; }
   .day-event .event-meta { font-size: 10px !important; }
 }
+
+/* On hover, extend the white activity card to the right edge of the timeline. */
+@media (hover: hover) and (pointer: fine) {
+  .day-event:hover .event-body {
+    width: 100%;
+    max-width: none;
+  }
+}
