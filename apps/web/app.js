@@ -312,7 +312,7 @@ $("#calendar-month-label").addEventListener("click", () => {
 });
 function applyCalendarMonth() {
   const input = $("#calendar-month-input");
-  const match = input.value.trim().match(/^(\\d{4})-(\\d{1,2})$/);
+  const match = input.value.trim().match(/^(\d{4})[-/.年](\d{1,2})月?$/);
   if (match) {
     const year = Number(match[1]);
     const month = Number(match[2]);
