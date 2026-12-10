@@ -19,7 +19,7 @@ let marks = [
 ];
 
 const STORAGE_KEY = "lifeflow.demo.v1";
-let marksView = "list";
+let marksByProject = false;
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
   if (saved && Array.isArray(saved.projects) && Array.isArray(saved.activities) && Array.isArray(saved.marks)) {
@@ -205,10 +205,10 @@ function renderMarks() {
   const renderRow = mark => `
     <button class="mark-row" data-mark="${mark.id}"><span class="mark-symbol">◇</span><span class="mark-copy"><strong>${escapeHtml(mark.title)}</strong><small>${escapeHtml(projectName(mark.project_id))} · ${escapeHtml(mark.marked_at || "日期未记录")}</small>${mark.content ? `<span>${escapeHtml(mark.content)}</span>` : ""}</span><span class="card-chevron">↗</span></button>`;
   const container = $("#all-marks");
-  container.classList.toggle("marks-by-project", marksView === "project");
+  container.classList.toggle("marks-by-project", marksByProject);
   if (!rows.length) {
     container.innerHTML = '<p class="empty-state">还没有重要节点。</p>';
-  } else if (marksView === "project") {
+  } else if (marksByProject) {
     container.innerHTML = projects.map(project => {
       const projectMarks = rows.filter(mark => mark.project_id === project.id);
       if (!projectMarks.length) return "";
@@ -217,11 +217,13 @@ function renderMarks() {
   } else {
     container.innerHTML = rows.map(renderRow).join("");
   }
-  document.querySelectorAll("[data-mark-view]").forEach(button => {
-    const active = button.dataset.markView === marksView;
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-pressed", String(active));
-  });
+  const toggle = $("#marks-view-toggle");
+  if (toggle) {
+    toggle.innerHTML = `<span aria-hidden="true">${marksByProject ? "☷" : "▦"}</span>`;
+    toggle.setAttribute("aria-label", marksByProject ? "切换为按时间排列" : "切换为按项目分类");
+    toggle.title = marksByProject ? "按时间排列" : "按项目分类";
+    toggle.setAttribute("aria-pressed", String(marksByProject));
+  }
 }
 function openMark(id, fromPage = currentPage) {
   selectedMarkId = id;
@@ -321,6 +323,11 @@ $("#record-form").addEventListener("submit", event => {
 });
 
 document.addEventListener("click", event => {
+  if (event.target.closest("#marks-view-toggle")) {
+    marksByProject = !marksByProject;
+    renderMarks();
+    return;
+  }
   const pageButton = event.target.closest("[data-page]");
   if (pageButton) { event.preventDefault(); showPage(pageButton.dataset.page); return; }
   const actionButton = event.target.closest("[data-action]");
