@@ -238,7 +238,7 @@ function renderActivityDetail() {
     <div class="activity-detail-meta"><div><span>日期</span><strong>${dateText(activity.start_at)}</strong></div><div><span>开始</span><strong>${timeText(activity.start_at)}</strong></div><div><span>结束</span><strong>${timeText(activity.end_at)}</strong></div></div>
     <section class="project-outline"><h2>活动内容</h2><p>${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p></section>
     <section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2><button class="icon-action" data-edit="reflection" data-id="${activity.id}" aria-label="编辑心得">✎</button></div><p>${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>
-    <div class="detail-actions standalone-actions"><button class="icon-action" data-item-menu="activity" data-id="${activity.id}" aria-label="更多活动操作">···</button></div>
+    <div class="detail-actions standalone-actions"><button class="secondary-button" data-edit="correction" data-id="${activity.id}">纠正归档记录</button><button class="icon-action" data-item-menu="activity" data-id="${activity.id}" aria-label="更多活动操作">···</button></div>
     <section class="detail-section related-section"><div class="section-heading"><h2>关联的重要节点</h2><span>${relatedMarks.length}</span></div>
       ${relatedMarks.length ? relatedMarks.map(mark => `<button class="record-line mark-line" data-mark="${mark.id}"><span class="record-line-date">${escapeHtml(mark.marked_at || "")}</span><strong>${escapeHtml(mark.title)}</strong></button>`).join("") : '<p class="empty-state">还没有关联的重要节点。</p>'}
     </section>`;
@@ -309,13 +309,14 @@ function updateTrashCount(){const el=$("#trash-count");if(el)el.textContent=tras
 function editField(label,name,value,type="text"){return `<label>${label}<${type==="textarea"?"textarea":"input"} name="${name}" ${type==="textarea"?'rows="5"':`type="${type}"`}>${escapeHtml(value||"")}${type==="textarea"?"</textarea>":""}</label>`;}
 let editingItem=null;
 function openEdit(type,id){
- const item=type==="project"?projectById(id):(type==="activity"||type==="reflection")?activityById(id):marks.find(x=>x.id===id);
+ const item=type==="project"?projectById(id):(type==="activity"||type==="reflection"||type==="correction")?activityById(id):marks.find(x=>x.id===id);
  if(!item)return;editingItem={type,id};
  let fields="";
  if(type==="project")fields=editField("项目名称","name",item.name)+editField("项目描述","description",item.description,"textarea")+editField("项目脉络","outline",item.outline,"textarea");
  if(type==="reflection")fields=editField("我的心得","reflection",item.reflection,"textarea");
+ if(type==="correction")fields=editField("事项标题","title",item.title)+editField("所属项目","project_id",item.project_id)+editField("开始时间","start_at",item.start_at,"datetime-local")+editField("结束时间","end_at",item.end_at,"datetime-local");
  if(type==="mark")fields=editField("节点标题","title",item.title)+editField("节点内容","content",item.content,"textarea")+editField("节点日期","marked_at",item.marked_at,"date");
- $("#edit-title").textContent=type==="reflection"?"补充心得":type==="project"?"编辑项目":"编辑重要节点";
+ $("#edit-title").textContent=type==="reflection"?"补充心得":type==="correction"?"纠正归档记录":type==="project"?"编辑项目":"编辑重要节点";
  $("#edit-fields").innerHTML=fields;$("#edit-dialog").showModal();
 }
 $("#edit-form").addEventListener("submit",e=>{
@@ -324,6 +325,11 @@ $("#edit-form").addEventListener("submit",e=>{
  if(!item)return;
  if(editingItem.type==="project"){item.name=String(form.get("name")||"").trim();item.description=String(form.get("description")||"").trim();item.outline=String(form.get("outline")||"").trim();}
  else if(editingItem.type==="reflection")item.reflection=String(form.get("reflection")||"").trim();
+ else if(editingItem.type==="correction"){
+ const old={title:item.title,project_id:item.project_id,start_at:item.start_at,end_at:item.end_at};
+ item.title=String(form.get("title")||"").trim();item.project_id=String(form.get("project_id")||"").trim();item.start_at=String(form.get("start_at")||"")||null;item.end_at=String(form.get("end_at")||"")||null;
+ item.corrections=Array.isArray(item.corrections)?item.corrections:[];item.corrections.push({corrected_at:new Date().toISOString(),old,new:{title:item.title,project_id:item.project_id,start_at:item.start_at,end_at:item.end_at}});
+ }
  else {item.title=String(form.get("title")||"").trim();item.content=String(form.get("content")||"").trim();item.marked_at=String(form.get("marked_at")||"")||null;}
  persistState();$("#edit-dialog").close();showPage(currentPage);
 });
