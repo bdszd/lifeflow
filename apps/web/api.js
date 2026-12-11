@@ -31,6 +31,10 @@
     return rows;
   }
 
+  async function listActivities() {
+    return listAll("/api/activities");
+  }
+
   async function listActivitiesForDate(date) {
     const [year, month, day] = date.split("-").map(Number);
     const start = new Date(year, month - 1, day, 0, 0, 0, 0);
@@ -100,5 +104,5 @@
     return payload.data;
   }
 
-  window.LifeFlowApi = {listActivitiesForDate, listProjects, getProject, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, deleteActivity, restoreActivity};
+  window.LifeFlowApi = {listActivities, listActivitiesForDate, listProjects, getProject, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, deleteActivity, restoreActivity};
 })();
