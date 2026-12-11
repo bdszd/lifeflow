@@ -19,6 +19,11 @@ let marks = [
 ];
 
 let trash = [];
+let tags = [
+  {id:"t1",name:"学习"},
+  {id:"t2",name:"创作"},
+  {id:"t3",name:"生活"}
+];
 const STORAGE_KEY = "lifeflow.demo.v1";
 let marksByProject = false;
 try {
@@ -28,6 +33,7 @@ try {
     activities = saved.activities.filter(a => projects.some(p => p.id === a.project_id) || (saved.trash || []).some(t => t.type === "project" && t.item.id === a.project_id));
     marks = saved.marks;
     trash = Array.isArray(saved.trash) ? saved.trash : [];
+    tags = Array.isArray(saved.tags) ? saved.tags : tags;
   }
 } catch (error) {
   console.warn("LifeFlow 本地记录读取失败，继续使用演示数据。", error);
@@ -52,7 +58,7 @@ function shiftDate(value, amount) {
   return localDateString(date);
 }
 function persistState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({projects, activities, marks, trash})); }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({projects, activities, marks, trash, tags})); }
   catch (error) { console.warn("LifeFlow 本地保存失败。", error); }
 }
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -76,7 +82,7 @@ function showPage(page) {
   currentPage = page;
   all(".page").forEach(section => section.classList.toggle("active", section.id === `page-${page}`));
   all(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === page || (page === "project-detail" && button.dataset.page === "projects")));
-  const labels = {today:"时间轴",projects:"项目","project-detail":"项目", "activity-detail":"活动",marks:"重要节点","mark-detail":"重要节点",review:"回顾",trash:"回收站"};
+  const labels = {today:"时间轴",projects:"项目","project-detail":"项目", "activity-detail":"活动",marks:"重要节点","mark-detail":"重要节点",review:"回顾",trash:"回收站",tags:"标签管理"};
   $("#breadcrumb-current").textContent = labels[page] || "LifeFlow";
   if (page === "today") renderToday();
   if (page === "projects") renderProjects();
@@ -86,6 +92,7 @@ function showPage(page) {
   if (page === "mark-detail") renderMarkDetail();
   if (page === "review") renderReview();
   if (page === "trash") renderTrash();
+  if (page === "tags") renderTags();
   updateTrashCount();
 }
 
@@ -305,7 +312,7 @@ function renderProjects() {
     return `<button class="project-card" data-project="${project.id}">
       <span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span>
       <span class="project-card-main"><strong>${escapeHtml(project.name)}</strong><small>${escapeHtml(project.description || "尚未补充项目描述")}</small>
-      <span class="project-card-meta">${count} 段活动${latest?.start_at ? ` · 最近记录于 ${dateText(latest.start_at).replace(/星期./,"")}` : ""}</span></span><span class="card-chevron">↗</span>
+      <span class="project-card-meta">${count} 段活动${latest?.start_at ? ` · 最近记录于 ${dateText(latest.start_at).replace(/星期./,"")}` : ""}</span></span><span class="project-card-tags" aria-label="项目标签"><span class="tag-card-icon" title="项目标签">⌗</span><span class="tag-card-popover">${(project.tags||[]).map(id=>tags.find(tag=>tag.id===id)).filter(Boolean).map(tag=>`<i>${escapeHtml(tag.name)}</i>`).join("")||'<i class="tag-empty">暂无标签</i>'}</span></span>
     </button>`;
   }).join("") : '<p class="empty-state">还没有项目。</p>';
 }
@@ -315,7 +322,7 @@ function renderProjectDetail() {
   const rows = activities.filter(a => a.project_id === project.id).sort((a,b) => (b.start_at || "").localeCompare(a.start_at || ""));
   const projectMarks = marks.filter(mark => mark.project_id === project.id).sort((a,b) => (b.marked_at || "").localeCompare(a.marked_at || ""));
   $("#project-detail-content").innerHTML = `
-    <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable"><p class="eyebrow">PROJECT</p><h1 data-inline-edit="project" data-id="${project.id}" data-field="name">${escapeHtml(project.name)}</h1><p class="subheading" data-inline-edit="project" data-id="${project.id}" data-field="description">${escapeHtml(project.description || "尚未补充项目描述")}</p></div><div class="detail-actions"><button class="icon-action danger" data-delete-direct="project" data-id="${project.id}" aria-label="删除项目" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button><button class="primary-button" data-action="new-activity" data-project-id="${project.id}">＋ 记录活动</button></div></div>
+    <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable"><p class="eyebrow">PROJECT</p><h1 data-inline-edit="project" data-id="${project.id}" data-field="name">${escapeHtml(project.name)}</h1><p class="subheading" data-inline-edit="project" data-id="${project.id}" data-field="description">${escapeHtml(project.description || "尚未补充项目描述")}</p><div class="project-detail-tags">${(project.tags||[]).map(id=>tags.find(tag=>tag.id===id)).filter(Boolean).map(tag=>`<span class="tag-chip">${escapeHtml(tag.name)}</span>`).join("")}</div></div><div class="detail-actions"><button class="icon-action danger" data-delete-direct="project" data-id="${project.id}" aria-label="删除项目" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button><button class="primary-button" data-action="new-activity" data-project-id="${project.id}">＋ 记录活动</button></div></div>
     <section class="project-outline project-outline-editable"><h2>项目脉络</h2><p data-inline-edit="project" data-id="${project.id}" data-field="outline">${escapeHtml(project.outline || "这条脉络还没有补充内容。")}</p></section>
     <div class="project-detail-columns">
       <section class="detail-section"><div class="section-heading"><h2>活动记录</h2><span>${rows.length}</span></div>
@@ -522,6 +529,29 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#item-menu").hidden=true;});
 document.querySelectorAll("[data-close-edit]").forEach(b=>b.addEventListener("click",()=>$("#edit-dialog").close()));
 
+function renderProjectTagOptions(selected = []) {
+  $("#project-tag-options").innerHTML = tags.length ? tags.map(tag => `<label class="tag-option"><input type="checkbox" value="${tag.id}" ${selected.includes(tag.id)?"checked":""}><span>${escapeHtml(tag.name)}</span></label>`).join("") : '<span class="tag-empty">还没有标签，先到标签管理添加。</span>';
+}
+function renderTags() {
+  $("#tag-list").innerHTML = tags.length ? tags.map(tag => {
+    const count = projects.filter(project=>(project.tags||[]).includes(tag.id)).length;
+    return `<div class="tag-row"><span class="tag-chip">${escapeHtml(tag.name)}</span><span class="tag-usage">${count} 个项目</span><button type="button" class="tag-delete" data-delete-tag="${tag.id}" aria-label="删除标签 ${escapeHtml(tag.name)}">×</button></div>`;
+  }).join("") : '<p class="empty-state">还没有标签，添加几个常用分类吧。</p>';
+}
+$("#tag-create-form").addEventListener("submit",event=>{
+  event.preventDefault();
+  const input=$("#new-tag-name"),name=input.value.trim();
+  if(!name)return;
+  if(tags.some(tag=>tag.name.toLocaleLowerCase()===name.toLocaleLowerCase())){input.setCustomValidity("这个标签已经存在");input.reportValidity();input.setCustomValidity("");return;}
+  tags.push({id:crypto.randomUUID(),name});input.value="";persistState();renderTags();
+});
+$("#tag-list").addEventListener("click",event=>{
+  const button=event.target.closest("[data-delete-tag]");if(!button)return;
+  const id=button.dataset.deleteTag;
+  tags=tags.filter(tag=>tag.id!==id);
+  projects.forEach(project=>{project.tags=(project.tags||[]).filter(tagId=>tagId!==id);});
+  persistState();renderTags();
+});
 function openDialog(type, projectId = null, activityId = null) {
   const form = $("#record-form");
   form.reset();
@@ -529,6 +559,7 @@ function openDialog(type, projectId = null, activityId = null) {
   const isProject = type === "project";
   const isActivity = type === "activity";
   const isMark = type === "mark";
+  $("#project-tags-field").hidden = !isProject;
   $("#dialog-title").textContent = isProject ? "新建项目" : isMark ? "添加重要节点" : "记录一段活动";
   $("#project-field").hidden = !isActivity && !isMark;
   $("#activity-field").hidden = !isMark;
@@ -543,6 +574,7 @@ function openDialog(type, projectId = null, activityId = null) {
   $("#record-start").value = selectedDate === today() ? "" : `${selectedDate}T09:00`;
   $("#record-marked").value = selectedDate;
   if (isProject) {
+    renderProjectTagOptions([]);
     $("#project-field").hidden = true;
     $("#record-title").placeholder = "项目名称";
     $("#record-content").placeholder = "项目描述（可以先留空）";
@@ -559,7 +591,8 @@ $("#record-form").addEventListener("submit", event => {
   const content = $("#record-content").value.trim();
   const id = crypto.randomUUID();
   if (type === "project") {
-    projects.push({id, name:title, description:content, outline:"", tone:"green", symbol:"✳"});
+    const selectedTags = all("#project-tag-options input:checked").map(input=>input.value);
+    projects.push({id, name:title, description:content, outline:"", tone:"green", symbol:"✳", tags:selectedTags});
     persistState();
     $("#record-dialog").close();
     showPage("projects");
