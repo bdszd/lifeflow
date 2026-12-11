@@ -25,8 +25,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .layer(CorsLayer::permissive())
         .layer(TraceLayer::new_for_http());
 
-    let addr: SocketAddr = env::var("BIND_ADDR")
-        .unwrap_or_else(|_| "127.0.0.1:8080".into()).parse()?;
+    // BIND_ADDR is an explicit override for local or custom deployments.
+    // Managed platforms usually provide PORT and require binding on 0.0.0.0.
+    let addr: SocketAddr = if let Ok(bind_addr) = env::var("BIND_ADDR") {
+        bind_addr.parse()?
+    } else if let Ok(port) = env::var("PORT") {
+        SocketAddr::from(([0, 0, 0, 0], port.parse::<u16>()?))
+    } else {
+        "127.0.0.1:8080".parse()?
+    };
+
     let listener = tokio::net::TcpListener::bind(addr).await?;
     tracing::info!(%addr, "LifeFlow API listening");
     axum::serve(listener, app).await?;
