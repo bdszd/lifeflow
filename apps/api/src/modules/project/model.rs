@@ -35,3 +35,17 @@ pub struct UpdateProject {
     pub description: Option<String>,
     pub outline: Option<String>,
 }
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct ProjectOutlineVersion {
+    pub project_id: Uuid,
+    pub version: i32,
+    pub content: String,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateProjectOutlineVersion {
+    pub content: String,
+}
