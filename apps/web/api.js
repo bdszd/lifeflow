@@ -23,7 +23,11 @@
       clearAccessToken();
       notifyAuthRequired();
     }
-    if (!response.ok) throw new Error(payload?.error?.message || `API 请求失败（HTTP ${response.status}）`);
+    if (!response.ok) {
+      const error = new Error(payload?.error?.message || `API 请求失败（HTTP ${response.status}）`);
+      error.status = response.status;
+      throw error;
+    }
     return payload;
   }
 
@@ -44,7 +48,7 @@
       await getCurrentUser();
       return true;
     } catch (error) {
-      if (/HTTP 401/.test(error.message)) return false;
+      if (error.status === 401) return false;
       throw error;
     }
   }
