@@ -529,7 +529,7 @@ function renderReviewWeek() {
   const sorted=[...totals.entries()].sort((a,b)=>b[1]-a[1]);
   const totalMinutes=sorted.reduce((sum,row)=>sum+row[1],0);
   $("#review-week-total").textContent=formatDuration(totalMinutes)||"0 分钟";
-  const piePalette=["#6f9fe0","#9b83d5","#df91b3","#e4ae78","#70b9ad","#8297c9","#c18dbb","#a3b77d"];
+  const piePalette=["#5278F6","#8B6BE8","#E66D9B","#F09A62","#35A99A","#4E9BD5","#B66BD1","#D6A344"];
   let pieOffset=0;
   const pieSegments=sorted.map(([projectId,minutes],index)=>{
     const percent=totalMinutes?minutes/totalMinutes*100:0;
@@ -548,8 +548,8 @@ function renderReviewWeek() {
     const x2=cx+radius*Math.cos(angle+sweep),y2=cy+radius*Math.sin(angle+sweep);
     const large=sweep>Math.PI?1:0;
     const path=sweep>=Math.PI*2-.0001
-      ?`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${segment.color}" stroke="white" stroke-width="2"/>`
-      :`<path d="M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${segment.color}" stroke="white" stroke-width="2"/>`;
+      ?`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${segment.color}" stroke="rgba(255,255,255,.78)" stroke-width="1.2"/>`
+      :`<path d="M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${segment.color}" stroke="rgba(255,255,255,.78)" stroke-width="1.2"/>`;
     angle+=sweep;
     return {...segment,middle,path,x1:cx+(radius+3)*Math.cos(middle),y1:cy+(radius+3)*Math.sin(middle),x2:cx+(radius+15)*Math.cos(middle),y2:cy+(radius+15)*Math.sin(middle),side:Math.cos(middle)>=0?"right":"left"};
   });
@@ -562,7 +562,9 @@ function renderReviewWeek() {
       const endX=side==="right"?cx+radius+25:cx-radius-25;
       const textX=side==="right"?endX+5:endX-5;
       const anchor=side==="right"?"start":"end";
-      labels.push(`<polyline points="${item.x1.toFixed(1)},${item.y1.toFixed(1)} ${item.x2.toFixed(1)},${item.y2.toFixed(1)} ${endX},${y.toFixed(1)}" fill="none" stroke="${item.color}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/><circle cx="${item.x1.toFixed(1)}" cy="${item.y1.toFixed(1)}" r="2" fill="${item.color}"/><text x="${textX}" y="${(y+4).toFixed(1)}" text-anchor="${anchor}" fill="currentColor" font-size="12" font-weight="600">${escapeHtml(projectName(item.projectId))} ${item.percent.toFixed(1)}%</text>`);
+      const direction=side==="right"?1:-1;
+      const curve=`M ${item.x1.toFixed(1)} ${item.y1.toFixed(1)} C ${(item.x2+direction*8).toFixed(1)} ${(item.y2).toFixed(1)}, ${(endX-direction*12).toFixed(1)} ${y.toFixed(1)}, ${endX} ${y.toFixed(1)}`;
+      labels.push(`<path d="${curve}" fill="none" stroke="${item.color}" stroke-width="1" stroke-linecap="round" opacity=".52"/><circle cx="${item.x1.toFixed(1)}" cy="${item.y1.toFixed(1)}" r="1.7" fill="${item.color}" opacity=".78"/><text x="${textX}" y="${(y+4).toFixed(1)}" text-anchor="${anchor}" fill="currentColor" font-size="12" font-weight="600">${escapeHtml(projectName(item.projectId))} ${item.percent.toFixed(1)}%</text>`);
     });
   });
   const chartSvg=pieSegments.length
