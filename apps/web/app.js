@@ -111,7 +111,7 @@ function showPage(page) {
   if (page === "projects") { renderProjects(); loadProjectsFromApi(); }
   if (page === "project-detail") { renderProjectDetail(); loadProjectDetailFromApi(selectedProjectId); }
   if (page === "activity-detail") renderActivityDetail();
-  if (page === "marks") renderMarks();
+  if (page === "marks") { renderMarks(); loadReviewDataFromApi(); }
   if (page === "mark-detail") renderMarkDetail();
   if (page === "review") { renderReview(); loadReviewDataFromApi(); }
   if (page === "trash") { renderTrash(); loadDeletedActivitiesFromApi(); }
