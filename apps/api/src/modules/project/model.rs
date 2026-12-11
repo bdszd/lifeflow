@@ -12,6 +12,8 @@ pub struct Project {
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub archived_at: Option<DateTime<Utc>>,
+    pub sort_order: i64,
+    pub tags: Vec<Uuid>,
 }
 
 #[derive(Debug, Deserialize)]
