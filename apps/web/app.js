@@ -529,7 +529,7 @@ function renderReviewWeek() {
   const sorted=[...totals.entries()].sort((a,b)=>b[1]-a[1]);
   const totalMinutes=sorted.reduce((sum,row)=>sum+row[1],0);
   $("#review-week-total").textContent=formatDuration(totalMinutes)||"0 分钟";
-  const piePalette=["#7895D5","#9A86C9","#D18DAA","#D9A27F","#75AAA1","#7FA8C8","#B28BBE","#C7AA78"];
+  const piePalette=["#6F9FE8","#9B87E8","#E58FB4","#E9A36F","#62B8A8","#65A9D6","#BD8BD8","#D8B45F"];
   let pieOffset=0;
   const pieSegments=sorted.map(([projectId,minutes],index)=>{
     const percent=totalMinutes?minutes/totalMinutes*100:0;
