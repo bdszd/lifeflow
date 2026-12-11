@@ -1040,7 +1040,7 @@ body, button, input, textarea, select {
 /* Timeline header frame */
 .timeline-toolbar{
   position:relative;
-  padding:24px 25px 18px;
+  padding:24px 25px 28px;
   margin:0 0 22px;
   border:1px solid #cbd5e1;
   border-radius:16px;
