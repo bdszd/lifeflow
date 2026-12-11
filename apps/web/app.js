@@ -113,7 +113,7 @@ function renderSearchResults(rawQuery) {
   if (!query) { container.innerHTML = '<p class="search-empty">输入关键词，寻找走过的片段。</p>'; return; }
   const includes = value => String(value ?? "").toLocaleLowerCase().includes(query);
   const projectRows = projects.filter(p => !p.archived_at && [p.name,p.description,p.outline].some(includes)).slice(0,6);
-  const activityRows = activities.filter(a => [a.title,a.content,projectName(a.project_id),a.start_at,a.end_at].some(includes)).sort((a,b)=>(b.start_at||"").localeCompare(a.start_at||"")).slice(0,8);
+  const activityRows = activities.filter(a => !isArchivedProject(a.project_id) && [a.title,a.content,projectName(a.project_id),a.start_at,a.end_at].some(includes)).sort((a,b)=>(b.start_at||"").localeCompare(a.start_at||"")).slice(0,8);
   const markRows = marks.filter(m => !isArchivedProject(m.project_id) && [m.title,m.content,projectName(m.project_id),m.marked_at].some(includes)).sort((a,b)=>(b.marked_at||"").localeCompare(a.marked_at||"")).slice(0,6);
   const group = (title,rows,render) => rows.length ? `<section class="search-group"><div class="search-group-title">${title}</div>${rows.map(render).join("")}</section>` : "";
   const result = (type,id,symbol,title,meta,kind="") => `<button class="search-result" data-search-type="${type}" data-search-id="${escapeHtml(id)}"><span class="search-result-symbol ${kind}">${symbol}</span><span class="search-result-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(meta)}</small></span><span class="search-result-arrow">↗</span></button>`;
