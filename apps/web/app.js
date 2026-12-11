@@ -174,6 +174,7 @@ async function loadTimelineForDate(date) {
     if (requestSequence !== timelineRequestSequence || date !== selectedDate) return;
     timelineActivities = rows;
     timelineProjects = projectRows;
+    backendProjectIds = new Set(projectRows.map(project=>project.id));
     renderTimelineActivities();
   } catch (error) {
     if (requestSequence !== timelineRequestSequence || date !== selectedDate) return;
@@ -900,9 +901,21 @@ document.addEventListener("contextmenu",e=>{
 document.addEventListener("click",e=>{
  const projectActions=e.target.closest("[data-project-actions]");if(projectActions){e.stopPropagation();showProjectActionsMenu(projectActions.dataset.projectActions,projectActions);return;}
  const archiveButton=e.target.closest("[data-archive-project]");
- if(archiveButton){const project=projectById(archiveButton.dataset.archiveProject);if(!project)return;project.archived_at=new Date().toISOString();persistState();showPage("projects");return;}
+ if(archiveButton){
+  const project=projectById(archiveButton.dataset.archiveProject);if(!project)return;
+  if(backendProjectIds.has(project.id)){
+    window.LifeFlowApi.archiveProject(project.id).then(updated=>{Object.assign(project,updated);showPage("projects");}).catch(error=>alert(error.message||"归档失败"));
+  }else{project.archived_at=new Date().toISOString();persistState();showPage("projects");}
+  return;
+}
  const restoreProject=e.target.closest("[data-restore-project]");
- if(restoreProject){const project=projectById(restoreProject.dataset.restoreProject);if(!project)return;delete project.archived_at;persistState();if(currentPage==="project-detail")showPage("projects");else renderArchive();return;}
+ if(restoreProject){
+  const project=projectById(restoreProject.dataset.restoreProject);if(!project)return;
+  if(backendProjectIds.has(project.id)){
+    window.LifeFlowApi.restoreProject(project.id).then(updated=>{Object.assign(project,updated);if(currentPage==="project-detail")showPage("projects");else renderArchive();}).catch(error=>alert(error.message||"恢复项目失败"));
+  }else{delete project.archived_at;persistState();if(currentPage==="project-detail")showPage("projects");else renderArchive();}
+  return;
+}
  const directDelete=e.target.closest("[data-delete-direct]");if(directDelete){const type=directDelete.dataset.deleteDirect,id=directDelete.dataset.id;const owner=type==="project"?projectById(id):type==="activity"?projectById(activityById(id)?.project_id):projectById(marks.find(m=>m.id===id)?.project_id);if(owner?.archived_at)return;const config=type==="project"?{title:"删除这个项目？",message:"项目及其活动记录、重要节点会一起移入回收站。"}:type==="activity"?{title:"删除这条活动记录？",message:"这条活动记录将移入回收站，之后仍可恢复。"}:{title:"删除这个重要节点？",message:"这个重要节点将移入回收站，之后仍可恢复。"};askDeleteConfirmation({...config,action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
  const edit=e.target.closest("[data-edit]");if(edit&&!e.target.closest("[data-inline-edit]")){openEdit(edit.dataset.edit,edit.dataset.id);return;}
  const menuTrigger=e.target.closest("[data-item-menu]");if(menuTrigger){const r=menuTrigger.getBoundingClientRect();showItemMenu(menuTrigger.dataset.itemMenu,menuTrigger.dataset.id,r.right,r.bottom);return;}
