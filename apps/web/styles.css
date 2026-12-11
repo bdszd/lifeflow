@@ -1262,3 +1262,23 @@ body{
   .detail-heading:before{left:16px;right:16px}
   .detail-heading .detail-actions{width:100%;justify-content:flex-end}
 }
+
+
+/* Project activity month calendar */
+.project-calendar{padding:17px 18px 19px;border:1px solid #dbe5ec;border-radius:14px;background:linear-gradient(145deg,rgba(239,246,250,.78),rgba(250,252,254,.94));}
+.project-calendar-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.project-calendar-toolbar strong{font-size:15px;font-weight:700;color:#455b6b}
+.project-calendar-toolbar button{width:34px;height:34px;border:1px solid #d7e2ea;border-radius:10px;background:rgba(255,255,255,.8);color:#60798b;font-size:23px;line-height:1;cursor:pointer}
+.project-calendar-weekdays,.project-calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.project-calendar-weekdays{margin-bottom:7px;color:#8293a0;font-size:12px;font-weight:650}
+.project-calendar-day,.project-calendar-empty{min-height:39px}
+.project-calendar-day{border:1px solid transparent;border-radius:10px;background:transparent;color:#536572;font-size:13px;font-weight:550;cursor:pointer}
+.project-calendar-day.has-records{background:#dceaf3;border-color:#c7dbe8;color:#3d5b70;font-weight:700}
+.project-calendar-day.selected{outline:2px solid #91aec2;outline-offset:1px;background:#cbdfea;color:#345267}
+.project-calendar-day:hover{background:#e6eff5}
+.project-calendar-day-list{margin-top:18px}
+.project-calendar-day-heading{margin-bottom:8px;color:#536979;font-size:14px;font-weight:700}
+.project-calendar-day-list .record-line{width:100%}
+.project-calendar-undated{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.project-calendar-undated>span{display:block;margin-bottom:6px;color:var(--muted);font-size:12px;font-weight:650}
+@media(max-width:520px){.project-calendar{padding:13px 10px}.project-calendar-weekdays,.project-calendar-days{gap:3px}.project-calendar-day{min-height:36px}}
