@@ -21,6 +21,7 @@
       </nav>
       <div class="sidebar-bottom">
         <button class="nav-item trash-nav" data-page="trash"><span class="nav-icon">⌑</span>回收站 <span id="trash-count" class="trash-count"></span></button>
+        <button type="button" class="nav-item logout-button" id="auth-logout">退出登录</button>
         <span class="storage-note"><i></i>保存在此浏览器</span>
         <div class="profile"><span class="avatar">E</span><span><strong>Euler</strong><small>个人空间</small></span></div>
       </div>
@@ -219,6 +220,23 @@
         };
         document.body.appendChild(script);
       };
+
+      document.getElementById("auth-logout").addEventListener("click", async () => {
+        const logoutButton = document.getElementById("auth-logout");
+        logoutButton.disabled = true;
+        try {
+          await window.LifeFlowApi.logout();
+        } catch (cause) {
+          console.warn("退出请求失败，本地凭证仍会清除。", cause);
+          window.LifeFlowApi.clearAccessToken();
+        } finally {
+          shell.hidden = true;
+          form.reset();
+          error.textContent = "";
+          showGate("已退出登录", "再次登录后继续使用 LifeFlow。", true);
+          logoutButton.disabled = false;
+        }
+      });
 
       window.addEventListener("lifeflow:auth-required", () => {
         shell.hidden = true;
