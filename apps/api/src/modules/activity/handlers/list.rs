@@ -26,7 +26,14 @@ pub async fn list(
     }
 
     let rows = ActivityRepository::new(state.database)
-        .list(query.project_id, query.from, query.to, limit, offset)
+        .list(
+            query.project_id,
+            query.from,
+            query.to,
+            query.include_deleted.unwrap_or(false),
+            limit,
+            offset,
+        )
         .await?;
 
     Ok(Json(ListResponse::new(rows, limit, offset)))
