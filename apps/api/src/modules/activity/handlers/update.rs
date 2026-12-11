@@ -1,0 +1,40 @@
+use axum::{extract::{Path, State}, Json};
+use uuid::Uuid;
+
+use crate::{
+    common::response::ApiResponse,
+    error::AppError,
+    modules::activity::{
+        model::{validate_time_range, Activity, UpdateActivity},
+        repository::ActivityRepository,
+    },
+    state::AppState,
+};
+
+pub async fn update(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(mut input): Json<UpdateActivity>,
+) -> Result<Json<ApiResponse<Activity>>, AppError> {
+    let title = input.title.trim();
+    if title.is_empty() {
+        return Err(AppError::bad_request("invalid_title", "activity title must not be empty"));
+    }
+    input.title = title.to_owned();
+
+    if !validate_time_range(input.start_at.as_ref(), input.end_at.as_ref()) {
+        return Err(AppError::bad_request(
+            "invalid_time_range",
+            "end_at must not be earlier than start_at",
+        ));
+    }
+
+    let row = ActivityRepository::new(state.database)
+        .update(id, input)
+        .await?
+        .ok_or_else(|| AppError::not_found(
+            "activity_not_found_or_project_archived",
+            "activity was not found or its project is archived",
+        ))?;
+    Ok(Json(ApiResponse::new(row)))
+}
