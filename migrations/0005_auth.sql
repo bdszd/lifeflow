@@ -7,6 +7,9 @@ CREATE TABLE users (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- LifeFlow is intentionally single-user: the database enforces at most one account.
+CREATE UNIQUE INDEX users_single_account_idx ON users ((TRUE));
+
 CREATE TABLE auth_sessions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
