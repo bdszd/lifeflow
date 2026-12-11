@@ -384,6 +384,8 @@ function selectedOutlineVersion(project){const versions=ensureProjectOutlineVers
 function renderProjectDetail(){
  const project=projectById(selectedProjectId);if(!project){showPage("projects");return;}
  const archived=Boolean(project.archived_at);
+ const backButton=$("#page-project-detail .detail-back-row .back-button");
+ if(backButton){backButton.textContent=archived?"← 返回归档":"← 所有项目";backButton.dataset.page=archived?"archive":"projects";}
  const versions=ensureProjectOutlineVersions(project),currentVersion=selectedOutlineVersion(project),displayedVersion=versions.find(v=>v.version===project.selected_outline_version)||currentVersion,isCurrent=displayedVersion.version===currentVersion.version;
  const rows=activities.filter(a=>a.project_id===project.id).sort((a,b)=>(b.start_at||"").localeCompare(a.start_at||""));
  const datedRows=rows.filter(a=>a.start_at&&/^\d{4}-\d{2}-\d{2}/.test(a.start_at));
