@@ -112,7 +112,7 @@ function showPage(page) {
   if (page === "activity-detail") renderActivityDetail();
   if (page === "marks") renderMarks();
   if (page === "mark-detail") renderMarkDetail();
-  if (page === "review") renderReview();
+  if (page === "review") { renderReview(); loadReviewDataFromApi(); }
   if (page === "trash") { renderTrash(); loadDeletedActivitiesFromApi(); }
   if (page === "tags") renderTags();
   if (page === "archive") renderArchive();
@@ -529,7 +529,7 @@ function renderActivityDetail() {
   const apiBacked=backendProjectIds.has(activity.project_id) || timelineActivities.some(row=>row.id===activity.id);
   const readOnly=archived;
   $("#activity-detail-content").innerHTML = `
-    <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1 ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="title"`}>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}${archived?" · 已归档":""}</p></div>${readOnly?`<span class="archive-readonly-label">档案室 · 只读</span>`:apiBacked?`<span class="archive-readonly-label">后端记录</span>`:`<div class="detail-actions"><button class="icon-action danger" data-delete-direct="activity" data-id="${activity.id}" aria-label="删除活动" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button></div>`}</div>
+    <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1 ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="title"`}>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}${archived?" · 已归档":""}</p></div>${readOnly?`<span class="archive-readonly-label">档案室 · 只读</span>`:`<div class="detail-actions"><button class="icon-action danger" data-delete-direct="activity" data-id="${activity.id}" aria-label="删除活动" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button></div>`}</div>
     <div class="activity-detail-meta"><div><span>日期</span><strong>${dateText(activity.start_at)}</strong></div><div><span>开始</span><strong>${timeText(activity.start_at)}</strong></div><div><span>结束</span><strong>${timeText(activity.end_at)}</strong></div>${readOnly?"":`<button class="secondary-button" data-edit="correction" data-id="${activity.id}">纠正归档记录</button>`}</div>
     <section class="project-outline"><h2>活动内容</h2><p ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="content"`}>${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p>${readOnly?"":`<button type="button" class="secondary-button" data-edit="activity" data-id="${activity.id}">编辑时间与内容</button>`}</section>
     ${apiBacked?"":`<section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2></div><p ${archived?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="reflection"`}>${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>`}
@@ -678,6 +678,27 @@ function renderReviewWeek() {
       <span class="review-week-record-date">${dateLabel}</span><span class="review-week-record-copy"><strong>${escapeHtml(activity.title)}</strong><small>${escapeHtml(projectName(activity.project_id))} · ${timeLabel}</small></span><span class="review-week-record-duration">${formatDuration(minutes)}</span>
     </button>`;
   }).join(""):'<div class="review-day-empty">这周没有完整记录起止时间的活动。</div>';
+}
+
+async function loadReviewDataFromApi(){
+  try{
+    const [projectRows,activityRows]=await Promise.all([
+      window.LifeFlowApi.listProjects(true),
+      window.LifeFlowApi.listActivities()
+    ]);
+    const metadata=new Map(projects.map(project=>[project.id,project]));
+    projects=projectRows.map(project=>{
+      const old=metadata.get(project.id)||{};
+      return {...old,...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:old.tags||[]};
+    });
+    const backendIds=new Set(projectRows.map(project=>project.id));
+    const localOnly=activities.filter(activity=>!backendIds.has(activity.project_id));
+    activities=[...localOnly,...activityRows];
+    backendProjectIds=new Set(projectRows.map(project=>project.id));
+    if(currentPage==="review")renderReview();
+  }catch(error){
+    console.error("读取回顾数据失败：",error);
+  }
 }
 
 function renderReview() {
@@ -881,7 +902,9 @@ async function trashItem(type,id){
   }else{add(type,item);activities=activities.filter(x=>x.id!==id);}
  }
  else {const item=marks.find(x=>x.id===id);if(!item)return;add(type,item);marks=marks.filter(x=>x.id!==id);}
- persistState();updateTrashCount();if(currentPage!=="projects"||type!=="project")showPage(currentPage);
+ persistState();updateTrashCount();
+ if(type==="activity"&&currentPage==="activity-detail"){showPage(activityReturnPage);return;}
+ if(currentPage!=="projects"||type!=="project")showPage(currentPage);
 }
 function restoreTrash(index){
  const entry=trash[index];if(!entry)return;const batch=trash.filter(x=>x.group===entry.group);
@@ -938,7 +961,7 @@ document.addEventListener("contextmenu",e=>{
  const type=target.hasAttribute("data-project")?"project":target.hasAttribute("data-activity")?"activity":"mark";
  const id=target.dataset.project||target.dataset.activity||target.dataset.mark;
  const activity=type==="activity"?activityById(id):null;
- if(activity&&(backendProjectIds.has(activity.project_id)||timelineActivities.some(row=>row.id===id)))return;
+ 
  const owner=type==="project"?projectById(id):type==="activity"?projectById(activity?.project_id):projectById(marks.find(m=>m.id===id)?.project_id);
  if(owner?.archived_at)return;
  e.preventDefault();showItemMenu(type,id,e.clientX,e.clientY);
@@ -966,7 +989,20 @@ document.addEventListener("click",e=>{
  const menuTrigger=e.target.closest("[data-item-menu]");if(menuTrigger){const r=menuTrigger.getBoundingClientRect();showItemMenu(menuTrigger.dataset.itemMenu,menuTrigger.dataset.id,r.right,r.bottom);return;}
  const menuEdit=e.target.closest("[data-menu-edit]");if(menuEdit){$("#item-menu").hidden=true;openEdit(menuEdit.dataset.menuEdit,menuEdit.dataset.id);return;}
  const menuDelete=e.target.closest("[data-menu-delete]");if(menuDelete){$("#item-menu").hidden=true;const type=menuDelete.dataset.menuDelete,id=menuDelete.dataset.id;const activity=type==="activity"?activityById(id):null;const owner=type==="project"?projectById(id):type==="activity"?projectById(activity?.project_id):projectById(marks.find(m=>m.id===id)?.project_id);if(owner?.archived_at)return;askDeleteConfirmation({title:"移入回收站？",message:"这条内容之后仍可从回收站恢复。",action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
-  const restoreActivity=e.target.closest("[data-restore-activity]");if(restoreActivity){const id=restoreActivity.dataset.restoreActivity;window.LifeFlowApi.restoreActivity(id).then(restored=>{backendActivityTrash=backendActivityTrash.filter(row=>row.id!==id);activities.push(restored);renderTrash();updateTrashCount();}).catch(error=>alert(error.message||"恢复活动失败"));return;}
+  const restoreActivity=e.target.closest("[data-restore-activity]");if(restoreActivity){
+  const id=restoreActivity.dataset.restoreActivity;
+  window.LifeFlowApi.restoreActivity(id).then(restored=>{
+    backendActivityTrash=backendActivityTrash.filter(row=>row.id!==id);
+    activities=activities.filter(row=>row.id!==id);activities.push(restored);
+    timelineActivities=timelineActivities.filter(row=>row.id!==id);
+    if(restored.start_at&&localDateString(new Date(restored.start_at))===selectedDate)timelineActivities.push(restored);
+    renderTrash();updateTrashCount();
+    if(currentPage==="review")renderReview();
+    if(currentPage==="today")renderTimelineActivities();
+    if(currentPage==="project-detail")loadProjectDetailFromApi(selectedProjectId);
+  }).catch(error=>alert(error.message||"恢复活动失败"));
+  return;
+}
  const restore=e.target.closest("[data-restore]");if(restore){restoreTrash(Number(restore.dataset.restore));return;}
  const permanent=e.target.closest("[data-permanent]");if(permanent){permanentDelete(Number(permanent.dataset.permanent));return;}
  if(!e.target.closest("#item-menu"))$("#item-menu").hidden=true;
