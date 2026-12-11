@@ -114,7 +114,7 @@ function renderSearchResults(rawQuery) {
   const includes = value => String(value ?? "").toLocaleLowerCase().includes(query);
   const projectRows = projects.filter(p => !p.archived_at && [p.name,p.description,p.outline].some(includes)).slice(0,6);
   const activityRows = activities.filter(a => [a.title,a.content,projectName(a.project_id),a.start_at,a.end_at].some(includes)).sort((a,b)=>(b.start_at||"").localeCompare(a.start_at||"")).slice(0,8);
-  const markRows = marks.filter(m => [m.title,m.content,projectName(m.project_id),m.marked_at].some(includes)).sort((a,b)=>(b.marked_at||"").localeCompare(a.marked_at||"")).slice(0,6);
+  const markRows = marks.filter(m => !isArchivedProject(m.project_id) && [m.title,m.content,projectName(m.project_id),m.marked_at].some(includes)).sort((a,b)=>(b.marked_at||"").localeCompare(a.marked_at||"")).slice(0,6);
   const group = (title,rows,render) => rows.length ? `<section class="search-group"><div class="search-group-title">${title}</div>${rows.map(render).join("")}</section>` : "";
   const result = (type,id,symbol,title,meta,kind="") => `<button class="search-result" data-search-type="${type}" data-search-id="${escapeHtml(id)}"><span class="search-result-symbol ${kind}">${symbol}</span><span class="search-result-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(meta)}</small></span><span class="search-result-arrow">↗</span></button>`;
   const html = group("项目",projectRows,p=>result("project",p.id,escapeHtml(p.symbol||"◈"),p.name,p.description||"项目"))
@@ -417,11 +417,12 @@ function openActivity(id, fromPage = currentPage) {
 function renderActivityDetail() {
   const activity = activityById(selectedActivityId);
   if (!activity) return;
+  const archived=isArchivedProject(activity.project_id);
   $("#activity-detail-content").innerHTML = `
-    <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}</p></div><div class="detail-actions"><button class="icon-action danger" data-delete-direct="activity" data-id="${activity.id}" aria-label="删除活动" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button></div></div>
-    <div class="activity-detail-meta"><div><span>日期</span><strong>${dateText(activity.start_at)}</strong></div><div><span>开始</span><strong>${timeText(activity.start_at)}</strong></div><div><span>结束</span><strong>${timeText(activity.end_at)}</strong></div><button class="secondary-button" data-edit="correction" data-id="${activity.id}">纠正归档记录</button></div>
-    <section class="project-outline"><h2>活动内容</h2><p data-inline-edit="activity" data-id="${activity.id}" data-field="content">${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p></section>
-    <section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2></div><p data-inline-edit="activity" data-id="${activity.id}" data-field="reflection">${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>
+    <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}${archived?" · 已归档":""}</p></div>${archived?"":`<div class="detail-actions"><button class="icon-action danger" data-delete-direct="activity" data-id="${activity.id}" aria-label="删除活动" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button></div>`}</div>
+    <div class="activity-detail-meta"><div><span>日期</span><strong>${dateText(activity.start_at)}</strong></div><div><span>开始</span><strong>${timeText(activity.start_at)}</strong></div><div><span>结束</span><strong>${timeText(activity.end_at)}</strong></div>${archived?"":`<button class="secondary-button" data-edit="correction" data-id="${activity.id}">纠正归档记录</button>`}</div>
+    <section class="project-outline"><h2>活动内容</h2><p ${archived?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="content"`}>${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p></section>
+    <section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2></div><p ${archived?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="reflection"`}>${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>
 `;
   $("#activity-back").textContent = activityReturnPage === "project-detail" ? "← 返回项目" : activityReturnPage === "today" ? "← 返回当天" : "← 返回";
 }
@@ -458,10 +459,11 @@ function openMark(id, fromPage = currentPage) {
 function renderMarkDetail() {
   const mark = marks.find(item => item.id === selectedMarkId);
   if (!mark) return;
+  const archived=isArchivedProject(mark.project_id);
   const linkedActivity = activityById(mark.activity_id);
   $("#mark-detail-content").innerHTML = `
-    <div class="detail-heading"><span class="mark-symbol large">◇</span><div><p class="eyebrow">MARK</p><h1 data-inline-edit="mark" data-id="${mark.id}" data-field="title">${escapeHtml(mark.title)}</h1><p class="subheading">${escapeHtml(projectName(mark.project_id))} · ${escapeHtml(mark.marked_at || "日期未记录")}</p></div><div class="detail-actions"><button class="icon-action danger" data-delete-direct="mark" data-id="${mark.id}" aria-label="删除重要节点" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button></div></div>
-    <section class="project-outline"><div class="editable-section-heading"><h2>节点记录</h2></div><p data-inline-edit="mark" data-id="${mark.id}" data-field="content">${escapeHtml(mark.content || "这个节点还没有补充内容。")}</p></section>
+    <div class="detail-heading"><span class="mark-symbol large">◇</span><div><p class="eyebrow">MARK</p><h1 ${archived?"":`data-inline-edit="mark" data-id="${mark.id}" data-field="title"`}>${escapeHtml(mark.title)}</h1><p class="subheading">${escapeHtml(projectName(mark.project_id))} · ${escapeHtml(mark.marked_at || "日期未记录")}${archived?" · 已归档":""}</p></div>${archived?"":`<div class="detail-actions"><button class="icon-action danger" data-delete-direct="mark" data-id="${mark.id}" aria-label="删除重要节点" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button></div>`}</div>
+    <section class="project-outline"><div class="editable-section-heading"><h2>节点记录</h2></div><p ${archived?"":`data-inline-edit="mark" data-id="${mark.id}" data-field="content"`}>${escapeHtml(mark.content || "这个节点还没有补充内容。")}</p></section>
     ${linkedActivity ? `<section class="detail-section"><div class="section-heading"><h2>关联活动</h2></div><button class="record-line" data-activity="${linkedActivity.id}"><span class="record-line-date">${dateText(linkedActivity.start_at)}</span><strong>${escapeHtml(linkedActivity.title)}</strong><small>查看活动 ↗</small></button></section>` : ""}`;
   $("#mark-back").textContent = markReturnPage === "project-detail" ? "← 返回项目" : "← 重要节点";
 }
