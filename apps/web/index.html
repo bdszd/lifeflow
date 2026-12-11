@@ -153,7 +153,7 @@
       <div class="form-row" id="time-fields"><label>开始时间<input id="record-start" type="datetime-local"></label><label>结束时间<input id="record-end" type="datetime-local"></label></div>
       <label id="mark-date-field" hidden>节点日期<input id="record-marked" type="date"></label>
       <div class="dialog-actions"><button type="button" class="secondary-button" data-close>取消</button><button type="submit" class="primary-button">保存</button></div>
-      <p class="form-hint">当前版本仅保存在此浏览器中。</p>
+      <p class="form-hint" id="record-form-hint">活动将保存到后端数据库。</p>
     </form>
   </dialog>
   <dialog id="edit-dialog" class="record-dialog edit-dialog"><form id="edit-form"><div class="dialog-heading"><div><p class="eyebrow">EDIT YOUR ARCHIVE</p><h2 id="edit-title">编辑内容</h2></div><button type="button" class="close-button" data-close-edit aria-label="关闭">×</button></div><div id="edit-fields"></div><div class="dialog-actions"><button type="button" class="secondary-button" data-close-edit>取消</button><button type="submit" class="primary-button">保存修改</button></div></form></dialog>
@@ -170,6 +170,7 @@
     </div>
   </dialog>
   <div id="item-menu" class="item-menu" hidden></div>
-  <script src="./app.js?v=20261211-pastel1"></script>
+  <script src="./api.js?v=20261211-backend1"></script>
+  <script src="./app.js?v=20261211-backend1"></script>
 </body>
 </html>
