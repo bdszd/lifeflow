@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: lifeflow-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: LIFEFLOW_ADMIN_USERNAME
+        sync: false
+      - key: LIFEFLOW_ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ALLOWED_ORIGIN
+        sync: false
