@@ -1397,3 +1397,7 @@ body{
  .archive-project-copy small{max-width:48vw}
  .archive-more{margin-left:12px}
 }
+
+
+/* Project detail tags remain visible and open the tag editor. */
+.project-detail-tag-button{border:0;cursor:pointer;font:inherit;line-height:1.2}.project-detail-tag-button:hover{background:#e2e8ed;color:#465968}.project-detail-tag-empty{background:transparent;border:1px dashed #cbd3da;color:#7b8790}
