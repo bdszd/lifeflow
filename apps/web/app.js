@@ -496,7 +496,6 @@ function renderMarkDetail() {
 let reviewCalendarYear = Number(today().slice(0,4));
 let reviewSelectedDate = today();
 let reviewWeekOffset = 0;
-let reviewWeekProjectFilter = null;
 
 function getReviewWeekRange() {
   const now = parseLocalDate(today());
@@ -530,19 +529,29 @@ function renderReviewWeek() {
   const sorted=[...totals.entries()].sort((a,b)=>b[1]-a[1]);
   const totalMinutes=sorted.reduce((sum,row)=>sum+row[1],0);
   $("#review-week-total").textContent=formatDuration(totalMinutes)||"0 分钟";
-  $("#review-week-projects").innerHTML=sorted.length?sorted.map(([projectId,minutes])=>{
-    const project=projectById(projectId);
-    const tone=["green","orange","blue"].includes(project?.tone)?project.tone:"green";
+  const piePalette=["#6f9fe0","#9b83d5","#df91b3","#e4ae78","#70b9ad","#8297c9","#c18dbb","#a3b77d"];
+  let pieOffset=0;
+  const pieSegments=sorted.map(([projectId,minutes],index)=>{
     const percent=totalMinutes?minutes/totalMinutes*100:0;
-    const active=reviewWeekProjectFilter===projectId;
-    return `<button type="button" class="review-week-project ${active?"is-selected":""}" data-week-project="${escapeHtml(projectId)}" aria-pressed="${active}">
-      <span class="review-week-project-top"><strong><i class="project-dot symbol-${tone}"></i>${escapeHtml(project?.name||"未知项目")}${project?.archived_at?" · 已归档":""}</strong><span>${formatDuration(minutes)}</span></span>
-      <span class="review-week-bar"><i class="tone-${tone}" style="width:${percent.toFixed(2)}%"></i></span>
+    const segment={projectId,minutes,percent,color:piePalette[index%piePalette.length],start:pieOffset,end:pieOffset+percent};
+    pieOffset+=percent;
+    return segment;
+  });
+  const pieGradient=pieSegments.length?pieSegments.map(segment=>`${segment.color} ${segment.start.toFixed(2)}% ${segment.end.toFixed(2)}%`).join(","):"#edf0f2 0% 100%";
+  $("#review-week-pie").style.background=`conic-gradient(${pieGradient})`;
+  $("#review-week-pie").setAttribute("aria-label",pieSegments.length?pieSegments.map(segment=>`${projectName(segment.projectId)} ${segment.percent.toFixed(1)}%`).join("，"):"本周暂无计时记录");
+  $("#review-week-projects").innerHTML=sorted.length?sorted.map(([projectId,minutes],index)=>{
+    const project=projectById(projectId);
+    const percent=totalMinutes?minutes/totalMinutes*100:0;
+    const color=piePalette[index%piePalette.length];
+    return `<div class="review-week-project">
+      <span class="review-week-project-top"><strong><i class="review-week-project-dot" style="background:${color}"></i>${escapeHtml(project?.name||"未知项目")}${project?.archived_at?" · 已归档":""}</strong><span>${formatDuration(minutes)}</span></span>
+      <span class="review-week-bar"><i style="width:${percent.toFixed(2)}%;background:${color}"></i></span>
       <span class="review-week-project-bottom"><small>${percent.toFixed(1)}%</small></span>
-    </button>`;
+    </div>`;
   }).join(""):'<div class="review-day-empty">这一周还没有可统计的计时记录。</div>';
-  const visibleRows=timedRows.filter(row=>!reviewWeekProjectFilter||row.activity.project_id===reviewWeekProjectFilter).sort((a,b)=>new Date(a.activity.start_at)-new Date(b.activity.start_at));
-  $("#review-week-record-heading").textContent=reviewWeekProjectFilter?projectName(reviewWeekProjectFilter):"本周活动";
+  const visibleRows=timedRows.sort((a,b)=>new Date(a.activity.start_at)-new Date(b.activity.start_at));
+  $("#review-week-record-heading").textContent="本周活动";
   $("#review-week-records").innerHTML=visibleRows.length?visibleRows.map(({activity,minutes})=>{
     const startAt=new Date(activity.start_at);
     const endAt=new Date(activity.end_at);
@@ -1007,8 +1016,8 @@ document.addEventListener("click", event => { if (!event.target.closest(".calend
 $("#review-calendar-grid").addEventListener("click",event=>{const button=event.target.closest("[data-review-date]");if(!button)return;reviewSelectedDate=button.dataset.reviewDate;renderReviewCalendar();renderReviewSelectedDay();});
 $("#review-year-prev").addEventListener("click",()=>{reviewCalendarYear--;renderReviewCalendar();});
 $("#review-year-next").addEventListener("click",()=>{reviewCalendarYear++;renderReviewCalendar();});
-$("#review-week-prev").addEventListener("click",()=>{reviewWeekOffset--;reviewWeekProjectFilter=null;renderReviewWeek();});
-$("#review-week-next").addEventListener("click",()=>{reviewWeekOffset++;reviewWeekProjectFilter=null;renderReviewWeek();});
+$("#review-week-prev").addEventListener("click",()=>{reviewWeekOffset--;renderReviewWeek();});
+$("#review-week-next").addEventListener("click",()=>{reviewWeekOffset++;renderReviewWeek();});
 $("#review-week-picker").addEventListener("change",event=>{
   if(!event.target.value)return;
   const chosen=parseLocalDate(event.target.value);
@@ -1016,14 +1025,6 @@ $("#review-week-picker").addEventListener("change",event=>{
   const current=parseLocalDate(today());
   const currentMonday=new Date(current.getFullYear(),current.getMonth(),current.getDate()-((current.getDay()+6)%7));
   reviewWeekOffset=Math.round((chosenMonday-currentMonday)/604800000);
-  reviewWeekProjectFilter=null;
-  renderReviewWeek();
-});
-$("#review-week-projects").addEventListener("click",event=>{
-  const button=event.target.closest("[data-week-project]");
-  if(!button)return;
-  const id=button.dataset.weekProject;
-  reviewWeekProjectFilter=reviewWeekProjectFilter===id?null:id;
   renderReviewWeek();
 });
 $("#activity-back").addEventListener("click", () => showPage(activityReturnPage));
