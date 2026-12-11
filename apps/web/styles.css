@@ -1131,14 +1131,24 @@ body, button, input, textarea, select {
 /* Soft ice-blue glass atmosphere */
 body{
   background:
-    radial-gradient(ellipse at 12% 8%,rgba(213,231,244,.30),transparent 42%),
-    radial-gradient(ellipse at 88% 32%,rgba(224,236,246,.24),transparent 46%),
-    linear-gradient(135deg,#f7fafc 0%,#f3f7fa 48%,#f8fafc 100%);
+    radial-gradient(ellipse at 12% 8%,rgba(232,222,246,.34),transparent 42%),
+    radial-gradient(ellipse at 88% 32%,rgba(239,229,249,.28),transparent 46%),
+    linear-gradient(135deg,#faf8fc 0%,#f5f1f9 48%,#fbf9fc 100%);
   background-attachment:fixed;
 }
 .main-area{
   background:
-    linear-gradient(135deg,rgba(225,239,249,.20) 0%,rgba(255,255,255,.16) 48%,rgba(222,235,246,.20) 100%);
+    linear-gradient(135deg,rgba(237,228,247,.22) 0%,rgba(255,255,255,.16) 48%,rgba(231,221,243,.22) 100%);
+}
+.project-card{
+  background:
+    linear-gradient(135deg,rgba(237,228,247,.72) 0%,rgba(250,247,253,.88) 52%,rgba(232,222,245,.76) 100%);
+  border-color:rgba(211,198,228,.72);
+}
+.project-card:hover{
+  background:
+    linear-gradient(135deg,rgba(232,220,246,.88) 0%,rgba(248,243,252,.96) 52%,rgba(226,214,240,.90) 100%);
+  border-color:#cbb9df;
 }
 .primary-button{
   background:#dcebf5;
