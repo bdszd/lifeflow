@@ -139,7 +139,7 @@ document.addEventListener("keydown",event=>{
 
 function renderToday() {
   $("#selected-date-title").textContent = "时间轴";
-  $("#selected-date-subtitle").textContent = parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  $("#selected-date-subtitle").textContent = "几孤风月，屡变星霜。";
   $("#calendar-current").textContent = parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric"});
   renderCalendar();
 
@@ -623,12 +623,12 @@ function renderArchive() {
     const card=project=>{
       const count=activities.filter(a=>a.project_id===project.id).length;
       const date=new Date(project.archived_at).toLocaleDateString("zh-CN");
-      return `<article class="archive-project-row"><button type="button" class="archive-project-open" data-project="${escapeHtml(project.id)}"><span class="project-symbol symbol-${escapeHtml(project.tone||"green")}">${escapeHtml(project.symbol||"◈")}</span><span class="archive-project-copy"><strong>${escapeHtml(project.name)}</strong><small>${escapeHtml(project.description||"尚未补充项目描述")}</small><small class="archive-project-meta">${count} 段活动 · 归档于 ${date}</small></span></button><button type="button" class="secondary-button archive-restore" data-restore-project="${escapeHtml(project.id)}">恢复</button></article>`;
+      return `<article class="archive-project-row"><button type="button" class="archive-project-open" data-project="${escapeHtml(project.id)}"><span class="project-symbol symbol-${escapeHtml(project.tone||"green")}">${escapeHtml(project.symbol||"◈")}</span><span class="archive-project-copy"><strong>${escapeHtml(project.name)}</strong></span></button><button type="button" class="secondary-button archive-restore" data-restore-project="${escapeHtml(project.id)}">恢复</button></article>`;
     };
     const recent=rows.slice(0,3),older=rows.slice(3);
     return `<section class="archive-group"><div class="archive-group-heading"><span class="tag-chip">${escapeHtml(name)}</span><span class="archive-group-count">${rows.length} 个项目</span></div><div class="archive-project-list">${recent.map(card).join("")}</div>${older.length?`<details class="archive-more"><summary>显示其余 ${older.length} 个项目</summary><div class="archive-project-list">${older.map(card).join("")}</div></details>`:""}</section>`;
   };
-  $("#archive-list").innerHTML=groups.map(group=>renderGroup(group.name,group.projects,group.id)).join("")+renderGroup("未分类",untagged,"untagged")||'<p class="empty-state">还没有归档项目。</p>';
+  $("#archive-list").innerHTML=groups.map(group=>renderGroup(group.name,group.projects,group.id)).join("")+renderGroup("未分类",untagged,"untagged");
 }
 function renderTags() {
   $("#tag-list").innerHTML = tags.length ? tags.map(tag => {
