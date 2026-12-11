@@ -385,7 +385,7 @@ body, button, input, textarea, select {
 }
 .timeline-hour > span {
   position: absolute; left: 0; top: -10px; width: 54px;
-  color: #737780; font-size: 15px; font-weight: 600;
+  color: #737780; font-size: 15px; font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .timeline-hour > i {
