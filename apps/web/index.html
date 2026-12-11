@@ -17,6 +17,7 @@
         <button class="nav-item" data-page="marks"><span class="nav-icon">◇</span>重要节点</button>
         <button class="nav-item" data-page="review"><span class="nav-icon">⌁</span>回顾</button>
         <button class="nav-item tags-nav" data-page="tags"><span class="nav-icon">⌗</span>标签管理</button>
+        <button class="nav-item archive-nav" data-page="archive"><span class="nav-icon">▤</span>归档</button>
       </nav>
       <div class="sidebar-bottom">
         <button class="nav-item trash-nav" data-page="trash"><span class="nav-icon">⌑</span>回收站 <span id="trash-count" class="trash-count"></span></button>
@@ -87,6 +88,11 @@
       </section>
 
       <section class="page" id="page-trash"><div class="page-heading"><div><p class="eyebrow">RECENTLY DELETED</p><h1>回收站</h1><p class="subheading">暂时放在这里的记录，可以随时恢复。</p></div></div><div id="trash-list" class="trash-list"></div></section>
+
+      <section class="page" id="page-archive">
+        <div class="page-heading"><div><p class="eyebrow">PROJECT ARCHIVE</p><h1>归档</h1><p class="subheading">按标签整理暂时收起的项目。</p></div></div>
+        <div id="archive-list" class="archive-list"></div>
+      </section>
 
       <section class="page" id="page-tags">
         <div class="page-heading"><div><p class="eyebrow">ORGANIZE YOUR PROJECTS</p><h1>标签管理</h1></div></div>
