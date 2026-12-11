@@ -309,13 +309,54 @@ function renderProjects() {
   $("#all-projects").innerHTML = projects.length ? projects.map(project => {
     const count = activities.filter(a => a.project_id === project.id).length;
     const latest = activities.filter(a => a.project_id === project.id).sort((a,b) => (b.start_at || "").localeCompare(a.start_at || ""))[0];
-    return `<button class="project-card" data-project="${project.id}">
+    return `<button class="project-card" data-project="${project.id}" draggable="true">
       <span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span>
       <span class="project-card-main"><strong>${escapeHtml(project.name)}</strong><small>${escapeHtml(project.description || "尚未补充项目描述")}</small>
       <span class="project-card-meta">${count} 段活动${latest?.start_at ? ` · 最近记录于 ${dateText(latest.start_at).replace(/星期./,"")}` : ""}</span></span><span class="project-card-tags" aria-label="项目标签"><span class="tag-card-icon" title="项目标签">⌗</span><span class="tag-card-popover">${(project.tags||[]).map(id=>tags.find(tag=>tag.id===id)).filter(Boolean).map(tag=>`<i>${escapeHtml(tag.name)}</i>`).join("")||'<i class="tag-empty">暂无标签</i>'}</span></span>
     </button>`;
   }).join("") : '<p class="empty-state">还没有项目。</p>';
 }
+let draggedProjectId = null;
+$("#all-projects").addEventListener("dragstart", event => {
+  const card=event.target.closest(".project-card");
+  if(!card)return;
+  draggedProjectId=card.dataset.project;
+  card.classList.add("is-dragging");
+  event.dataTransfer.effectAllowed="move";
+  event.dataTransfer.setData("text/plain",draggedProjectId);
+});
+$("#all-projects").addEventListener("dragover", event => {
+  const card=event.target.closest(".project-card");
+  if(!card||!draggedProjectId||card.dataset.project===draggedProjectId)return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect="move";
+  const rect=card.getBoundingClientRect();
+  const after=(event.clientY-rect.top)>rect.height/2;
+  card.classList.toggle("drop-before",!after);
+  card.classList.toggle("drop-after",after);
+});
+$("#all-projects").addEventListener("dragleave", event => {
+  const card=event.target.closest(".project-card");
+  if(card&&!card.contains(event.relatedTarget))card.classList.remove("drop-before","drop-after");
+});
+$("#all-projects").addEventListener("drop", event => {
+  const card=event.target.closest(".project-card");
+  if(!card||!draggedProjectId)return;
+  event.preventDefault();
+  const from=projects.findIndex(p=>p.id===draggedProjectId);
+  const to=projects.findIndex(p=>p.id===card.dataset.project);
+  if(from<0||to<0||from===to)return;
+  const [moved]=projects.splice(from,1);
+  const targetIndex=projects.findIndex(p=>p.id===card.dataset.project);
+  const rect=card.getBoundingClientRect();
+  const insertAfter=(event.clientY-rect.top)>rect.height/2;
+  projects.splice(targetIndex+(insertAfter?1:0),0,moved);
+  persistState();renderProjects();
+});
+$("#all-projects").addEventListener("dragend", () => {
+  draggedProjectId=null;
+  all("#all-projects .project-card").forEach(card=>card.classList.remove("is-dragging","drop-before","drop-after"));
+});
 function renderProjectDetail() {
   const project = projectById(selectedProjectId);
   if (!project) { showPage("projects"); return; }
