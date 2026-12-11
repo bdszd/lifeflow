@@ -676,7 +676,7 @@ document.addEventListener("click",event=>{const el=event.target.closest("[data-i
 document.addEventListener("keydown",event=>{const el=event.target.closest?.("[data-inline-edit][contenteditable=true]");if(!el)return;if(event.key==="Escape"){event.preventDefault();finishInlineEdit(el,false);}else if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();finishInlineEdit(el,true);}});
 document.addEventListener("focusout",event=>{const el=event.target.closest?.("[data-inline-edit][contenteditable=true]");if(el)finishInlineEdit(el,true);});
 function updateTrashCount(){const el=$("#trash-count");if(el)el.textContent=trash.length?String(trash.length):"";}
-function editField(label,name,value,type="text"){return `<label>${label}<${type==="textarea"?"textarea":"input"} name="${name}" ${type==="textarea"?'rows="5"':`type="${type}"`}>${escapeHtml(value||"")}${type==="textarea"?"</textarea>":""}</label>`;}
+function editField(label,name,value,type="text"){const safe=escapeHtml(value||"");const required=name==="name"?" required":"";if(type==="textarea")return `<label>${label}<textarea name="${name}" rows="5">${safe}</textarea></label>`;return `<label>${label}<input name="${name}" type="${type}" value="${safe}"${required}></label>`;}
 let editingItem=null;
 function openEdit(type,id){
  const item=type==="project"?projectById(id):(type==="activity"||type==="reflection"||type==="correction")?activityById(id):marks.find(x=>x.id===id);
@@ -693,7 +693,7 @@ $("#edit-form").addEventListener("submit",e=>{
  e.preventDefault();if(!editingItem)return;
  const form=new FormData(e.currentTarget);const item=editingItem.type==="project"?projectById(editingItem.id):(editingItem.type==="activity"||editingItem.type==="reflection")?activityById(editingItem.id):marks.find(x=>x.id===editingItem.id);
  if(!item)return;
- if(editingItem.type==="project"){item.name=String(form.get("name")||"").trim();item.description=String(form.get("description")||"").trim();item.tags=form.getAll("project_tags").map(String);}
+ if(editingItem.type==="project"){const name=String(form.get("name")||"").trim();if(!name){const input=e.currentTarget.elements.namedItem("name");input.setCustomValidity("项目名称不能为空");input.reportValidity();input.setCustomValidity("");return;}item.name=name;item.description=String(form.get("description")||"").trim();item.tags=form.getAll("project_tags").map(String);}
  else if(editingItem.type==="reflection")item.reflection=String(form.get("reflection")||"").trim();
  else if(editingItem.type==="correction"){
  const old={title:item.title,project_id:item.project_id,start_at:item.start_at,end_at:item.end_at};
