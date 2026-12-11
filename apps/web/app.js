@@ -317,7 +317,7 @@ function renderProjects() {
     return `<button class="project-card" data-project="${project.id}" draggable="true">
       <span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span>
       <span class="project-card-main"><strong>${escapeHtml(project.name)}</strong><small>${escapeHtml(project.description || "尚未补充项目描述")}</small>
-      <span class="project-card-meta">${count} 段活动${latest?.start_at ? ` · 最近记录于 ${dateText(latest.start_at).replace(/星期./,"")}` : ""}</span></span><span class="project-card-tags" aria-label="项目标签"><span class="tag-card-icon" title="项目标签">⌗</span><span class="tag-card-popover">${(project.tags||[]).map(id=>tags.find(tag=>tag.id===id)).filter(Boolean).map(tag=>`<i>${escapeHtml(tag.name)}</i>`).join("")||'<i class="tag-empty">暂无标签</i>'}</span></span>
+      <span class="project-card-meta">${count} 段活动${latest?.start_at ? ` · 最近记录于 ${dateText(latest.start_at).replace(/星期./,"")}` : ""}</span></span><span class="project-card-tags" aria-label="项目标签">${(project.tags||[]).map(id=>tags.find(tag=>tag.id===id)).filter(Boolean).map(tag=>`<span class="tag-chip">${escapeHtml(tag.name)}</span>`).join("")}</span>
     </button>`;
   }).join("") : '<p class="empty-state">还没有项目。</p>';
 }
