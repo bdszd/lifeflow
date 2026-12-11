@@ -1071,12 +1071,7 @@ body, button, input, textarea, select {
 
 /* Project tags */
 .tags-nav{margin-top:8px}
-.project-card-tags{position:relative;flex:none;align-self:flex-start;padding:2px 3px;color:#858b94;cursor:default}
-.tag-card-icon{display:grid;place-items:center;width:27px;height:27px;border:1px solid #e4e7eb;border-radius:8px;background:#f8f9fb;font-size:17px;line-height:1}
-.tag-card-popover{position:absolute;z-index:20;right:0;top:34px;display:none;min-width:110px;max-width:190px;padding:9px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 8px 24px #202a3818}
-.project-card-tags:hover .tag-card-popover,.project-card-tags:focus-within .tag-card-popover{display:grid;gap:6px}
-.tag-card-popover i{font-style:normal;white-space:nowrap;padding:4px 8px;border-radius:6px;background:#f2f4f6;color:#555d66;font-size:12px}
-.tag-card-popover .tag-empty{color:#999;background:#f7f7f8}
+.project-card-tags{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start;gap:6px;flex:none;max-width:42%;padding:2px 0}
 .tag-chip{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:#eef1f3;color:#5d6871;font-size:12px;white-space:nowrap}
 .project-detail-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .project-tags-field{border:0;padding:0;margin:0 0 16px;min-width:0}
