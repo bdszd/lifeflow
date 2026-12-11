@@ -15,7 +15,7 @@ pub async fn login(
     State(state): State<AppState>,
     Json(input): Json<LoginRequest>,
 ) -> Result<Json<LoginResponse>, AppError> {
-    if input.username.trim().is_empty() || input.password.is_empty() {
+    if input.username.trim().is_empty() || input.username.trim().len() > 64 || input.password.is_empty() || input.password.len() > 1024 {
         return Err(AppError::bad_request("invalid_credentials", "用户名或密码错误"));
     }
     let repo = AuthRepository::new(state.database);
