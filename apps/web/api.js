@@ -1,7 +1,7 @@
 (() => {
   const configuredBase = (window.LIFEFLOW_API_BASE || "").trim();
   const isLocalDevelopment = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-  const baseUrl = (configuredBase || (isLocalDevelopment ? "http://127.0.0.1:8080" : "")).replace(/\\/$/, "");
+  const baseUrl = (configuredBase || (isLocalDevelopment ? "http://127.0.0.1:8080" : "")).replace(/\/$/, "");
   const AUTH_TOKEN_KEY = "lifeflow.auth.token";
   const getAccessToken = () => sessionStorage.getItem(AUTH_TOKEN_KEY);
   const setAccessToken = token => sessionStorage.setItem(AUTH_TOKEN_KEY, token);
