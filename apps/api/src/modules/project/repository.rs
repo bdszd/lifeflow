@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use crate::{
     infrastructure::database::Database,
-    modules::project::model::{CreateProject, Project, UpdateProject},
+    modules::project::model::{CreateProject, Project, ProjectOutlineVersion, UpdateProject},
 };
 use sqlx::Error;
 
@@ -56,4 +56,92 @@ impl ProjectRepository {
              RETURNING id,name,description,outline,created_at,updated_at,archived_at"
         ).bind(id).bind(archived).fetch_optional(self.database.pool()).await
     }
+    pub async fn list_outline_versions(&self, project_id: Uuid) -> Result<Vec<ProjectOutlineVersion>, Error> {
+        sqlx::query_as::<_, ProjectOutlineVersion>(
+            "SELECT project_id, version, content, created_at, updated_at
+             FROM project_outline_versions
+             WHERE project_id = $1
+             ORDER BY version DESC"
+        )
+        .bind(project_id)
+        .fetch_all(self.database.pool())
+        .await
+    }
+
+    pub async fn create_outline_version(&self, project_id: Uuid) -> Result<Option<ProjectOutlineVersion>, Error> {
+        let mut tx = self.database.pool().begin().await?;
+        let active = sqlx::query_scalar::<_, Uuid>(
+            "SELECT id FROM projects WHERE id = $1 AND archived_at IS NULL FOR UPDATE"
+        )
+        .bind(project_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if active.is_none() {
+            tx.rollback().await?;
+            return Ok(None);
+        }
+        let next_version = sqlx::query_scalar::<_, i32>(
+            "SELECT COALESCE(MAX(version), 0) + 1 FROM project_outline_versions WHERE project_id = $1"
+        )
+        .bind(project_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        let row = sqlx::query_as::<_, ProjectOutlineVersion>(
+            "INSERT INTO project_outline_versions (project_id, version, content)
+             SELECT $1, $2, COALESCE(outline, '')
+             FROM projects WHERE id = $1 AND archived_at IS NULL
+             RETURNING project_id, version, content, created_at, updated_at"
+        )
+        .bind(project_id)
+        .bind(next_version)
+        .fetch_optional(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(row)
+    }
+
+    pub async fn update_outline_version(&self, project_id: Uuid, version: i32, content: String) -> Result<Option<ProjectOutlineVersion>, Error> {
+        let mut tx = self.database.pool().begin().await?;
+        let active = sqlx::query_scalar::<_, Uuid>(
+            "SELECT id FROM projects WHERE id = $1 AND archived_at IS NULL FOR UPDATE"
+        )
+        .bind(project_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if active.is_none() {
+            tx.rollback().await?;
+            return Ok(None);
+        }
+        let current_version = sqlx::query_scalar::<_, i32>(
+            "SELECT COALESCE(MAX(version), 0) FROM project_outline_versions WHERE project_id = $1"
+        )
+        .bind(project_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if version != current_version {
+            tx.rollback().await?;
+            return Ok(None);
+        }
+        let row = sqlx::query_as::<_, ProjectOutlineVersion>(
+            "UPDATE project_outline_versions
+             SET content = $3, updated_at = NOW()
+             WHERE project_id = $1 AND version = $2
+             RETURNING project_id, version, content, created_at, updated_at"
+        )
+        .bind(project_id)
+        .bind(version)
+        .bind(content)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(ref version_row) = row {
+            sqlx::query("UPDATE projects SET outline = $2, updated_at = NOW() WHERE id = $1")
+                .bind(project_id)
+                .bind(&version_row.content)
+                .execute(&mut *tx)
+                .await?;
+        }
+        tx.commit().await?;
+        Ok(row)
+    }
+
 }
