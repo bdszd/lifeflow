@@ -118,7 +118,7 @@ function renderSearchResults(rawQuery) {
   const result = (type,id,symbol,title,meta,kind="") => `<button class="search-result" data-search-type="${type}" data-search-id="${escapeHtml(id)}"><span class="search-result-symbol ${kind}">${symbol}</span><span class="search-result-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(meta)}</small></span><span class="search-result-arrow">↗</span></button>`;
   const html = group("项目",projectRows,p=>result("project",p.id,escapeHtml(p.symbol||"◈"),p.name,p.description||"项目"))
     + group("活动记录",activityRows,a=>result("activity",a.id,"◷",a.title,`${projectName(a.project_id)} · ${a.start_at ? dateText(a.start_at).replace(/星期./,"") : "时间未记录"}`,"activity"))
-    + group("重要节点",markRows,m=>result("mark",m.id,"◇",m.title,`${projectName(m.project_id)} · ${m.marked_at||"日期未记录"}`,"mark"));
+    + group("重要节点",markRows.filter(m=>{const p=projectById(m.project_id);return p&&!p.archived_at;}),m=>result("mark",m.id,"◇",m.title,`${projectName(m.project_id)} · ${m.marked_at||"日期未记录"}`,"mark"));
   container.innerHTML = html || '<p class="search-empty">没有找到匹配的记录。</p>';
 }
 function openSearchResult(type,id) {
@@ -424,7 +424,7 @@ function renderActivityDetail() {
   $("#activity-back").textContent = activityReturnPage === "project-detail" ? "← 返回项目" : activityReturnPage === "today" ? "← 返回当天" : "← 返回";
 }
 function renderMarks() {
-  const rows = marks.slice().sort((a,b) => (b.marked_at || "").localeCompare(a.marked_at || ""));
+  const rows = marks.filter(mark => { const project=projectById(mark.project_id); return project && !project.archived_at; }).slice().sort((a,b) => (b.marked_at || "").localeCompare(a.marked_at || ""));
   const renderRow = mark => `
     <button class="mark-row" data-mark="${mark.id}"><span class="mark-symbol">◇</span><span class="mark-copy"><strong>${escapeHtml(mark.title)}</strong><small>${escapeHtml(projectName(mark.project_id))} · ${escapeHtml(mark.marked_at || "日期未记录")}</small>${mark.content ? `<span>${escapeHtml(mark.content)}</span>` : ""}</span><span class="card-chevron">↗</span></button>`;
   const container = $("#all-marks");
@@ -467,10 +467,14 @@ let reviewCalendarYear = Number(today().slice(0,4));
 let reviewSelectedDate = today();
 
 function renderReview() {
+  const activeProjects = projects.filter(p => !p.archived_at);
+  const activeProjectIds = new Set(activeProjects.map(p => p.id));
+  const activeActivities = activities.filter(a => activeProjectIds.has(a.project_id));
+  const activeMarks = marks.filter(m => activeProjectIds.has(m.project_id));
   $("#review-stats").innerHTML = [
-    ["项目", projects.filter(p => !p.archived_at).length],
-    ["活动", activities.length],
-    ["重要节点", marks.length]
+    ["项目", activeProjects.length],
+    ["活动", activeActivities.length],
+    ["重要节点", activeMarks.length]
   ].map(([label, value]) => `<article><span>${label}</span><strong>${value}</strong></article>`).join("");
   renderReviewCalendar();
   renderReviewSelectedDay();
@@ -479,20 +483,21 @@ function renderReview() {
   for (let i = 5; i >= 0; i--) {
     const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const key = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}`;
-    months.push({key, label:`${date.getMonth()+1}月`, count:activities.filter(a => a.start_at?.startsWith(key)).length});
+    months.push({key, label:`${date.getMonth()+1}月`, count:activeActivities.filter(a => a.start_at?.startsWith(key)).length});
   }
   const max = Math.max(1, ...months.map(m => m.count));
   $("#month-chart").innerHTML = months.map(m => `<div class="month-column"><span class="month-count">${m.count || ""}</span><div class="month-bar-track"><i style="height:${m.count ? Math.max(5, m.count/max*100) : 0}%"></i></div><small>${m.label}</small></div>`).join("");
-  $("#project-review-list").innerHTML = projects.filter(p => !p.archived_at).map(project => {
-    const count = activities.filter(a => a.project_id === project.id).length;
-    const width = activities.length ? count / activities.length * 100 : 0;
+  $("#project-review-list").innerHTML = activeProjects.map(project => {
+    const count = activeActivities.filter(a => a.project_id === project.id).length;
+    const width = activeActivities.length ? count / activeActivities.length * 100 : 0;
     return `<div class="project-review-row"><span>${escapeHtml(project.name)}</span><div><i style="width:${width}%"></i></div><small>${count}</small></div>`;
   }).join("");
 }
 
 function reviewActivityCounts(year) {
   const counts = new Map();
-  activities.forEach(activity => {
+  const activeProjectIds = new Set(projects.filter(p => !p.archived_at).map(p => p.id));
+  activities.filter(activity => activeProjectIds.has(activity.project_id)).forEach(activity => {
     if (!activity.start_at) return;
     const date = activity.start_at.slice(0,10);
     if (date.startsWith(String(year))) counts.set(date, (counts.get(date) || 0) + 1);
@@ -533,7 +538,8 @@ function renderReviewCalendar() {
 }
 function renderReviewSelectedDay() {
   const date=reviewSelectedDate;
-  const rows=activities.filter(a=>a.start_at&&a.start_at.slice(0,10)===date).sort(sortActivities);
+  const activeProjectIds = new Set(projects.filter(p => !p.archived_at).map(p => p.id));
+  const rows=activities.filter(a=>activeProjectIds.has(a.project_id)&&a.start_at&&a.start_at.slice(0,10)===date).sort(sortActivities);
   $("#review-selected-date").textContent=parseLocalDate(date).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
   if(!rows.length){
     $("#review-day-timeline").innerHTML='<div class="review-day-empty">这一天没有活动记录。</div>';
