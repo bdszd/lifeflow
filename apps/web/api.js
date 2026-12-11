@@ -75,11 +75,21 @@
     return listAll("/api/marks", {project_id:id});
   }
 
+  async function listDeletedActivities() {
+    return listAll("/api/activities", {include_deleted:"true"});
+  }
+  async function deleteActivity(id) {
+    const payload = await request(`/api/activities/${encodeURIComponent(id)}`, {method:"DELETE"});
+    return payload.data;
+  }
+  async function restoreActivity(id) {
+    const payload = await request(`/api/activities/${encodeURIComponent(id)}/restore`, {method:"POST"});
+    return payload.data;
+  }
   async function getActivity(id) {
     const payload = await request(`/api/activities/${encodeURIComponent(id)}`);
     return payload.data;
   }
-
   async function updateActivity(id, input) {
     const payload = await request(`/api/activities/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)});
     return payload.data;
@@ -90,5 +100,5 @@
     return payload.data;
   }
 
-  window.LifeFlowApi = {listActivitiesForDate, listProjects, getProject, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarksForProject, getActivity, updateActivity, createActivity};
+  window.LifeFlowApi = {listActivitiesForDate, listProjects, getProject, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, deleteActivity, restoreActivity};
 })();
