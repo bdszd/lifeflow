@@ -812,7 +812,7 @@ async function finishInlineEdit(el,save=true){
 document.addEventListener("click",event=>{const el=event.target.closest("[data-inline-edit]");if(el&&!el.isContentEditable)beginInlineEdit(el,event);});
 document.addEventListener("keydown",event=>{const el=event.target.closest?.("[data-inline-edit][contenteditable=true]");if(!el)return;if(event.key==="Escape"){event.preventDefault();finishInlineEdit(el,false);}else if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();finishInlineEdit(el,true);}});
 document.addEventListener("focusout",event=>{const el=event.target.closest?.("[data-inline-edit][contenteditable=true]");if(el)finishInlineEdit(el,true);});
-function updateTrashCount(){const el=$("#trash-count");if(el)el.textContent=trash.length?String(trash.length):"";}
+function updateTrashCount(){const el=$("#trash-count");const count=trash.length+backendActivityTrash.length;if(el)el.textContent=count?String(count):"";}
 function editField(label,name,value,type="text"){const safe=escapeHtml(value||"");const required=name==="name"?" required":"";if(type==="textarea")return `<label>${label}<textarea name="${name}" rows="5">${safe}</textarea></label>`;return `<label>${label}<input name="${name}" type="${type}" value="${safe}"${required}></label>`;}
 let editingItem=null;
 function openEdit(type,id){
