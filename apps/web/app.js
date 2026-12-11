@@ -584,7 +584,7 @@ function showProjectActionsMenu(projectId,trigger){
  const rect=trigger.getBoundingClientRect();menu.hidden=false;menu.classList.add("project-actions-menu");menu.style.left=Math.min(rect.right-190,innerWidth-206)+"px";menu.style.top=Math.min(rect.bottom+7,innerHeight-150)+"px";trigger.setAttribute("aria-expanded","true");
 }
 function showItemMenu(type,id,x,y){
- const menu=$("#item-menu");menu.innerHTML=`<button data-menu-edit="${type}" data-id="${id}">✎　编辑可修改内容</button><button class="danger" data-menu-delete="${type}" data-id="${id}">⌫　移入回收站</button>`;
+ const menu=$("#item-menu");menu.classList.remove("project-actions-menu");menu.innerHTML=`<button data-menu-edit="${type}" data-id="${id}">✎　编辑可修改内容</button><button class="danger" data-menu-delete="${type}" data-id="${id}">⌫　移入回收站</button>`;
  menu.hidden=false;menu.style.left=Math.min(x,innerWidth-210)+"px";menu.style.top=Math.min(y,innerHeight-100)+"px";
 }
 document.addEventListener("contextmenu",e=>{
@@ -734,7 +734,7 @@ document.addEventListener("click", event => {
   const pageButton = event.target.closest("[data-page]");
   if (pageButton) { event.preventDefault(); showPage(pageButton.dataset.page); return; }
   const actionButton = event.target.closest("[data-action]");
-  if (actionButton) { openDialog(actionButton.dataset.action.replace("new-", ""), actionButton.dataset.projectId || selectedProjectId); return; }
+  if (actionButton) { $("#item-menu").hidden=true; openDialog(actionButton.dataset.action.replace("new-", ""), actionButton.dataset.projectId || selectedProjectId); return; }
   const createVersion=event.target.closest("[data-create-outline-version]");if(createVersion){const p=projectById(selectedProjectId);if(!p)return;const vs=ensureProjectOutlineVersions(p),latest=Math.max(...vs.map(v=>Number(v.version)||0)),base=vs.find(v=>v.version===p.current_outline_version)||vs[0],next={version:latest+1,content:base.content||"",created_at:new Date().toISOString()};p.outline_versions.push(next);p.current_outline_version=next.version;p.selected_outline_version=next.version;p.outline=next.content;persistState();renderProjectDetail();openOutlineEditor(p,next,true);return;}
   if(event.target.closest("[data-open-outline]")){const p=projectById(selectedProjectId);if(!p)return;const v=ensureProjectOutlineVersions(p).find(v=>v.version===p.selected_outline_version)||selectedOutlineVersion(p);openOutlineEditor(p,v,v.version===p.current_outline_version);return;}
   if(event.target.closest("[data-edit-outline]")){const p=projectById(selectedProjectId);if(p)openOutlineEditor(p,selectedOutlineVersion(p),true);return;}
