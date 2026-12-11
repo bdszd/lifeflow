@@ -1580,8 +1580,9 @@ body{
 .review-week-controls{display:flex;align-items:center;gap:10px}
 .review-week-controls strong{min-width:120px;text-align:center;color:var(--body);font-size:15px;font-weight:650}
 .review-week-controls button{width:36px;height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--body);font-size:23px;line-height:1;cursor:pointer}
+.review-week-controls input[type="date"]{width:142px;height:36px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--body);font:inherit;font-size:13px;font-weight:550;cursor:pointer}
 .review-week-summary{display:flex;align-items:baseline;justify-content:space-between;padding:3px 0 18px;color:var(--muted);font-size:15px}
-.review-week-summary strong{color:var(--body);font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.review-week-summary strong{color:var(--body);font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
 .review-week-projects{display:grid;gap:15px}
 .review-week-project{display:grid;gap:8px;width:100%;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--body);text-align:left;cursor:pointer}
 .review-week-project:hover,.review-week-project.is-selected{background:rgba(255,255,255,.72);border-color:var(--line)}
@@ -1605,7 +1606,7 @@ body{
 .review-week-record-copy small{overflow:hidden;color:var(--muted);font-size:13px;text-overflow:ellipsis;white-space:nowrap}
 .review-week-record-duration{color:var(--body);font-size:14px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:600px){
- .review-week-controls{gap:5px}.review-week-controls strong{min-width:100px;font-size:14px}
+ .review-week-controls{gap:5px;flex-wrap:wrap}.review-week-controls strong{min-width:94px;font-size:13px}.review-week-controls input[type="date"]{width:132px;height:34px;font-size:12px}.review-week-summary strong{font-size:18px}
  .review-week-record{grid-template-columns:60px minmax(0,1fr) auto;gap:9px}
  .review-week-record-date{font-size:13px}
  .review-week-record-copy small{font-size:12px}
