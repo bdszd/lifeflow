@@ -2,6 +2,10 @@ use axum::{middleware, routing::get, Router};
 use crate::{modules, modules::auth::middleware::require_auth, state::AppState};
 
 pub fn router(state: AppState) -> Router {
+    build_router(state)
+}
+
+pub fn build_router(state: AppState) -> Router {
     let protected = Router::new()
         .nest("/api/projects", modules::project::routes())
         .nest("/api/activities", modules::activity::routes())
