@@ -41,6 +41,12 @@ impl AuthRepository {
         Ok(exists)
     }
 
+    pub async fn find_user_for_session(&self, token_hash: &str) -> Result<Option<(Uuid, String)>, sqlx::Error> {
+        let row = sqlx::query("SELECT u.id, u.username FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW() AND u.is_active = TRUE")
+            .bind(token_hash).fetch_optional(self.database.pool()).await?;
+        row.map(|r| Ok((r.try_get("id")?, r.try_get("username")?))).transpose()
+    }
+
     pub async fn revoke_session(&self, token_hash: &str) -> Result<(), sqlx::Error> {
         sqlx::query("UPDATE auth_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL")
             .bind(token_hash).execute(self.database.pool()).await?;
