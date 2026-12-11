@@ -16,13 +16,13 @@ pub async fn list(
 ) -> Result<Json<ListResponse<Activity>>, AppError> {
     let (limit, offset) = query.page.normalized()?;
 
-    if let (Some(from), Some(to)) = (&query.from, &query.to) {
-        if from > to {
-            return Err(AppError::bad_request(
-                "invalid_time_range",
-                "from must not be later than to",
-            ));
-        }
+    if let (Some(from), Some(to)) = (&query.from, &query.to)
+        && from > to
+    {
+        return Err(AppError::bad_request(
+            "invalid_time_range",
+            "from must not be later than to",
+        ));
     }
 
     let rows = ActivityRepository::new(state.database)
