@@ -1419,3 +1419,7 @@ body{
 #item-menu.project-actions-menu .project-menu-item svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #item-menu.project-actions-menu .project-menu-item.danger{color:#b65c5c}
 @media(max-width:640px){.project-eyebrow-row{flex-wrap:wrap;gap:7px}.project-detail-actions{width:auto!important;margin-left:auto}.project-action-menu-trigger{padding:8px 10px}}
+
+/* Archive page: keep the divider even when there are no archived projects. */
+.archive-list{min-height:1px;padding-top:22px;border-top:1px solid var(--line)}
+.archive-restore{background:var(--soft);color:var(--body);border:1px solid var(--line)}
