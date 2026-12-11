@@ -74,6 +74,12 @@ impl AuthRepository {
         Ok(())
     }
 
+    pub async fn cleanup_expired_sessions(&self) -> Result<u64, sqlx::Error> {
+        let result = sqlx::query("DELETE FROM auth_sessions WHERE expires_at <= NOW() OR revoked_at < NOW() - INTERVAL '30 days'")
+            .execute(self.database.pool()).await?;
+        Ok(result.rows_affected())
+    }
+
     pub async fn revoke_session(&self, token_hash: &str) -> Result<(), sqlx::Error> {
         sqlx::query("UPDATE auth_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL")
             .bind(token_hash).execute(self.database.pool()).await?;
