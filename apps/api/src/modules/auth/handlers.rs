@@ -65,3 +65,33 @@ pub async fn me(
         .ok_or_else(AppError::unauthorized)?;
     Ok(Json(SessionUser { id: user.0, username: user.1 }))
 }
+
+pub async fn change_password(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(input): Json<super::model::ChangePasswordRequest>,
+) -> Result<StatusCode, AppError> {
+    if input.new_password.len() < 12 || input.new_password.len() > 1024 {
+        return Err(AppError::bad_request("invalid_password", "新密码长度必须为 12 到 1024 字节"));
+    }
+    let token = bearer_token(&headers).ok_or_else(AppError::unauthorized)?;
+    let repo = AuthRepository::new(state.database);
+    let current = repo.find_user_for_session(&token_hash(token)).await?
+        .ok_or_else(AppError::unauthorized)?;
+    let Some((user_id, stored_hash, active)) = repo.find_user(&current.1).await? else {
+        return Err(AppError::unauthorized());
+    };
+    if !active {
+        return Err(AppError::unauthorized());
+    }
+    let parsed = PasswordHash::new(&stored_hash).map_err(|_| AppError::unauthorized())?;
+    if Argon2::default().verify_password(input.current_password.as_bytes(), &parsed).is_err() {
+        return Err(AppError::unauthorized());
+    }
+    use argon2::{password_hash::{rand_core::OsRng, SaltString}, PasswordHasher};
+    let salt = SaltString::generate(&mut OsRng);
+    let new_hash = Argon2::default().hash_password(input.new_password.as_bytes(), &salt)
+        .map_err(|_| AppError::unauthorized())?.to_string();
+    repo.change_password(user_id, &new_hash).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
