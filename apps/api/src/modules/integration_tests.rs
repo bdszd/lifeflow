@@ -73,3 +73,45 @@ async fn project_activity_mark_repositories_round_trip() {
         .await
         .unwrap();
 }
+
+
+#[tokio::test]
+async fn auth_repository_session_lifecycle() {
+    let Ok(database_url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("skipping PostgreSQL auth test: TEST_DATABASE_URL is not set");
+        return;
+    };
+
+    let database = Database::connect(&database_url, 2).await.unwrap();
+    database.migrate().await.unwrap();
+
+    use crate::modules::auth::repository::AuthRepository;
+    let repository = AuthRepository::new(database.clone());
+    let username = format!("auth-test-{}", Uuid::new_v4());
+
+    repository.create_initial_user(&username, "test-password-long-enough").await.unwrap();
+    let (user_id, password_hash, active) = repository.find_user(&username).await.unwrap().unwrap();
+    assert!(active);
+    assert!(!password_hash.is_empty());
+
+    assert!(repository.register_login_attempt(&username).await.unwrap());
+    repository.clear_login_attempts(&username).await.unwrap();
+
+    let token_hash = format!("test-token-{}", Uuid::new_v4());
+    repository.create_session(user_id, &token_hash, 1).await.unwrap();
+    assert!(repository.is_session_valid(&token_hash).await.unwrap());
+    assert_eq!(
+        repository.find_user_for_session(&token_hash).await.unwrap().unwrap().1,
+        username
+    );
+
+    repository.revoke_session(&token_hash).await.unwrap();
+    assert!(!repository.is_session_valid(&token_hash).await.unwrap());
+    assert!(repository.find_user_for_session(&token_hash).await.unwrap().is_none());
+
+    sqlx::query("DELETE FROM users WHERE id = $1")
+        .bind(user_id)
+        .execute(database.pool())
+        .await
+        .unwrap();
+}
