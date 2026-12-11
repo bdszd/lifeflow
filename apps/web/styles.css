@@ -1460,3 +1460,65 @@ body{
     padding-right:0;
   }
 }
+
+
+/* One consistent title divider and spacing across every page. */
+.page-heading{
+  padding:24px 0 30px;
+  margin:0 0 24px;
+  border-bottom:1px solid var(--line);
+}
+.projects-toolbar,
+.timeline-toolbar{
+  padding:24px 0 30px;
+  margin:0 0 24px;
+  border:0;
+  border-bottom:1px solid var(--line);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.projects-toolbar .page-heading{
+  padding:0;
+  margin:0;
+  border:0;
+}
+.timeline-toolbar:before,
+.projects-toolbar:before{
+  display:none;
+}
+.detail-heading{
+  padding:24px 0 30px;
+  margin:0 0 24px;
+  border:0;
+  border-bottom:1px solid var(--line);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.detail-heading:before{
+  display:none;
+}
+.archive-list{
+  padding-top:0;
+  border-top:0;
+}
+@media(max-width:640px){
+  .page-heading{
+    padding:19px 0 24px;
+    margin-bottom:24px;
+  }
+  .projects-toolbar,
+  .timeline-toolbar{
+    padding:19px 0 24px;
+    margin-bottom:24px;
+  }
+  .projects-toolbar .page-heading{
+    padding:0;
+    margin:0;
+  }
+  .detail-heading{
+    padding:19px 0 24px;
+    margin-bottom:24px;
+  }
+}
