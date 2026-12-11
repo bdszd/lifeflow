@@ -11,7 +11,7 @@ HTTP client -> app.rs (route composition) -> module handlers -> module repositor
 - `infrastructure/database.rs`: owns the SQLx pool and migration execution. The raw pool is not exposed to HTTP handlers.
 
 ## Business module ownership
-Each business module owns `model.rs`, `handler.rs`, `repository.rs`, and `mod.rs`.
+Each business module owns `model.rs`, `handlers/`, `repository.rs`, and `mod.rs`. Operation-specific handlers live in separate files under `handlers/`.
 - Models define persistence entities and HTTP input/query structures.
 - Handlers perform HTTP extraction, input validation, and response construction.
 - Repositories contain all SQL statements and PostgreSQL persistence operations.
