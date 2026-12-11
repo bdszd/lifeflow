@@ -529,7 +529,7 @@ function renderReviewWeek() {
   const sorted=[...totals.entries()].sort((a,b)=>b[1]-a[1]);
   const totalMinutes=sorted.reduce((sum,row)=>sum+row[1],0);
   $("#review-week-total").textContent=formatDuration(totalMinutes)||"0 分钟";
-  const piePalette=["#5278F6","#8B6BE8","#E66D9B","#F09A62","#35A99A","#4E9BD5","#B66BD1","#D6A344"];
+  const piePalette=["#7895D5","#9A86C9","#D18DAA","#D9A27F","#75AAA1","#7FA8C8","#B28BBE","#C7AA78"];
   let pieOffset=0;
   const pieSegments=sorted.map(([projectId,minutes],index)=>{
     const percent=totalMinutes?minutes/totalMinutes*100:0;
@@ -564,7 +564,7 @@ function renderReviewWeek() {
       const anchor=side==="right"?"start":"end";
       const direction=side==="right"?1:-1;
       const curve=`M ${item.x1.toFixed(1)} ${item.y1.toFixed(1)} C ${(item.x2+direction*8).toFixed(1)} ${(item.y2).toFixed(1)}, ${(endX-direction*12).toFixed(1)} ${y.toFixed(1)}, ${endX} ${y.toFixed(1)}`;
-      labels.push(`<path d="${curve}" fill="none" stroke="${item.color}" stroke-width="1" stroke-linecap="round" opacity=".52"/><circle cx="${item.x1.toFixed(1)}" cy="${item.y1.toFixed(1)}" r="1.7" fill="${item.color}" opacity=".78"/><text x="${textX}" y="${(y+4).toFixed(1)}" text-anchor="${anchor}" fill="currentColor" font-size="12" font-weight="600">${escapeHtml(projectName(item.projectId))} ${item.percent.toFixed(1)}%</text>`);
+      labels.push(`<path d="${curve}" fill="none" stroke="${item.color}" stroke-width="1" stroke-linecap="round" opacity=".52"/><text x="${textX}" y="${(y+4).toFixed(1)}" text-anchor="${anchor}" fill="currentColor" font-size="12" font-weight="600">${escapeHtml(projectName(item.projectId))} ${item.percent.toFixed(1)}%</text>`);
     });
   });
   const chartSvg=pieSegments.length
