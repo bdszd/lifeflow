@@ -1262,3 +1262,37 @@ body{
   .detail-heading:before{left:16px;right:16px}
   .detail-heading .detail-actions{width:100%;justify-content:flex-end}
 }
+
+
+/* Project activity calendar: styles limited to the project record section */
+.project-activity-section{min-width:0}
+.project-activity-section .project-calendar{
+  margin-top:14px;padding:16px;
+  border:1px solid #d8e3eb;border-radius:15px;
+  background:linear-gradient(145deg,rgba(235,243,248,.78),rgba(250,252,254,.94));
+}
+.project-activity-section .project-calendar-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.project-activity-section .project-calendar-header strong{color:#4a6070;font-size:15px;font-weight:700}
+.project-activity-section .project-calendar-header button{
+  width:34px;height:34px;border:1px solid #d5e1e9;border-radius:11px;
+  background:rgba(255,255,255,.8);color:#60798a;font-size:23px;line-height:1;cursor:pointer
+}
+.project-activity-section .project-calendar-weekdays,
+.project-activity-section .project-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.project-activity-section .project-calendar-weekdays{margin-bottom:7px;color:#8193a0;font-size:12px;font-weight:650}
+.project-activity-section .project-calendar-day,
+.project-activity-section .project-calendar-blank{min-width:0;min-height:38px}
+.project-activity-section .project-calendar-day{border:1px solid transparent;border-radius:10px;background:transparent;color:#536673;font-size:13px;font-weight:550;cursor:pointer}
+.project-activity-section .project-calendar-day.has-records{background:#dceaf3;border-color:#c8dbe8;color:#3e5d72;font-weight:700}
+.project-activity-section .project-calendar-day.is-selected{outline:2px solid #92aec1;outline-offset:1px;background:#cbdfea;color:#345267}
+.project-activity-section .project-calendar-day:hover{background:#e7f0f6}
+.project-activity-section .project-calendar-records{margin-top:17px}
+.project-activity-section .project-calendar-records-title{margin-bottom:8px;color:#526979;font-size:14px;font-weight:700}
+.project-activity-section .project-calendar-records .record-line{width:100%}
+.project-activity-section .project-calendar-undated{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.project-activity-section .project-calendar-undated>span{display:block;margin-bottom:6px;color:var(--muted);font-size:12px;font-weight:650}
+@media(max-width:520px){
+ .project-activity-section .project-calendar{padding:12px 9px}
+ .project-activity-section .project-calendar-weekdays,.project-activity-section .project-calendar-grid{gap:3px}
+ .project-activity-section .project-calendar-day,.project-activity-section .project-calendar-blank{min-height:35px}
+}
