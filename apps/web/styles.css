@@ -1767,3 +1767,7 @@ body{
 }
 .auth-gate h1{margin:0;color:#20252d;font-size:23px;font-weight:650;letter-spacing:-.5px}
 .auth-gate p{margin:12px 0 0;color:#7b8490;font-size:14px;line-height:1.7}
+
+
+/* The hidden attribute must win over the application shell's display rules. */
+.app-shell[hidden]{display:none!important}
