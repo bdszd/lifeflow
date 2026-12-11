@@ -25,6 +25,7 @@ let timelineRequestSequence = 0;
 let projectListRequestSequence = 0;
 let projectDetailRequestSequence = 0;
 let backendProjectIds = new Set();
+let backendActivityIds = new Set();
 let backendActivityTrash = [];
 let tags = [
   {id:"t1",name:"学习"},
@@ -174,6 +175,7 @@ async function loadTimelineForDate(date) {
     ]);
     if (requestSequence !== timelineRequestSequence || date !== selectedDate) return;
     timelineActivities = rows;
+    backendActivityIds=new Set([...backendActivityIds,...rows.map(activity=>activity.id)]);
     timelineProjects = projectRows;
     backendProjectIds = new Set(projectRows.map(project=>project.id));
     renderTimelineActivities();
@@ -397,6 +399,7 @@ async function loadProjectDetailFromApi(projectId){
     const index=projects.findIndex(item=>item.id===projectId);
     if(index>=0)projects.splice(index,1,mapped);else projects.push(mapped);
     activities=activities.filter(item=>item.project_id!==projectId).concat(rows);
+    backendActivityIds=new Set([...backendActivityIds,...rows.map(activity=>activity.id)]);
     marks=marks.filter(item=>item.project_id!==projectId).concat(projectMarks);
     renderProjectDetail();
   }catch(error){
@@ -692,9 +695,15 @@ async function loadReviewDataFromApi(){
       return {...old,...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:old.tags||[]};
     });
     const backendIds=new Set(projectRows.map(project=>project.id));
+    const localOnlyProjects=projects.filter(project=>!backendIds.has(project.id));
     const localOnly=activities.filter(activity=>!backendIds.has(activity.project_id));
+    projects=[...localOnlyProjects,...projectRows.map(project=>{
+      const old=metadata.get(project.id)||{};
+      return {...old,...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:old.tags||[]};
+    })];
     activities=[...localOnly,...activityRows];
-    backendProjectIds=new Set(projectRows.map(project=>project.id));
+    backendProjectIds=backendIds;
+    backendActivityIds=new Set(activityRows.map(activity=>activity.id));
     if(currentPage==="review")renderReview();
   }catch(error){
     console.error("读取回顾数据失败：",error);
@@ -896,8 +905,8 @@ async function trashItem(type,id){
  if(type==="project"){const p=projectById(id);if(!p)return;add("project",p);activities.filter(x=>x.project_id===id).forEach(x=>add("activity",x));marks.filter(x=>x.project_id===id).forEach(x=>add("mark",x));projects=projects.filter(x=>x.id!==id);activities=activities.filter(x=>x.project_id!==id);marks=marks.filter(x=>x.project_id!==id);if(selectedProjectId===id)showPage("projects");}
  else if(type==="activity"){
   const item=activityById(id);if(!item)return;
-  if(backendProjectIds.has(item.project_id)||timelineActivities.some(row=>row.id===id)){
-    try{const deleted=await window.LifeFlowApi.deleteActivity(id);backendActivityTrash=[deleted,...backendActivityTrash.filter(row=>row.id!==id)];activities=activities.filter(row=>row.id!==id);timelineActivities=timelineActivities.filter(row=>row.id!==id);}
+  if(backendActivityIds.has(id)||backendProjectIds.has(item.project_id)||timelineActivities.some(row=>row.id===id)){
+    try{const deleted=await window.LifeFlowApi.deleteActivity(id);backendActivityTrash=[deleted,...backendActivityTrash.filter(row=>row.id!==id)];backendActivityIds.add(id);activities=activities.filter(row=>row.id!==id);timelineActivities=timelineActivities.filter(row=>row.id!==id);}
     catch(error){alert(error.message||"活动移入回收站失败");return;}
   }else{add(type,item);activities=activities.filter(x=>x.id!==id);}
  }
@@ -993,7 +1002,7 @@ document.addEventListener("click",e=>{
   const id=restoreActivity.dataset.restoreActivity;
   window.LifeFlowApi.restoreActivity(id).then(restored=>{
     backendActivityTrash=backendActivityTrash.filter(row=>row.id!==id);
-    activities=activities.filter(row=>row.id!==id);activities.push(restored);
+    activities=activities.filter(row=>row.id!==id);activities.push(restored);backendActivityIds.add(id);
     timelineActivities=timelineActivities.filter(row=>row.id!==id);
     if(restored.start_at&&localDateString(new Date(restored.start_at))===selectedDate)timelineActivities.push(restored);
     renderTrash();updateTrashCount();
