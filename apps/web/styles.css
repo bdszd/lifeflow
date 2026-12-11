@@ -1357,3 +1357,9 @@ body{
 .project-outline-preview{font-size:15px;line-height:1.85}
 .project-outline{padding-bottom:42px}
 .project-outline-footer{margin-top:9px}
+
+/* Correct project-outline vertical spacing */
+.project-outline{padding-bottom:14px}
+.project-outline-heading{margin-bottom:3px}
+.project-outline-preview{font-size:15px;line-height:1.85}
+.project-outline-footer{margin-top:9px;padding-top:0}
