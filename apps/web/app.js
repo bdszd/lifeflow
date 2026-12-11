@@ -425,15 +425,12 @@ function openActivity(id, fromPage = currentPage) {
 function renderActivityDetail() {
   const activity = activityById(selectedActivityId);
   if (!activity) return;
-  const relatedMarks = marks.filter(mark => mark.activity_id === activity.id);
   $("#activity-detail-content").innerHTML = `
     <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}</p></div><div class="detail-actions"><button class="icon-action danger" data-delete-direct="activity" data-id="${activity.id}" aria-label="删除活动" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button></div></div>
     <div class="activity-detail-meta"><div><span>日期</span><strong>${dateText(activity.start_at)}</strong></div><div><span>开始</span><strong>${timeText(activity.start_at)}</strong></div><div><span>结束</span><strong>${timeText(activity.end_at)}</strong></div><button class="secondary-button" data-edit="correction" data-id="${activity.id}">纠正归档记录</button></div>
     <section class="project-outline"><h2>活动内容</h2><p data-inline-edit="activity" data-id="${activity.id}" data-field="content">${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p></section>
     <section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2></div><p data-inline-edit="activity" data-id="${activity.id}" data-field="reflection">${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>
-    <section class="detail-section related-section"><div class="section-heading"><h2>关联的重要节点</h2></div>
-      ${relatedMarks.length ? relatedMarks.map(mark => `<button class="record-line mark-line" data-mark="${mark.id}"><span class="record-line-date">${escapeHtml(mark.marked_at || "")}</span><strong>${escapeHtml(mark.title)}</strong></button>`).join("") : '<p class="empty-state">还没有关联的重要节点。</p>'}
-    </section>`;
+`;
   $("#activity-back").textContent = activityReturnPage === "project-detail" ? "← 返回项目" : activityReturnPage === "today" ? "← 返回当天" : "← 返回";
 }
 function renderMarks() {
