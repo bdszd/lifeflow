@@ -101,13 +101,23 @@ impl ProjectRepository {
         ).bind(id).bind(archived).fetch_optional(self.database.pool()).await
     }
 
-    pub async fn reorder(&self, project_ids: Vec<Uuid>) -> Result<(), Error> {
+    pub async fn reorder(&self, project_ids: Vec<Uuid>) -> Result<bool, Error> {
         let mut tx = self.database.pool().begin().await?;
+        let active_ids = sqlx::query_scalar::<_, Uuid>(
+            "SELECT id FROM projects WHERE archived_at IS NULL ORDER BY sort_order,created_at FOR UPDATE"
+        ).fetch_all(&mut *tx).await?;
+        let requested: std::collections::HashSet<Uuid> = project_ids.iter().copied().collect();
+        let active: std::collections::HashSet<Uuid> = active_ids.iter().copied().collect();
+        if requested != active || requested.len() != project_ids.len() {
+            tx.rollback().await?;
+            return Ok(false);
+        }
         for (position, id) in project_ids.iter().enumerate() {
             sqlx::query("UPDATE projects SET sort_order=$2,updated_at=NOW() WHERE id=$1 AND archived_at IS NULL")
                 .bind(id).bind(position as i64).execute(&mut *tx).await?;
         }
-        tx.commit().await
+        tx.commit().await?;
+        Ok(true)
     }
 
     pub async fn list_tags(&self) -> Result<Vec<Tag>, Error> {
