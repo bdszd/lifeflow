@@ -569,7 +569,7 @@ function beginInlineEdit(el,event){
  if(el.isContentEditable || isArchivedProject(el.dataset.id))return;
  const type=el.dataset.inlineEdit,id=el.dataset.id,field=el.dataset.field;
  const item=type==="project"?projectById(id):type==="activity"?activityById(id):marks.find(x=>x.id===id);
- if(!item)return;
+ if(!item || (type==="project" ? Boolean(item.archived_at) : isArchivedProject(item.project_id)))return;
  el.dataset.originalValue=String(item[field]||"");
  if(!item[field])el.textContent="";
  el.contentEditable="true";el.setAttribute("role","textbox");
