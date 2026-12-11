@@ -492,6 +492,7 @@ function renderReviewWeek() {
   const {start,end,startKey,endKey}=getReviewWeekRange();
   const dateOptions={month:"short",day:"numeric"};
   $("#review-week-label").textContent=`${start.toLocaleDateString("zh-CN",dateOptions)} — ${new Date(end.getFullYear(),end.getMonth(),end.getDate()-1).toLocaleDateString("zh-CN",dateOptions)}`;
+  $("#review-week-picker").value=localDateString(start);
   const totals=new Map();
   const timedRows=[];
   activities.forEach(activity=>{
@@ -965,6 +966,16 @@ $("#review-year-prev").addEventListener("click",()=>{reviewCalendarYear--;render
 $("#review-year-next").addEventListener("click",()=>{reviewCalendarYear++;renderReviewCalendar();});
 $("#review-week-prev").addEventListener("click",()=>{reviewWeekOffset--;reviewWeekProjectFilter=null;renderReviewWeek();});
 $("#review-week-next").addEventListener("click",()=>{reviewWeekOffset++;reviewWeekProjectFilter=null;renderReviewWeek();});
+$("#review-week-picker").addEventListener("change",event=>{
+  if(!event.target.value)return;
+  const chosen=parseLocalDate(event.target.value);
+  const chosenMonday=new Date(chosen.getFullYear(),chosen.getMonth(),chosen.getDate()-((chosen.getDay()+6)%7));
+  const current=parseLocalDate(today());
+  const currentMonday=new Date(current.getFullYear(),current.getMonth(),current.getDate()-((current.getDay()+6)%7));
+  reviewWeekOffset=Math.round((chosenMonday-currentMonday)/604800000);
+  reviewWeekProjectFilter=null;
+  renderReviewWeek();
+});
 $("#review-week-projects").addEventListener("click",event=>{
   const button=event.target.closest("[data-week-project]");
   if(!button)return;
