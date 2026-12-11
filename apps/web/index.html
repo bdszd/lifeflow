@@ -170,7 +170,42 @@
     </div>
   </dialog>
   <div id="item-menu" class="item-menu" hidden></div>
-  <script src="./api.js?v=20261211-backend1"></script>
-  <script src="./app.js?v=20261211-backend1"></script>
+  <section id="auth-gate" class="auth-gate" role="status" aria-live="polite">
+    <div class="auth-gate-content">
+      <span class="auth-gate-mark">L</span>
+      <h1 id="auth-gate-title">正在验证身份</h1>
+      <p id="auth-gate-message">请稍候，正在确认当前会话。</p>
+    </div>
+  </section>
+  <script src="./api.js?v=20261212-auth"></script>
+  <script>
+    (() => {
+      const gate = document.getElementById("auth-gate");
+      const title = document.getElementById("auth-gate-title");
+      const message = document.getElementById("auth-gate-message");
+      const showGate = (heading, detail) => {
+        title.textContent = heading;
+        message.textContent = detail;
+        gate.hidden = false;
+      };
+      window.addEventListener("lifeflow:auth-required", () => {
+        document.querySelector(".app-shell").hidden = true;
+        showGate("登录状态已失效", "请重新登录后继续使用 LifeFlow。");
+      });
+      window.LifeFlowApi.validateSession().then(valid => {
+        if (!valid) {
+          showGate("需要验证身份", "当前浏览器没有有效会话。请先登录，再访问 LifeFlow。");
+          return;
+        }
+        gate.hidden = true;
+        const script = document.createElement("script");
+        script.src = "./app.js?v=20261212-auth";
+        script.onerror = () => showGate("页面加载失败", "LifeFlow 主界面暂时无法加载，请刷新后重试。");
+        document.body.appendChild(script);
+      }).catch(error => {
+        showGate("暂时无法验证身份", error.message || "请检查网络和 API 服务后重试。");
+      });
+    })();
+  </script>
 </body>
 </html>
