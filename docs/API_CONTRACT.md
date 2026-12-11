@@ -79,7 +79,7 @@ Create body:
 
 - Timestamps use RFC 3339 input and PostgreSQL `TIMESTAMPTZ`.
 - List endpoints return newest relevant records first.
-- Activity date filters currently apply to `start_at`.
-- The daily timeline converts the browser's local-day boundaries to RFC 3339 timestamps before querying, and follows pagination until all records for that day are loaded.
+- Activity date filters apply to `start_at`; `from` is inclusive and `to` is exclusive.
+- The daily timeline converts the browser's local-day start and next-day boundaries to RFC 3339 timestamps before querying (`from` inclusive, `to` exclusive), and follows pagination until all records for that day are loaded.
 - `description`, `outline`, Activity `content`, and Mark `content` may be null.
 - No update/delete endpoints are included in this first API contract.
