@@ -9,7 +9,7 @@ A lightweight personal record system for projects, activities, and meaningful mi
 
 ## Frontend preview
 
-The current frontend is a static prototype in `apps/web/`. It does not call the API, and changes made in the browser are kept only in memory; refreshing the page restores the sample data.
+The frontend in `apps/web/` is being connected to the API one module at a time. The daily timeline is the first connected page; other pages still use their prototype data until their integration work is complete.
 
 To preview it locally, run this command from the repository root:
 
