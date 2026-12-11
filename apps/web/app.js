@@ -463,10 +463,17 @@ function renderMarkDetail() {
     ${linkedActivity ? `<section class="detail-section"><div class="section-heading"><h2>关联活动</h2></div><button class="record-line" data-activity="${linkedActivity.id}"><span class="record-line-date">${dateText(linkedActivity.start_at)}</span><strong>${escapeHtml(linkedActivity.title)}</strong><small>查看活动 ↗</small></button></section>` : ""}`;
   $("#mark-back").textContent = markReturnPage === "project-detail" ? "← 返回项目" : "← 重要节点";
 }
+let reviewCalendarYear = Number(today().slice(0,4));
+let reviewSelectedDate = today();
+
 function renderReview() {
   $("#review-stats").innerHTML = [
-    ["项目", projects.length], ["活动", activities.length], ["重要节点", marks.length]
+    ["项目", projects.filter(p => !p.archived_at).length],
+    ["活动", activities.length],
+    ["重要节点", marks.length]
   ].map(([label, value]) => `<article><span>${label}</span><strong>${value}</strong></article>`).join("");
+  renderReviewCalendar();
+  renderReviewSelectedDay();
   const months = [];
   const now = parseLocalDate(today());
   for (let i = 5; i >= 0; i--) {
@@ -476,11 +483,76 @@ function renderReview() {
   }
   const max = Math.max(1, ...months.map(m => m.count));
   $("#month-chart").innerHTML = months.map(m => `<div class="month-column"><span class="month-count">${m.count || ""}</span><div class="month-bar-track"><i style="height:${m.count ? Math.max(5, m.count/max*100) : 0}%"></i></div><small>${m.label}</small></div>`).join("");
-  $("#project-review-list").innerHTML = projects.map(project => {
+  $("#project-review-list").innerHTML = projects.filter(p => !p.archived_at).map(project => {
     const count = activities.filter(a => a.project_id === project.id).length;
     const width = activities.length ? count / activities.length * 100 : 0;
     return `<div class="project-review-row"><span>${escapeHtml(project.name)}</span><div><i style="width:${width}%"></i></div><small>${count}</small></div>`;
   }).join("");
+}
+
+function reviewActivityCounts(year) {
+  const counts = new Map();
+  activities.forEach(activity => {
+    if (!activity.start_at) return;
+    const date = activity.start_at.slice(0,10);
+    if (date.startsWith(String(year))) counts.set(date, (counts.get(date) || 0) + 1);
+  });
+  return counts;
+}
+function renderReviewCalendar() {
+  const year = reviewCalendarYear;
+  const counts = reviewActivityCounts(year);
+  const first = new Date(year,0,1);
+  const last = new Date(year,11,31);
+  const start = new Date(year,0,1-first.getDay());
+  const weeks = Math.ceil((Math.round((last-start)/86400000)+1)/7);
+  const monthLabels = [];
+  let previousMonth = -1;
+  for (let week=0; week<weeks; week++) {
+    const date = new Date(start.getFullYear(),start.getMonth(),start.getDate()+week*7);
+    if(date.getFullYear()===year && date.getMonth()!==previousMonth){
+      monthLabels.push(`<span style="grid-column:${week+1}">${date.getMonth()+1}月</span>`);
+      previousMonth=date.getMonth();
+    }
+  }
+  const cells=[];
+  for(let week=0;week<weeks;week++){
+    for(let weekday=0;weekday<7;weekday++){
+      const date=new Date(start.getFullYear(),start.getMonth(),start.getDate()+week*7+weekday);
+      const value=localDateString(date);
+      if(date.getFullYear()!==year){cells.push('<span class="review-heat-cell is-outside" aria-hidden="true"></span>');continue;}
+      const count=counts.get(value)||0;
+      const level=count===0?0:count===1?1:count<=2?2:count<=4?3:4;
+      const selected=value===reviewSelectedDate;
+      cells.push(`<button type="button" class="review-heat-cell level-${level}${selected?" is-selected":""}${value===today()?" is-today":""}" data-review-date="${value}" aria-label="${value}，${count}段活动" aria-pressed="${selected}" title="${value} · ${count} 段活动"></button>`);
+    }
+  }
+  $("#review-calendar-year").textContent=String(year);
+  $("#review-calendar-months").innerHTML=monthLabels.join("");
+  $("#review-calendar-grid").innerHTML=cells.join("");
+}
+function renderReviewSelectedDay() {
+  const date=reviewSelectedDate;
+  const rows=activities.filter(a=>a.start_at&&a.start_at.slice(0,10)===date).sort(sortActivities);
+  $("#review-selected-date").textContent=parseLocalDate(date).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  if(!rows.length){
+    $("#review-day-timeline").innerHTML='<div class="review-day-empty">这一天没有活动记录。</div>';
+    return;
+  }
+  $("#review-day-timeline").innerHTML=`<div class="review-day-track">${rows.map(activity=>{
+    const project=projectById(activity.project_id);
+    const tone=["green","orange","blue"].includes(project?.tone)?project.tone:"green";
+    const duration=activity.end_at?formatDuration((new Date(activity.end_at)-new Date(activity.start_at))/60000):"";
+    return `<article class="review-day-event tone-${tone}">
+      <div class="review-day-time"><strong>${timeText(activity.start_at)}</strong><span>${activity.end_at?timeText(activity.end_at):"进行中"}</span></div>
+      <div class="review-day-marker"></div>
+      <button type="button" class="review-day-card" data-activity="${escapeHtml(activity.id)}">
+        <div class="review-day-card-heading"><strong>${escapeHtml(activity.title)}</strong><span>↗</span></div>
+        ${activity.content?`<p>${escapeHtml(activity.content)}</p>`:""}
+        <div class="review-day-meta"><span>${escapeHtml(projectName(activity.project_id))}</span>${duration?`<span>· ${duration}</span>`:""}</div>
+      </button>
+    </article>`;
+  }).join("")}</div>`;
 }
 
 
@@ -815,6 +887,9 @@ $("#calendar-prev").addEventListener("click", () => { const [y,m] = calendarMont
 $("#calendar-next").addEventListener("click", () => { const [y,m] = calendarMonth.split("-").map(Number); const d = new Date(y,m,1); calendarMonth = localDateString(d).slice(0,7); renderCalendar(); });
 $("#calendar-days").addEventListener("click", event => { const button = event.target.closest("[data-calendar-date]"); if (!button) return; selectedDate = button.dataset.calendarDate; calendarMonth = selectedDate.slice(0,7); $("#calendar-popover").hidden = true; renderToday(); });
 document.addEventListener("click", event => { if (!event.target.closest(".calendar-wrap")) $("#calendar-popover").hidden = true; });
+$("#review-calendar-grid").addEventListener("click",event=>{const button=event.target.closest("[data-review-date]");if(!button)return;reviewSelectedDate=button.dataset.reviewDate;renderReviewCalendar();renderReviewSelectedDay();});
+$("#review-year-prev").addEventListener("click",()=>{reviewCalendarYear--;renderReviewCalendar();});
+$("#review-year-next").addEventListener("click",()=>{reviewCalendarYear++;renderReviewCalendar();});
 $("#activity-back").addEventListener("click", () => showPage(activityReturnPage));
 $("#mark-back").addEventListener("click", () => showPage(markReturnPage));
 $("#today-label").textContent = new Date().toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
