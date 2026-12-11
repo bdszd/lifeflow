@@ -685,26 +685,36 @@ function renderReviewWeek() {
 
 async function loadReviewDataFromApi(){
   try{
-    const [projectRows,activityRows]=await Promise.all([
+    const [projectRows,activityRows,markRows]=await Promise.all([
       window.LifeFlowApi.listProjects(true),
-      window.LifeFlowApi.listActivities()
+      window.LifeFlowApi.listActivities(),
+      window.LifeFlowApi.listMarks()
     ]);
-    const metadata=new Map(projects.map(project=>[project.id,project]));
-    projects=projectRows.map(project=>{
+    const previousProjects=projects;
+    const previousActivities=activities;
+    const previousMarks=marks;
+    const metadata=new Map(previousProjects.map(project=>[project.id,project]));
+    const backendIds=new Set(projectRows.map(project=>project.id));
+    const mergedProjects=projectRows.map(project=>{
       const old=metadata.get(project.id)||{};
       return {...old,...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:old.tags||[]};
     });
-    const backendIds=new Set(projectRows.map(project=>project.id));
-    const localOnlyProjects=projects.filter(project=>!backendIds.has(project.id));
-    const localOnly=activities.filter(activity=>!backendIds.has(activity.project_id));
-    projects=[...localOnlyProjects,...projectRows.map(project=>{
-      const old=metadata.get(project.id)||{};
-      return {...old,...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:old.tags||[]};
-    })];
-    activities=[...localOnly,...activityRows];
+    projects=[
+      ...previousProjects.filter(project=>!backendIds.has(project.id)),
+      ...mergedProjects
+    ];
+    activities=[
+      ...previousActivities.filter(activity=>!backendIds.has(activity.project_id)),
+      ...activityRows
+    ];
+    marks=[
+      ...previousMarks.filter(mark=>!backendIds.has(mark.project_id)),
+      ...markRows
+    ];
     backendProjectIds=backendIds;
     backendActivityIds=new Set(activityRows.map(activity=>activity.id));
     if(currentPage==="review")renderReview();
+    if(currentPage==="marks")renderMarks();
   }catch(error){
     console.error("读取回顾数据失败：",error);
   }
