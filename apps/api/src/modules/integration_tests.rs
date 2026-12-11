@@ -52,7 +52,8 @@ async fn project_activity_mark_repositories_round_trip() {
             marked_at: None,
         })
         .await
-        .unwrap();
+        .unwrap()
+        .expect("valid project/activity should accept a Mark");
 
     assert_eq!(activity.project_id, Some(project.id));
     assert_eq!(mark.project_id, project.id);
