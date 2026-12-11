@@ -1,4 +1,9 @@
-use crate::{infrastructure::database::Database, modules::project::model::{CreateProject, Project}};
+use uuid::Uuid;
+
+use crate::{
+    infrastructure::database::Database,
+    modules::project::model::{CreateProject, Project, UpdateProject},
+};
 use sqlx::Error;
 
 #[derive(Clone)]
@@ -12,8 +17,16 @@ impl ProjectRepository {
             "SELECT id,name,description,outline,created_at,updated_at,archived_at
              FROM projects
              WHERE ($1::boolean OR archived_at IS NULL)
-             ORDER BY updated_at DESC LIMIT $2 OFFSET $3"
+             ORDER BY updated_at DESC, created_at DESC
+             LIMIT $2 OFFSET $3"
         ).bind(include_archived).bind(limit).bind(offset).fetch_all(self.database.pool()).await
+    }
+
+    pub async fn get(&self, id: Uuid) -> Result<Option<Project>, Error> {
+        sqlx::query_as::<_, Project>(
+            "SELECT id,name,description,outline,created_at,updated_at,archived_at
+             FROM projects WHERE id = $1"
+        ).bind(id).fetch_optional(self.database.pool()).await
     }
 
     pub async fn create(&self, input: CreateProject) -> Result<Project, Error> {
@@ -22,5 +35,25 @@ impl ProjectRepository {
              RETURNING id,name,description,outline,created_at,updated_at,archived_at"
         ).bind(input.name).bind(input.description).bind(input.outline)
          .fetch_one(self.database.pool()).await
+    }
+
+    pub async fn update(&self, id: Uuid, input: UpdateProject) -> Result<Option<Project>, Error> {
+        sqlx::query_as::<_, Project>(
+            "UPDATE projects
+             SET name = $2, description = $3, outline = $4, updated_at = NOW()
+             WHERE id = $1 AND archived_at IS NULL
+             RETURNING id,name,description,outline,created_at,updated_at,archived_at"
+        ).bind(id).bind(input.name).bind(input.description).bind(input.outline)
+         .fetch_optional(self.database.pool()).await
+    }
+
+    pub async fn set_archived(&self, id: Uuid, archived: bool) -> Result<Option<Project>, Error> {
+        sqlx::query_as::<_, Project>(
+            "UPDATE projects
+             SET archived_at = CASE WHEN $2 THEN COALESCE(archived_at, NOW()) ELSE NULL END,
+                 updated_at = NOW()
+             WHERE id = $1
+             RETURNING id,name,description,outline,created_at,updated_at,archived_at"
+        ).bind(id).bind(archived).fetch_optional(self.database.pool()).await
     }
 }
