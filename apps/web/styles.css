@@ -1283,9 +1283,18 @@ body{
 .project-activity-section .project-calendar-day,
 .project-activity-section .project-calendar-blank{min-width:0;min-height:38px}
 .project-activity-section .project-calendar-day{border:1px solid transparent;border-radius:10px;background:transparent;color:#536673;font-size:13px;font-weight:550;cursor:pointer}
-.project-activity-section .project-calendar-day.has-records{background:#dceaf3;border-color:#c8dbe8;color:#3e5d72;font-weight:700}
-.project-activity-section .project-calendar-day.is-selected{outline:2px solid #92aec1;outline-offset:1px;background:#cbdfea;color:#345267}
-.project-activity-section .project-calendar-day:hover{background:#e7f0f6}
+.project-activity-section .project-calendar-day.has-records{
+  background:#c9e7f8;border-color:#9dcfeb;color:#285a78;font-weight:750;
+  width:76%;justify-self:center;
+}
+.project-activity-section .project-calendar-day.is-selected{
+  outline:2px solid #6faed2;outline-offset:1px;background:#a9d7f0;color:#214f6b;
+}
+.project-activity-section .project-calendar-day.has-records.is-selected{
+  background:#a9d7f0;border-color:#78b9dc;
+}
+.project-activity-section .project-calendar-day:hover{background:#e0f1fa}
+.project-activity-section .project-calendar-day.has-records:hover{background:#b8def3}
 .project-activity-section .project-calendar-records{margin-top:17px}
 .project-activity-section .project-calendar-records-title{margin-bottom:8px;color:#526979;font-size:14px;font-weight:700}
 .project-activity-section .project-calendar-records .record-line{width:100%}
