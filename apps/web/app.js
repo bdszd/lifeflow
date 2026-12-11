@@ -376,46 +376,22 @@ function renderProjectCalendar(rows) {
   }
   return cells.join("");
 }
-function renderProjectDetail() {
-  const project = projectById(selectedProjectId);
-  if (!project) { showPage("projects"); return; }
-  const rows = activities.filter(a => a.project_id === project.id).sort((a,b) => (b.start_at || "").localeCompare(a.start_at || ""));
-  const datedRows = rows.filter(a => a.start_at && /^\d{4}-\d{2}-\d{2}/.test(a.start_at));
-  if (projectCalendarProjectId !== project.id) {
-    projectCalendarProjectId = project.id;
-    const latestDate = datedRows[0]?.start_at.slice(0, 10) || today();
-    projectCalendarSelectedDate = latestDate;
-    projectCalendarMonth = latestDate.slice(0, 7);
-  }
-  const selectedDayRows = datedRows.filter(a => a.start_at.slice(0, 10) === projectCalendarSelectedDate).sort((a,b) => (a.start_at || "").localeCompare(b.start_at || ""));
-  const undatedRows = rows.filter(a => !a.start_at);
-  const projectMarks = marks.filter(mark => mark.project_id === project.id).sort((a,b) => (b.marked_at || "").localeCompare(a.marked_at || ""));
-  $("#project-detail-content").innerHTML = `
-    <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable"><p class="eyebrow">PROJECT</p><h1 data-inline-edit="project" data-id="${project.id}" data-field="name">${escapeHtml(project.name)}</h1><p class="subheading" data-inline-edit="project" data-id="${project.id}" data-field="description">${escapeHtml(project.description || "尚未补充项目描述")}</p><div class="project-detail-tags">${(project.tags||[]).map(id=>tags.find(tag=>tag.id===id)).filter(Boolean).map(tag=>`<span class="tag-chip">${escapeHtml(tag.name)}</span>`).join("")}</div></div><div class="detail-actions"><button class="icon-action danger" data-delete-direct="project" data-id="${project.id}" aria-label="删除项目" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button><button class="primary-button" data-action="new-activity" data-project-id="${project.id}">＋ 记录活动</button></div></div>
-    <section class="project-outline project-outline-editable"><h2>项目脉络</h2><p data-inline-edit="project" data-id="${project.id}" data-field="outline">${escapeHtml(project.outline || "这条脉络还没有补充内容。")}</p></section>
-    <div class="project-detail-columns">
-      <section class="detail-section project-activity-section">
-        <div class="section-heading"><h2>活动记录</h2></div>
-        <div class="project-calendar">
-          <div class="project-calendar-header">
-            <button type="button" data-project-calendar-prev aria-label="上个月">‹</button>
-            <button type="button" data-project-calendar-next aria-label="下个月">›</button>
-            <input class="project-calendar-date-picker" type="date" value="${projectCalendarSelectedDate}" aria-label="选择日期">
-          </div>
-          <div class="project-calendar-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
-          <div class="project-calendar-grid">${renderProjectCalendar(rows)}</div>
-        </div>
-        <div class="project-calendar-records">
-          <div class="project-calendar-selected-date"><span>${projectCalendarSelectedDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$1年$2月$3日")}</span></div>
-          ${selectedDayRows.length ? selectedDayRows.map(a => `<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${timeText(a.start_at)}${a.end_at ? ` – ${timeText(a.end_at)}` : ""}</span><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(a.content || "")}</small></button>`).join("") : '<p class="empty-state">这一天还没有活动记录。</p>'}
-        </div>
-        ${undatedRows.length ? `<div class="project-calendar-undated"><span>未记录日期</span>${undatedRows.map(a => `<button class="record-line" data-activity="${a.id}"><strong>${escapeHtml(a.title)}</strong></button>`).join("")}</div>` : ""}
-      </section>
-      <section class="detail-section"><div class="section-heading"><h2>重要节点</h2><span>${projectMarks.length}</span></div>
-        ${projectMarks.length ? projectMarks.map(mark => `<button class="record-line mark-line" data-mark="${mark.id}"><span class="record-line-date">${escapeHtml(mark.marked_at || "日期未记录")}</span><strong>${escapeHtml(mark.title)}</strong><small>查看节点 ↗</small></button>`).join("") : '<p class="empty-state">还没有主动标记的重要节点。</p>'}
-      </section>
-    </div>`;
+function ensureProjectOutlineVersions(project){if(!Array.isArray(project.outline_versions)||!project.outline_versions.length){project.outline_versions=[{version:1,content:project.outline||"",created_at:new Date().toISOString()}];project.current_outline_version=1;}if(!project.current_outline_version)project.current_outline_version=Math.max(...project.outline_versions.map(v=>Number(v.version)||1));const current=project.outline_versions.find(v=>v.version===project.current_outline_version);if(current)project.outline=current.content;return project.outline_versions.slice().sort((a,b)=>b.version-a.version);}
+function selectedOutlineVersion(project){const versions=ensureProjectOutlineVersions(project);return versions.find(v=>v.version===project.current_outline_version)||versions[0];}
+function renderProjectDetail(){
+ const project=projectById(selectedProjectId);if(!project){showPage("projects");return;}
+ const versions=ensureProjectOutlineVersions(project),currentVersion=selectedOutlineVersion(project),displayedVersion=versions.find(v=>v.version===project.selected_outline_version)||currentVersion,isCurrent=displayedVersion.version===currentVersion.version;
+ const rows=activities.filter(a=>a.project_id===project.id).sort((a,b)=>(b.start_at||"").localeCompare(a.start_at||""));
+ const datedRows=rows.filter(a=>a.start_at&&/^\d{4}-\d{2}-\d{2}/.test(a.start_at));
+ if(projectCalendarProjectId!==project.id){projectCalendarProjectId=project.id;const latestDate=datedRows[0]?.start_at.slice(0,10)||today();projectCalendarSelectedDate=latestDate;projectCalendarMonth=latestDate.slice(0,7);}
+ const selectedDayRows=datedRows.filter(a=>a.start_at.slice(0,10)===projectCalendarSelectedDate).sort((a,b)=>(a.start_at||"").localeCompare(b.start_at||"")),undatedRows=rows.filter(a=>!a.start_at),projectMarks=marks.filter(m=>m.project_id===project.id).sort((a,b)=>(b.marked_at||"").localeCompare(a.marked_at||""));
+ const outlineText=displayedVersion.content||"这条脉络还没有补充内容。",outlineLines=outlineText.split("\n").length;
+ $("#project-detail-content").innerHTML=`
+ <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable"><p class="eyebrow">PROJECT</p><h1 data-inline-edit="project" data-id="${project.id}" data-field="name">${escapeHtml(project.name)}</h1><p class="subheading" data-inline-edit="project" data-id="${project.id}" data-field="description">${escapeHtml(project.description||"尚未补充项目描述")}</p><div class="project-detail-tags">${(project.tags||[]).map(id=>tags.find(t=>t.id===id)).filter(Boolean).map(t=>`<span class="tag-chip">${escapeHtml(t.name)}</span>`).join("")}</div></div><div class="detail-actions project-detail-actions"><button class="icon-action danger" data-delete-direct="project" data-id="${project.id}" aria-label="删除项目" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button><div class="project-action-stack"><button class="primary-button" data-action="new-activity" data-project-id="${project.id}">＋ 记录活动</button><button class="icon-action project-tag-edit" data-edit="project" data-id="${project.id}" aria-label="编辑项目标签" title="编辑项目标签">⌗</button></div></div></div>
+ <section class="project-outline project-outline-editable"><div class="project-outline-heading"><h2>项目脉络</h2><label class="outline-version-picker"><select data-outline-version aria-label="选择项目脉络版本">${versions.map(v=>`<option value="${v.version}" ${v.version===displayedVersion.version?"selected":""}>v${v.version}${v.version===currentVersion.version?" · 当前":""}</option>`).join("")}</select><span aria-hidden="true">▾</span></label></div><button type="button" class="project-outline-preview ${outlineLines>5?"is-collapsed":""}" data-open-outline>${escapeHtml(outlineText)}</button><div class="project-outline-footer"><span>v${displayedVersion.version}${isCurrent?" · 当前版本":" · 历史存档"}</span><div>${isCurrent?'<button type="button" class="text-button" data-edit-outline>编辑</button>':""}<button type="button" class="secondary-button" data-create-outline-version>创建新版本</button></div></div></section>
+ <div class="project-detail-columns"><section class="detail-section project-activity-section"><div class="section-heading"><h2>活动记录</h2></div><div class="project-calendar"><div class="project-calendar-header"><button type="button" data-project-calendar-prev aria-label="上个月">‹</button><button type="button" data-project-calendar-next aria-label="下个月">›</button><input class="project-calendar-date-picker" type="date" value="${projectCalendarSelectedDate}" aria-label="选择日期"></div><div class="project-calendar-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="project-calendar-grid">${renderProjectCalendar(rows)}</div></div><div class="project-calendar-records"><div class="project-calendar-selected-date"><span>${projectCalendarSelectedDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/,"$1年$2月$3日")}</span></div>${selectedDayRows.length?selectedDayRows.map(a=>`<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${timeText(a.start_at)}${a.end_at?` – ${timeText(a.end_at)}`:""}</span><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(a.content||"")}</small></button>`).join(""):'<p class="empty-state">这一天还没有活动记录。</p>'}</div>${undatedRows.length?`<div class="project-calendar-undated"><span>未记录日期</span>${undatedRows.map(a=>`<button class="record-line" data-activity="${a.id}"><strong>${escapeHtml(a.title)}</strong></button>`).join("")}</div>`:""}</section><section class="detail-section"><div class="section-heading"><h2>重要节点</h2><span>${projectMarks.length}</span></div>${projectMarks.length?projectMarks.map(m=>`<button class="record-line mark-line" data-mark="${m.id}"><span class="record-line-date">${escapeHtml(m.marked_at||"日期未记录")}</span><strong>${escapeHtml(m.title)}</strong><small>查看节点 ↗</small></button>`).join(""):'<p class="empty-state">还没有主动标记的重要节点。</p>'}</section></div>`;
 }
+function openOutlineEditor(project,version,editable=true){$("#outline-dialog-title").textContent=`项目脉络 · v${version.version}`;$("#outline-version-label").textContent=editable?"当前版本 · 可编辑":"历史版本 · 只读";$("#outline-content").value=version.content||"";$("#outline-content").readOnly=!editable;$("#outline-save").hidden=!editable;$("#outline-dialog").dataset.projectId=project.id;$("#outline-dialog").dataset.version=String(version.version);$("#outline-dialog").showModal();}
 function openActivity(id, fromPage = currentPage) {
   if (!activityById(id)) return;
   selectedActivityId = id;
@@ -525,7 +501,7 @@ function openEdit(type,id){
  const item=type==="project"?projectById(id):(type==="activity"||type==="reflection"||type==="correction")?activityById(id):marks.find(x=>x.id===id);
  if(!item)return;editingItem={type,id};
  let fields="";
- if(type==="project")fields=editField("项目名称","name",item.name)+editField("项目描述","description",item.description,"textarea")+editField("项目脉络","outline",item.outline,"textarea");
+ if(type==="project")fields=editField("项目名称","name",item.name)+editField("项目描述","description",item.description,"textarea")+`<fieldset class="edit-project-tags"><legend>项目标签</legend><div class="tag-options">${tags.map(tag=>`<label class="tag-option"><input type="checkbox" name="project_tags" value="${tag.id}" ${(item.tags||[]).includes(tag.id)?"checked":""}><span>${escapeHtml(tag.name)}</span></label>`).join("")||"暂无可选标签"}</div></fieldset>`;
  if(type==="reflection")fields=editField("我的心得","reflection",item.reflection,"textarea");
  if(type==="correction")fields=editField("事项标题","title",item.title)+editField("所属项目","project_id",item.project_id)+editField("开始时间","start_at",item.start_at,"datetime-local")+editField("结束时间","end_at",item.end_at,"datetime-local");
  if(type==="mark")fields=editField("节点标题","title",item.title)+editField("节点内容","content",item.content,"textarea")+editField("节点日期","marked_at",item.marked_at,"date");
@@ -536,7 +512,7 @@ $("#edit-form").addEventListener("submit",e=>{
  e.preventDefault();if(!editingItem)return;
  const form=new FormData(e.currentTarget);const item=editingItem.type==="project"?projectById(editingItem.id):(editingItem.type==="activity"||editingItem.type==="reflection")?activityById(editingItem.id):marks.find(x=>x.id===editingItem.id);
  if(!item)return;
- if(editingItem.type==="project"){item.name=String(form.get("name")||"").trim();item.description=String(form.get("description")||"").trim();item.outline=String(form.get("outline")||"").trim();}
+ if(editingItem.type==="project"){item.name=String(form.get("name")||"").trim();item.description=String(form.get("description")||"").trim();item.tags=form.getAll("project_tags").map(String);}
  else if(editingItem.type==="reflection")item.reflection=String(form.get("reflection")||"").trim();
  else if(editingItem.type==="correction"){
  const old={title:item.title,project_id:item.project_id,start_at:item.start_at,end_at:item.end_at};
@@ -697,8 +673,9 @@ $("#record-form").addEventListener("submit", event => {
   showPage("marks");
 });
 
-document.addEventListener("change", event => {
-  const picker = event.target.closest(".project-calendar-date-picker");
+document.addEventListener("change",event=>{
+ const versionPicker=event.target.closest("[data-outline-version]");if(versionPicker){const p=projectById(selectedProjectId);if(!p)return;p.selected_outline_version=Number(versionPicker.value);renderProjectDetail();return;}
+ const picker = event.target.closest(".project-calendar-date-picker");
   if (!picker || !picker.value) return;
   projectCalendarSelectedDate = picker.value;
   projectCalendarMonth = picker.value.slice(0, 7);
@@ -716,6 +693,9 @@ document.addEventListener("click", event => {
   if (pageButton) { event.preventDefault(); showPage(pageButton.dataset.page); return; }
   const actionButton = event.target.closest("[data-action]");
   if (actionButton) { openDialog(actionButton.dataset.action.replace("new-", ""), actionButton.dataset.projectId || selectedProjectId); return; }
+  const createVersion=event.target.closest("[data-create-outline-version]");if(createVersion){const p=projectById(selectedProjectId);if(!p)return;const vs=ensureProjectOutlineVersions(p),latest=Math.max(...vs.map(v=>Number(v.version)||0)),base=vs.find(v=>v.version===p.current_outline_version)||vs[0],next={version:latest+1,content:base.content||"",created_at:new Date().toISOString()};p.outline_versions.push(next);p.current_outline_version=next.version;p.selected_outline_version=next.version;p.outline=next.content;persistState();renderProjectDetail();openOutlineEditor(p,next,true);return;}
+  if(event.target.closest("[data-open-outline]")){const p=projectById(selectedProjectId);if(!p)return;const v=ensureProjectOutlineVersions(p).find(v=>v.version===p.selected_outline_version)||selectedOutlineVersion(p);openOutlineEditor(p,v,v.version===p.current_outline_version);return;}
+  if(event.target.closest("[data-edit-outline]")){const p=projectById(selectedProjectId);if(p)openOutlineEditor(p,selectedOutlineVersion(p),true);return;}
   const projectCalendarDate = event.target.closest("[data-project-calendar-date]");
   if (projectCalendarDate) {
     projectCalendarSelectedDate = projectCalendarDate.dataset.projectCalendarDate;
@@ -746,6 +726,8 @@ document.addEventListener("keydown", event => {
     event.target.click();
   }
 });
+$("#outline-form").addEventListener("submit",event=>{event.preventDefault();const d=$("#outline-dialog"),p=projectById(d.dataset.projectId),n=Number(d.dataset.version);if(!p)return;const v=ensureProjectOutlineVersions(p).find(x=>x.version===n);if(!v||n!==p.current_outline_version)return;v.content=$("#outline-content").value;v.updated_at=new Date().toISOString();p.outline=v.content;persistState();d.close();renderProjectDetail();});
+document.addEventListener("click",event=>{if(event.target.closest("[data-close-outline]"))$("#outline-dialog").close();});
 $("#previous-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, -1); renderToday(); });
 $("#next-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, 1); renderToday(); });
 $("#jump-today").addEventListener("click", () => { selectedDate = today(); renderToday(); });
