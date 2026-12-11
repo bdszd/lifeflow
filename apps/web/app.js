@@ -670,9 +670,12 @@ function showItemMenu(type,id,x,y){
 }
 document.addEventListener("contextmenu",e=>{
  const target=e.target.closest("[data-project],[data-activity],[data-mark]");
- if(!target)return;e.preventDefault();
+ if(!target)return;
  const type=target.hasAttribute("data-project")?"project":target.hasAttribute("data-activity")?"activity":"mark";
- const id=target.dataset.project||target.dataset.activity||target.dataset.mark;showItemMenu(type,id,e.clientX,e.clientY);
+ const id=target.dataset.project||target.dataset.activity||target.dataset.mark;
+ const owner=type==="project"?projectById(id):type==="activity"?projectById(activityById(id)?.project_id):projectById(marks.find(m=>m.id===id)?.project_id);
+ if(owner?.archived_at)return;
+ e.preventDefault();showItemMenu(type,id,e.clientX,e.clientY);
 });
 document.addEventListener("click",e=>{
  const projectActions=e.target.closest("[data-project-actions]");if(projectActions){e.stopPropagation();showProjectActionsMenu(projectActions.dataset.projectActions,projectActions);return;}
@@ -680,11 +683,11 @@ document.addEventListener("click",e=>{
  if(archiveButton){const project=projectById(archiveButton.dataset.archiveProject);if(!project)return;project.archived_at=new Date().toISOString();persistState();showPage("projects");return;}
  const restoreProject=e.target.closest("[data-restore-project]");
  if(restoreProject){const project=projectById(restoreProject.dataset.restoreProject);if(!project)return;delete project.archived_at;persistState();if(currentPage==="project-detail")showPage("projects");else renderArchive();return;}
- const directDelete=e.target.closest("[data-delete-direct]");if(directDelete){const type=directDelete.dataset.deleteDirect,id=directDelete.dataset.id;const config=type==="project"?{title:"删除这个项目？",message:"项目及其活动记录、重要节点会一起移入回收站。"}:type==="activity"?{title:"删除这条活动记录？",message:"这条活动记录将移入回收站，之后仍可恢复。"}:{title:"删除这个重要节点？",message:"这个重要节点将移入回收站，之后仍可恢复。"};askDeleteConfirmation({...config,action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
+ const directDelete=e.target.closest("[data-delete-direct]");if(directDelete){const type=directDelete.dataset.deleteDirect,id=directDelete.dataset.id;const owner=type==="project"?projectById(id):type==="activity"?projectById(activityById(id)?.project_id):projectById(marks.find(m=>m.id===id)?.project_id);if(owner?.archived_at)return;const config=type==="project"?{title:"删除这个项目？",message:"项目及其活动记录、重要节点会一起移入回收站。"}:type==="activity"?{title:"删除这条活动记录？",message:"这条活动记录将移入回收站，之后仍可恢复。"}:{title:"删除这个重要节点？",message:"这个重要节点将移入回收站，之后仍可恢复。"};askDeleteConfirmation({...config,action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
  const edit=e.target.closest("[data-edit]");if(edit&&!e.target.closest("[data-inline-edit]")){openEdit(edit.dataset.edit,edit.dataset.id);return;}
  const menuTrigger=e.target.closest("[data-item-menu]");if(menuTrigger){const r=menuTrigger.getBoundingClientRect();showItemMenu(menuTrigger.dataset.itemMenu,menuTrigger.dataset.id,r.right,r.bottom);return;}
  const menuEdit=e.target.closest("[data-menu-edit]");if(menuEdit){$("#item-menu").hidden=true;openEdit(menuEdit.dataset.menuEdit,menuEdit.dataset.id);return;}
- const menuDelete=e.target.closest("[data-menu-delete]");if(menuDelete){$("#item-menu").hidden=true;const type=menuDelete.dataset.menuDelete,id=menuDelete.dataset.id;askDeleteConfirmation({title:"移入回收站？",message:"这条内容之后仍可从回收站恢复。",action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
+ const menuDelete=e.target.closest("[data-menu-delete]");if(menuDelete){$("#item-menu").hidden=true;const type=menuDelete.dataset.menuDelete,id=menuDelete.dataset.id;const owner=type==="project"?projectById(id):type==="activity"?projectById(activityById(id)?.project_id):projectById(marks.find(m=>m.id===id)?.project_id);if(owner?.archived_at)return;askDeleteConfirmation({title:"移入回收站？",message:"这条内容之后仍可从回收站恢复。",action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
  const restore=e.target.closest("[data-restore]");if(restore){restoreTrash(Number(restore.dataset.restore));return;}
  const permanent=e.target.closest("[data-permanent]");if(permanent){permanentDelete(Number(permanent.dataset.permanent));return;}
  if(!e.target.closest("#item-menu"))$("#item-menu").hidden=true;
