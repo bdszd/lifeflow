@@ -89,6 +89,11 @@
   async function listDeletedMarks() {
     return listAll("/api/marks", {include_deleted:"true"});
   }
+  async function createMark(input) {
+    const payload = await request("/api/marks", {method:"POST", body:JSON.stringify(input)});
+    return payload.data;
+  }
+
   async function updateMark(id, input) {
     const payload = await request(`/api/marks/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)});
     return payload.data;
@@ -124,5 +129,5 @@
     return payload.data;
   }
 
-  window.LifeFlowApi = {listActivities, listActivitiesForDate, listProjects, getProject, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
+  window.LifeFlowApi = {listActivities, listActivitiesForDate, listProjects, getProject, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
 })();
