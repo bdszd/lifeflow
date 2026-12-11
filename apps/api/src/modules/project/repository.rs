@@ -53,13 +53,33 @@ impl ProjectRepository {
     }
 
     pub async fn update(&self, id: Uuid, input: UpdateProject) -> Result<Option<Project>, Error> {
-        sqlx::query_as::<_, Project>(
+        let mut tx = self.database.pool().begin().await?;
+        let project = sqlx::query_as::<_, Project>(
             "UPDATE projects
              SET name = $2, description = $3, outline = $4, updated_at = NOW()
              WHERE id = $1 AND archived_at IS NULL
              RETURNING id,name,description,outline,created_at,updated_at,archived_at"
-        ).bind(id).bind(input.name).bind(input.description).bind(input.outline)
-         .fetch_optional(self.database.pool()).await
+        )
+        .bind(id)
+        .bind(input.name)
+        .bind(input.description)
+        .bind(input.outline)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(ref row) = project {
+            sqlx::query(
+                "UPDATE project_outline_versions
+                 SET content = COALESCE($2, ''), updated_at = NOW()
+                 WHERE project_id = $1
+                   AND version = (SELECT MAX(version) FROM project_outline_versions WHERE project_id = $1)"
+            )
+            .bind(id)
+            .bind(&row.outline)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(project)
     }
 
     pub async fn set_archived(&self, id: Uuid, archived: bool) -> Result<Option<Project>, Error> {
