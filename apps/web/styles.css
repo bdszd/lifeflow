@@ -1363,3 +1363,17 @@ body{
 .project-outline-heading{margin-bottom:3px}
 .project-outline-preview{font-size:15px;line-height:1.85}
 .project-outline-footer{margin-top:9px;padding-top:0}
+
+.markdown-content{color:#526979;font-size:15px;line-height:1.8;overflow-wrap:anywhere}
+.markdown-content h1,.markdown-content h2,.markdown-content h3{color:#40596b;line-height:1.4;margin:1em 0 .45em}
+.markdown-content h1{font-size:1.35em}.markdown-content h2{font-size:1.2em}.markdown-content h3{font-size:1.08em}
+.markdown-content p{margin:.35em 0 .7em}.markdown-content ul,.markdown-content ol{padding-left:1.5em;margin:.4em 0 .8em}
+.markdown-content blockquote{margin:.6em 0;padding:7px 12px;border-left:3px solid #b7cbd9;background:#f2f6f9;color:#627989}
+.markdown-content code{padding:2px 5px;border-radius:5px;background:#edf2f5;font-family:ui-monospace,monospace;font-size:.9em}
+.markdown-content pre{padding:12px;border-radius:9px;background:#edf2f5;overflow:auto;white-space:pre-wrap}.markdown-content pre code{padding:0;background:none}
+.markdown-content a{color:#477a9c;text-decoration:underline}.markdown-content hr{border:0;border-top:1px solid #d7e2e9;margin:12px 0}
+.markdown-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}
+.markdown-toolbar button{min-height:34px;padding:5px 9px;border:1px solid #d4e0e8;border-radius:8px;background:#f3f7fa;color:#536d80;font-size:12px}
+.markdown-toolbar span{margin-left:auto;color:#8596a2;font-size:11px}
+.outline-editor-layout{min-height:42vh}.outline-editor-layout textarea{width:100%;min-height:42vh;box-sizing:border-box}
+.outline-live-preview{min-height:42vh;max-height:58vh;overflow:auto;padding:14px 16px;border:1px solid #d8e3eb;border-radius:11px;background:#fff}
