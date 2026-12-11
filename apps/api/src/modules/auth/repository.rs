@@ -12,7 +12,9 @@ pub struct AuthRepository {
 impl AuthRepository {
     pub async fn create_initial_user(&self, username: &str, password: &str) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let salt = SaltString::generate(&mut OsRng);
-        let password_hash = Argon2::default().hash_password(password.as_bytes(), &salt)?.to_string();
+        let password_hash = Argon2::default().hash_password(password.as_bytes(), &salt)
+            .map_err(|error| std::io::Error::other(error.to_string()))?
+            .to_string();
         let inserted = sqlx::query("INSERT INTO users (username, password_hash) VALUES ($1, $2) ON CONFLICT DO NOTHING")
             .bind(username).bind(password_hash).execute(self.database.pool()).await?;
         if inserted.rows_affected() == 0 {
