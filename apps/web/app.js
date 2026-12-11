@@ -22,6 +22,9 @@ let trash = [];
 let timelineActivities = [];
 let timelineProjects = [];
 let timelineRequestSequence = 0;
+let projectListRequestSequence = 0;
+let projectDetailRequestSequence = 0;
+let backendProjectIds = new Set();
 let tags = [
   {id:"t1",name:"学习"},
   {id:"t2",name:"创作"},
@@ -74,7 +77,7 @@ const projectById = id => projects.find(project => project.id === id) || timelin
 const projectName = id => projectById(id)?.name || "未知项目";
 const isArchivedProject = id => Boolean(projectById(id)?.archived_at);
 const activityById = id => activities.find(activity => activity.id === id) || timelineActivities.find(activity => activity.id === id);
-const hasExplicitTimezone = value => /(?:Z|[+-]\\d{2}:\\d{2})$/i.test(String(value || ""));
+const hasExplicitTimezone = value => /(?:Z|[+-]\d{2}:\d{2})$/i.test(String(value || ""));
 const dateText = value => {
   if (!value) return "时间未记录";
   const date = hasExplicitTimezone(value) ? new Date(value) : parseLocalDate(value.slice(0, 10));
@@ -103,8 +106,8 @@ function showPage(page) {
   const labels = {today:"时间轴",projects:"项目","project-detail":"项目", "activity-detail":"活动",marks:"重要节点","mark-detail":"重要节点",review:"回顾",trash:"回收站",tags:"标签管理",archive:"归档"};
   $("#breadcrumb-current").textContent = labels[page] || "LifeFlow";
   if (page === "today") renderToday();
-  if (page === "projects") renderProjects();
-  if (page === "project-detail") renderProjectDetail();
+  if (page === "projects") { renderProjects(); loadProjectsFromApi(); }
+  if (page === "project-detail") { renderProjectDetail(); loadProjectDetailFromApi(selectedProjectId); }
   if (page === "activity-detail") renderActivityDetail();
   if (page === "marks") renderMarks();
   if (page === "mark-detail") renderMarkDetail();
@@ -354,6 +357,53 @@ function renderProjects() {
     </button>`;
   }).join("") : '<p class="empty-state">还没有项目。</p>';
 }
+async function loadProjectsFromApi() {
+  const sequence=++projectListRequestSequence,container=$("#all-projects");
+  if(!projects.length)container.innerHTML='<p class="empty-state">正在读取项目…</p>';
+  try{
+    const rows=await window.LifeFlowApi.listProjects(true);
+    if(sequence!==projectListRequestSequence)return;
+    const previous=new Map(projects.map(project=>[project.id,project]));
+    backendProjectIds=new Set(rows.map(project=>project.id));
+    projects.splice(0,projects.length,...rows.map(row=>{
+      const old=previous.get(row.id)||{};
+      return {...row,tone:old.tone||"green",symbol:old.symbol||"◈",tags:old.tags||[],
+        outline_versions:old.outline_versions||[{version:1,content:row.outline||"",created_at:row.created_at}],
+        current_outline_version:old.current_outline_version||1,selected_outline_version:old.selected_outline_version||1};
+    }));
+    renderProjects();
+  }catch(error){
+    if(sequence!==projectListRequestSequence)return;
+    console.error("读取项目失败：",error);
+    container.innerHTML=`<div class="empty-state"><strong>暂时无法读取项目</strong><p>${escapeHtml(error.message||"请确认 API 服务已启动。")}</p><button type="button" class="secondary-button" data-retry-projects>重新连接</button></div>`;
+  }
+}
+async function loadProjectDetailFromApi(projectId){
+  if(!projectId||!backendProjectIds.has(projectId))return;
+  const sequence=++projectDetailRequestSequence;
+  try{
+    const [project,rows,projectMarks]=await Promise.all([
+      window.LifeFlowApi.getProject(projectId),
+      window.LifeFlowApi.listActivitiesForProject(projectId),
+      window.LifeFlowApi.listMarksForProject(projectId)
+    ]);
+    if(sequence!==projectDetailRequestSequence||selectedProjectId!==projectId)return;
+    const old=projectById(projectId)||{};
+    const mapped={...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:old.tags||[],
+      outline_versions:old.outline_versions||[{version:1,content:project.outline||"",created_at:project.created_at}],
+      current_outline_version:old.current_outline_version||1,selected_outline_version:old.selected_outline_version||1};
+    const index=projects.findIndex(item=>item.id===projectId);
+    if(index>=0)projects.splice(index,1,mapped);else projects.push(mapped);
+    activities=activities.filter(item=>item.project_id!==projectId).concat(rows);
+    marks=marks.filter(item=>item.project_id!==projectId).concat(projectMarks);
+    renderProjectDetail();
+  }catch(error){
+    if(sequence!==projectDetailRequestSequence||selectedProjectId!==projectId)return;
+    console.error("读取项目详情失败：",error);
+    $("#project-detail-content").innerHTML=`<div class="empty-state"><strong>暂时无法读取项目详情</strong><p>${escapeHtml(error.message||"请确认 API 服务已启动。")}</p><button type="button" class="secondary-button" data-retry-project-detail>重新连接</button></div>`;
+  }
+}
+
 let draggedProjectId = null;
 $("#all-projects").addEventListener("dragstart", event => {
   const card=event.target.closest(".project-card");
@@ -766,7 +816,18 @@ $("#edit-form").addEventListener("submit",e=>{
  e.preventDefault();if(!editingItem)return;
  const form=new FormData(e.currentTarget);const item=editingItem.type==="project"?projectById(editingItem.id):(editingItem.type==="activity"||editingItem.type==="reflection")?activityById(editingItem.id):marks.find(x=>x.id===editingItem.id);
  if(!item)return;
- if(editingItem.type==="project"){const name=String(form.get("name")||"").trim();if(!name){const input=e.currentTarget.elements.namedItem("name");input.setCustomValidity("项目名称不能为空");input.reportValidity();input.setCustomValidity("");return;}item.name=name;item.description=String(form.get("description")||"").trim();item.tags=form.getAll("project_tags").map(String);}
+ if(editingItem.type==="project"){
+  const name=String(form.get("name")||"").trim();
+  if(!name){const input=e.currentTarget.elements.namedItem("name");input.setCustomValidity("项目名称不能为空");input.reportValidity();input.setCustomValidity("");return;}
+  const description=String(form.get("description")||"").trim(),nextTags=form.getAll("project_tags").map(String);
+  if(backendProjectIds.has(item.id)){
+    window.LifeFlowApi.updateProject(item.id,{name,description:description||null,outline:item.outline||null}).then(updated=>{
+      Object.assign(item,updated,{tags:nextTags});$("#edit-dialog").close();showPage(currentPage);
+    }).catch(error=>alert(error.message||"项目保存失败"));
+    return;
+  }
+  item.name=name;item.description=description;item.tags=nextTags;
+ }
  else if(editingItem.type==="reflection")item.reflection=String(form.get("reflection")||"").trim();
  else if(editingItem.type==="correction"){
  const old={title:item.title,project_id:item.project_id,start_at:item.start_at,end_at:item.end_at};
@@ -943,10 +1004,11 @@ $("#record-form").addEventListener("submit", async event => {
 
   if (type === "project") {
     const selectedTags = all("#project-tag-options input:checked").map(input=>input.value);
-    projects.push({id, name:title, description:content, outline:"", tone:"green", symbol:"✳", tags:selectedTags});
-    persistState();
-    $("#record-dialog").close();
-    showPage("projects");
+    try{
+      const created=await window.LifeFlowApi.createProject({name:title,description:content||null,outline:null});
+      projects.push({...created,tone:"green",symbol:"✳",tags:selectedTags,outline_versions:[{version:1,content:"",created_at:created.created_at}],current_outline_version:1,selected_outline_version:1});
+      $("#record-dialog").close();showPage("projects");
+    }catch(error){hint.textContent=error.message||"项目创建失败，请检查后端服务。";hint.classList.add("form-hint-error");}
     return;
   }
 
@@ -1010,6 +1072,8 @@ document.addEventListener("focusout",event=>{if(event.target.closest?.("[data-tr
 window.addEventListener("scroll",hideTrajectoryTooltip,true);
 window.addEventListener("resize",hideTrajectoryTooltip);
 document.addEventListener("click", event => {
+  if(event.target.closest("[data-retry-projects]")){loadProjectsFromApi();return;}
+  if(event.target.closest("[data-retry-project-detail]")){loadProjectDetailFromApi(selectedProjectId);return;}
   const searchResult = event.target.closest("[data-search-type]");
   if (searchResult) { openSearchResult(searchResult.dataset.searchType, searchResult.dataset.searchId); return; }
   if (event.target.closest("#marks-view-toggle")) {
@@ -1061,7 +1125,22 @@ document.querySelectorAll("#outline-toolbar [data-md]").forEach(b=>b.addEventLis
 $("#outline-content").addEventListener("keydown",event=>{const mod=event.ctrlKey||event.metaKey,key=event.key.toLowerCase();if(mod&&["b","i","k"].includes(key)){event.preventDefault();applyMarkdownAction(({b:"bold",i:"italic",k:"link"})[key]);}else if(mod&&key==="s"){event.preventDefault();$("#outline-form").requestSubmit();}else if(event.key==="Tab"&&!event.shiftKey){event.preventDefault();event.target.setRangeText("  ",event.target.selectionStart,event.target.selectionEnd,"end");}});
 $("#outline-content").addEventListener("input",()=>{$("#outline-live-preview").innerHTML=renderMarkdown($("#outline-content").value);});
 $("#outline-preview-toggle").addEventListener("click",()=>{const ta=$("#outline-content"),pv=$("#outline-live-preview"),show=pv.hidden;pv.hidden=!show;ta.hidden=show;$("#outline-preview-toggle").textContent=show?"编辑":"预览";if(!show)ta.focus();});
-$("#outline-form").addEventListener("submit",event=>{event.preventDefault();const d=$("#outline-dialog"),p=projectById(d.dataset.projectId),n=Number(d.dataset.version);if(!p)return;const v=ensureProjectOutlineVersions(p).find(x=>x.version===n);if(!v||n!==p.current_outline_version)return;v.content=$("#outline-content").value;v.updated_at=new Date().toISOString();p.outline=v.content;persistState();d.close();renderProjectDetail();});
+$("#outline-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const dialog=$("#outline-dialog"),project=projectById(dialog.dataset.projectId),version=Number(dialog.dataset.version);
+  if(!project||project.archived_at)return;
+  const selected=ensureProjectOutlineVersions(project).find(item=>item.version===version);
+  if(!selected||version!==project.current_outline_version)return;
+  const outline=$("#outline-content").value;
+  if(backendProjectIds.has(project.id)){
+    try{
+      const updated=await window.LifeFlowApi.updateProject(project.id,{name:project.name,description:project.description||null,outline:outline||null});
+      Object.assign(project,updated);selected.content=outline;selected.updated_at=new Date().toISOString();dialog.close();renderProjectDetail();
+    }catch(error){alert(error.message||"项目脉络保存失败");}
+    return;
+  }
+  selected.content=outline;selected.updated_at=new Date().toISOString();project.outline=outline;persistState();dialog.close();renderProjectDetail();
+});
 document.addEventListener("click",event=>{if(event.target.closest("[data-close-outline]"))$("#outline-dialog").close();});
 $("#previous-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, -1); renderToday(); });
 $("#next-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, 1); renderToday(); });
