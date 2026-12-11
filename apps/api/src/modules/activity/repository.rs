@@ -53,7 +53,7 @@ impl ActivityRepository {
                    WHERE p.id = a.project_id AND p.archived_at IS NULL
                  )
                )
-             RETURNING a.id,a.project_id,a.title,a.content,a.start_at,a.end_at,a.created_at,a.updated_at"
+             RETURNING a.id,a.project_id,a.title,a.content,a.start_at,a.end_at,a.created_at,a.updated_at,a.deleted_at"
         ).bind(id).bind(input.title).bind(input.content)
          .bind(input.start_at).bind(input.end_at).fetch_optional(self.database.pool()).await
     }
