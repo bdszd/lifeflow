@@ -1783,3 +1783,8 @@ body{
 .auth-login-form button:active{transform:translateY(1px)}
 .auth-login-form button:disabled{opacity:.6;cursor:wait}
 .auth-login-error{min-height:18px;margin:0;color:#b45d66;font-size:12px;line-height:1.5;text-align:center}
+
+
+.logout-button{width:100%;justify-content:flex-start;color:#7b8490;font-size:13px}
+.logout-button:hover{color:#34485a;background:rgba(190,205,218,.16)}
+.logout-button:disabled{opacity:.55;cursor:wait}
