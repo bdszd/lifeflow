@@ -39,6 +39,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .await
         .map_err(|error| std::io::Error::other(error.to_string()))?;
 
+    // Remove expired and long-revoked sessions during startup.
+    AuthRepository::new(database.clone()).cleanup_expired_sessions().await?;
+
     let allowed_origin = env::var("CORS_ALLOWED_ORIGIN")
         .unwrap_or_else(|_| "http://127.0.0.1:5500".to_owned());
     let cors = CorsLayer::new()
