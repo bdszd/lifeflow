@@ -1652,3 +1652,18 @@ body{
  .project-trajectory-scroll{padding:30px 20px}
  .project-trajectory-details{margin-left:0}
 }
+
+/* Distinguish activity and milestone nodes; reveal a compact hover summary */
+.project-trajectory-node{z-index:2}
+.project-trajectory-node-core{position:relative}
+.project-trajectory-node.has-mark .project-trajectory-node-core{border-radius:6px;transform:rotate(45deg);background:linear-gradient(145deg,#d9b77e,#a87943);border:2px solid #fff7e9;box-shadow:0 0 0 1px rgba(165,119,62,.55),0 0 12px rgba(181,139,91,.42),0 0 27px rgba(181,139,91,.2)}
+.project-trajectory-node.has-mark:hover .project-trajectory-node-core,.project-trajectory-node.has-mark.is-selected .project-trajectory-node-core{transform:rotate(45deg) scale(1.25)}
+.project-trajectory-node:not(.has-mark) .project-trajectory-node-core{background:radial-gradient(circle at 35% 30%,#c7d9c9,#73977a 68%,#52765c);border:2px solid #f6fbf6}
+.project-trajectory-tooltip{position:absolute;left:50%;bottom:calc(100% + 10px);z-index:8;display:grid;gap:5px;min-width:158px;max-width:220px;padding:11px 13px;border:1px solid rgba(255,255,255,.8);border-radius:11px;background:rgba(255,255,255,.96);box-shadow:0 9px 28px rgba(35,51,39,.14),0 2px 7px rgba(35,51,39,.06);opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,5px);transition:opacity .16s,transform .16s,visibility .16s;text-align:left;white-space:normal}
+.project-trajectory-tooltip:after{content:"";position:absolute;left:50%;top:100%;width:8px;height:8px;background:rgba(255,255,255,.96);border-right:1px solid rgba(255,255,255,.8);border-bottom:1px solid rgba(255,255,255,.8);transform:translate(-50%,-4px) rotate(45deg)}
+.project-trajectory-tooltip strong{font-size:10px;font-weight:600;color:#8a958c;letter-spacing:.2px}
+.project-trajectory-tooltip b{font-size:12px;font-weight:650;color:#26372b;line-height:1.4}
+.project-trajectory-tooltip small{font-size:10px;color:#78847a}
+.project-trajectory-node:hover .project-trajectory-tooltip,.project-trajectory-node:focus-visible .project-trajectory-tooltip{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.project-trajectory-node.has-mark .project-trajectory-tooltip{border-color:#eadcc8}
+@media(hover:none){.project-trajectory-tooltip{display:none}}
