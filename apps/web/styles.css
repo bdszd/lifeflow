@@ -1423,3 +1423,40 @@ body{
 /* Archive page: keep the divider even when there are no archived projects. */
 .archive-list{min-height:1px;padding-top:22px;border-top:1px solid var(--line)}
 .archive-restore{background:var(--soft);color:var(--body);border:1px solid var(--line)}
+
+
+/* Replace framed page headers with the simple archive-style divider. */
+.timeline-toolbar,
+.projects-toolbar,
+.detail-heading{
+  border:0;
+  border-bottom:1px solid var(--line);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.timeline-toolbar,
+.projects-toolbar{
+  padding-left:0;
+  padding-right:0;
+}
+.timeline-toolbar:before,
+.projects-toolbar:before,
+.detail-heading:before{
+  display:none;
+}
+.detail-heading{
+  padding-left:0;
+  padding-right:0;
+}
+@media(max-width:640px){
+  .timeline-toolbar,
+  .projects-toolbar,
+  .detail-heading{
+    border-radius:0;
+  }
+  .detail-heading{
+    padding-left:0;
+    padding-right:0;
+  }
+}
