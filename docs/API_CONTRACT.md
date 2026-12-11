@@ -38,7 +38,11 @@ All list endpoints accept:
 ### Projects
 - `GET /api/projects?limit=50&offset=0`
 - Historical views may pass `include_archived=true` to include archived projects; the default remains active projects only.
+- `GET /api/projects/{id}`
 - `POST /api/projects`
+- `PUT /api/projects/{id}` (active projects only)
+- `POST /api/projects/{id}/archive`
+- `POST /api/projects/{id}/restore`
 
 Create body:
 ```json
@@ -82,4 +86,4 @@ Create body:
 - Activity date filters apply to `start_at`; `from` is inclusive and `to` is exclusive.
 - The daily timeline converts the browser's local-day start and next-day boundaries to RFC 3339 timestamps before querying (`from` inclusive, `to` exclusive), and follows pagination until all records for that day are loaded.
 - `description`, `outline`, Activity `content`, and Mark `content` may be null.
-- No update/delete endpoints are included in this first API contract.
+- Project updates and archive/restore are supported. Project deletion is intentionally not exposed; archiving preserves the project and all associated historical records. Activity and Mark update/delete endpoints are not included yet.
