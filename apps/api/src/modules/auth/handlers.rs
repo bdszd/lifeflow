@@ -20,12 +20,15 @@ pub async fn login(
     }
     let repo = AuthRepository::new(state.database);
     let username = input.username.trim();
-    let Some((user_id, password_hash, is_active)) = repo.find_user(username).await? else {
-        return Err(AppError::unauthorized());
-    };
+
+    // Count every attempt, including unknown usernames, before looking up the account.
+    // This prevents repeated guesses against the configured account from bypassing the limit.
     if !repo.register_login_attempt(username).await? {
         return Err(AppError::too_many_requests());
     }
+    let Some((user_id, password_hash, is_active)) = repo.find_user(username).await? else {
+        return Err(AppError::unauthorized());
+    };
     if !is_active {
         return Err(AppError::unauthorized());
     }
