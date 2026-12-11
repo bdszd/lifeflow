@@ -1522,3 +1522,55 @@ body{
     margin-bottom:24px;
   }
 }
+
+
+/* Annual activity heatmap and selected-day timeline. */
+.review-calendar-section .section-heading{align-items:center}
+.review-year-controls{display:flex;align-items:center;gap:12px}
+.review-year-controls strong{min-width:44px;text-align:center;font-size:15px;font-weight:650;color:var(--body)}
+.review-year-controls button{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--body);font-size:22px;line-height:1;cursor:pointer}
+.review-heatmap-wrap{display:flex;gap:10px;min-width:0;overflow-x:auto;padding:10px 0 4px}
+.review-weekday-labels{display:grid;grid-template-rows:repeat(7,12px);gap:4px;padding-top:25px;color:var(--muted);font-size:10px;flex:none}
+.review-weekday-labels span{line-height:12px}
+.review-heatmap{min-width:max-content}
+.review-heat-months{height:20px;display:grid;grid-auto-columns:12px;grid-auto-flow:column;gap:4px;color:var(--muted);font-size:10px}
+.review-heat-months span{white-space:nowrap}
+.review-heat-grid{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:4px}
+.review-heat-cell{width:12px;height:12px;padding:0;border:0;border-radius:3px;background:#edf0f1;cursor:pointer}
+.review-heat-cell.is-outside{visibility:hidden}
+.review-heat-cell.level-1{background:#dce8df}
+.review-heat-cell.level-2{background:#b9d2c1}
+.review-heat-cell.level-3{background:#8fb69d}
+.review-heat-cell.level-4{background:#638e73}
+.review-heat-cell.is-selected{outline:2px solid #526f60;outline-offset:2px}
+.review-heat-cell.is-today{box-shadow:inset 0 0 0 1px #526f60}
+.review-heat-legend{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:9px;color:var(--muted);font-size:10px}
+.review-heat-legend i{width:12px;height:12px;border-radius:3px;background:#edf0f1}
+.review-heat-legend i.level-1{background:#dce8df}.review-heat-legend i.level-2{background:#b9d2c1}.review-heat-legend i.level-3{background:#8fb69d}.review-heat-legend i.level-4{background:#638e73}
+.review-selected-day-section .section-heading span{font-size:13px;color:var(--body)}
+.review-day-timeline{padding:4px 0 8px}
+.review-day-track{display:grid;gap:0}
+.review-day-event{display:grid;grid-template-columns:82px 16px minmax(0,1fr);gap:12px;min-height:76px;position:relative}
+.review-day-time{display:flex;flex-direction:column;align-items:flex-end;padding-top:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.review-day-time strong{font-size:14px;color:var(--body);font-weight:650}
+.review-day-time span{font-size:11px;margin-top:3px}
+.review-day-marker{position:relative;display:flex;justify-content:center}
+.review-day-marker:before{content:"";position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.review-day-marker:after{content:"";position:absolute;top:17px;width:9px;height:9px;border-radius:50%;background:#91ad9a;border:2px solid #fff;box-shadow:0 0 0 1px #91ad9a}
+.review-day-event.tone-orange .review-day-marker:after{background:#c9a17b;box-shadow:0 0 0 1px #c9a17b}
+.review-day-event.tone-blue .review-day-marker:after{background:#8ca9bd;box-shadow:0 0 0 1px #8ca9bd}
+.review-day-card{width:100%;min-width:0;padding:11px 14px 12px;margin:0 0 12px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.76);text-align:left;color:var(--body);cursor:pointer}
+.review-day-card:hover{background:#fff;border-color:#cbd8d0}
+.review-day-card-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.review-day-card-heading strong{font-size:14px;font-weight:650}
+.review-day-card-heading>span{color:var(--muted)}
+.review-day-card p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.65}
+.review-day-meta{display:flex;gap:7px;margin-top:8px;color:var(--muted);font-size:11px}
+.review-day-empty{padding:22px 0;color:var(--muted);font-size:14px}
+@media(max-width:700px){
+ .review-heatmap-wrap{padding-bottom:8px}
+ .review-day-event{grid-template-columns:58px 12px minmax(0,1fr);gap:8px}
+ .review-day-card{padding:10px 11px}
+ .review-day-card-heading strong{font-size:13px}
+ .review-day-card p{font-size:12px}
+}
