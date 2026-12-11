@@ -1,22 +1,6 @@
-const projects = [
-  {id:"p1",name:"LifeFlow",description:"记录真实生活、项目过程与长期变化。",outline:"从记录对象与交互协议开始，逐步形成自己的生活档案。",tone:"green",symbol:"✳"},
-  {id:"p2",name:"Euler Farm",description:"一个从土地、季节与日常生活慢慢生长出来的像素农场。",outline:"以淮河源附近的平原乡土环境为灵感，从秋种开始。",tone:"orange",symbol:"❋"},
-  {id:"p3",name:"Rust 学习",description:"理解 Rust、后端架构与系统设计的学习脉络。",outline:"从具体项目出发，连接语言机制、网络与数据库。",tone:"blue",symbol:"⌘"}
-];
-
-let activities = [
-  {id:"a1",title:"梳理 LifeFlow 的交互协议",content:"明确 Project、Activity、Mark 的职责，以及 W / R / Review 的使用方式。",project_id:"p1",start_at:"2026-12-10T09:30",end_at:"2026-12-10T10:40"},
-  {id:"a2",title:"完成 API 基础结构",content:"建立 Project、Activity、Mark 三个模块及其基础读写接口。",project_id:"p1",start_at:"2026-12-09T15:00",end_at:"2026-12-09T17:10"},
-  {id:"a3",title:"整理农场世界的季节设定",content:"确定从秋种时期开始，参考淮河源附近的平原环境。",project_id:"p2",start_at:"2026-12-09T11:00",end_at:"2026-12-09T12:15"},
-  {id:"a4",title:"学习 Rust 异步与线程模型",content:"从线程池和运行时调度的区别切入。",project_id:"p3",start_at:"2026-12-08T19:00",end_at:"2026-12-08T20:30"}
-];
-
-let marks = [
-  {id:"m1",project_id:"p1",activity_id:"a2",title:"LifeFlow 后端基础结构建立",content:"三个核心业务模块已经具备最初的 API 和 Repository 边界。",marked_at:"2026-12-09"},
-  {id:"m2",project_id:"p1",activity_id:null,title:"确定 LifeFlow 的记录理念",content:"明确它不是任务管理器，而是记录真实发生的事情。",marked_at:"2026-12-08"},
-  {id:"m3",project_id:"p2",activity_id:null,title:"确定从秋种时期开始",content:"世界从秋季开始，地理环境参考淮河源附近的平原。",marked_at:"2026-12-09"},
-  {id:"m4",project_id:"p3",activity_id:null,title:"开始系统学习 Rust",content:"从具体项目出发建立知识脉络。",marked_at:"2026-12-06"}
-];
+const projects = [];
+let activities = [];
+let marks = [];
 
 let trash = [];
 let timelineActivities = [];
@@ -33,7 +17,7 @@ let tags = [
   {id:"t2",name:"创作"},
   {id:"t3",name:"生活"}
 ];
-const STORAGE_KEY = "lifeflow.demo.v1";
+const PREFERENCES_KEY = "lifeflow.preferences.v1";
 let marksByProject = false;
 let projectCalendarProjectId = null;
 let projectCalendarMonth = "";
@@ -41,16 +25,10 @@ let projectCalendarSelectedDate = "";
 let projectTrajectoryProjectId = null;
 let projectTrajectorySelectedDate = null;
 try {
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-  if (saved && Array.isArray(saved.projects) && Array.isArray(saved.activities) && Array.isArray(saved.marks)) {
-    projects.splice(0, projects.length, ...saved.projects);
-    activities = saved.activities.filter(a => projects.some(p => p.id === a.project_id) || (saved.trash || []).some(t => t.type === "project" && t.item.id === a.project_id));
-    marks = saved.marks;
-    trash = Array.isArray(saved.trash) ? saved.trash : [];
-    tags = Array.isArray(saved.tags) ? saved.tags : tags;
-  }
+  const savedTags = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || "null");
+  if (Array.isArray(savedTags)) tags = savedTags;
 } catch (error) {
-  console.warn("LifeFlow 本地记录读取失败，继续使用演示数据。", error);
+  console.warn("LifeFlow 本地偏好读取失败。", error);
 }
 
 const $ = selector => document.querySelector(selector);
@@ -72,8 +50,9 @@ function shiftDate(value, amount) {
   return localDateString(date);
 }
 function persistState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({projects, activities, marks, trash, tags})); }
-  catch (error) { console.warn("LifeFlow 本地保存失败。", error); }
+  // Only UI preferences remain local. Projects, activities, marks and trash belong to the API.
+  try { localStorage.setItem(PREFERENCES_KEY, JSON.stringify(tags)); }
+  catch (error) { console.warn("LifeFlow 本地偏好保存失败。", error); }
 }
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const projectById = id => projects.find(project => project.id === id) || timelineProjects.find(project => project.id === id);
