@@ -837,7 +837,7 @@ async function finishInlineEdit(el,save=true){
     });
     Object.assign(item,updated);
    }catch(error){alert(error.message||"重要节点保存失败");save=false;}
-  }else{item[field]=value;persistState();}
+  }else{alert("这条记录尚未从后端加载，无法保存。请重新读取后再编辑。");save=false;}
  }
  el.contentEditable="false";el.removeAttribute("role");el.removeAttribute("aria-multiline");el.classList.remove("is-inline-editing");delete el.dataset.originalValue;
  if(save)showPage(currentPage);else el.textContent=String(item?.[field]||"");
@@ -874,7 +874,7 @@ $("#edit-form").addEventListener("submit",async e=>{
     }).catch(error=>alert(error.message||"项目保存失败"));
     return;
   }
-  item.name=name;item.description=description;item.tags=nextTags;
+  alert("项目尚未从后端加载，无法保存。请重新读取后再编辑。");return;
  }
  else if(editingItem.type==="activity"){
   const title=String(form.get("title")||"").trim();
@@ -891,7 +891,7 @@ $("#edit-form").addEventListener("submit",async e=>{
     }catch(error){alert(error.message||"活动保存失败");}
     return;
   }
-  item.title=title;item.content=String(form.get("content")||"").trim();item.start_at=start_at;item.end_at=end_at;
+  alert("活动尚未从后端加载，无法保存。请重新读取后再编辑。");return;
  }
  else if(editingItem.type==="reflection")item.reflection=String(form.get("reflection")||"").trim();
  else if(editingItem.type==="correction"){
@@ -909,7 +909,7 @@ $("#edit-form").addEventListener("submit",async e=>{
       const updated=await window.LifeFlowApi.updateMark(item.id,{title,content:content||null,marked_at});
       Object.assign(item,updated);
     }catch(error){alert(error.message||"重要节点保存失败");return;}
-  }else{item.title=title;item.content=content;item.marked_at=marked_at;}
+  }else{alert("重要节点尚未从后端加载，无法保存。");return;}
  }
  persistState();$("#edit-dialog").close();showPage(currentPage);
 });
@@ -1285,7 +1285,7 @@ $("#outline-form").addEventListener("submit",async event=>{
     }catch(error){alert(error.message||"项目脉络保存失败");}
     return;
   }
-  selected.content=outline;selected.updated_at=new Date().toISOString();project.outline=outline;persistState();dialog.close();renderProjectDetail();
+  alert("项目尚未从后端加载，无法保存脉络。请重新读取后再试。");
 });
 document.addEventListener("click",event=>{if(event.target.closest("[data-close-outline]"))$("#outline-dialog").close();});
 $("#previous-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, -1); renderToday(); });
