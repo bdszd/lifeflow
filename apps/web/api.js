@@ -35,8 +35,7 @@
     const [year, month, day] = date.split("-").map(Number);
     const start = new Date(year, month - 1, day, 0, 0, 0, 0);
     const nextDay = new Date(year, month - 1, day + 1, 0, 0, 0, 0);
-    const end = new Date(nextDay.getTime() - 1);
-    return listAll("/api/activities", {from:start.toISOString(), to:end.toISOString()});
+    return listAll("/api/activities", {from:start.toISOString(), to:nextDay.toISOString()});
   }
 
   async function listProjects() {
