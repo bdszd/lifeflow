@@ -26,6 +26,9 @@ let tags = [
 ];
 const STORAGE_KEY = "lifeflow.demo.v1";
 let marksByProject = false;
+let projectCalendarProjectId = null;
+let projectCalendarMonth = "";
+let projectCalendarSelectedDate = "";
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
   if (saved && Array.isArray(saved.projects) && Array.isArray(saved.activities) && Array.isArray(saved.marks)) {
@@ -357,17 +360,56 @@ $("#all-projects").addEventListener("dragend", () => {
   draggedProjectId=null;
   all("#all-projects .project-card").forEach(card=>card.classList.remove("is-dragging","drop-before","drop-after"));
 });
+function renderProjectCalendar(rows) {
+  const [year, month] = projectCalendarMonth.split("-").map(Number);
+  const firstDay = new Date(year, month - 1, 1);
+  const offset = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const datesWithRecords = new Set(rows.filter(a => a.start_at).map(a => a.start_at.slice(0, 10)));
+  const cells = [];
+  for (let i = 0; i < offset; i++) cells.push('<span class="project-calendar-blank" aria-hidden="true"></span>');
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = `${projectCalendarMonth}-${String(day).padStart(2, "0")}`;
+    const hasRecords = datesWithRecords.has(date);
+    const selected = date === projectCalendarSelectedDate;
+    cells.push(`<button type="button" class="project-calendar-day${hasRecords ? " has-records" : ""}${selected ? " is-selected" : ""}" data-project-calendar-date="${date}" aria-pressed="${selected}" aria-label="${date}${hasRecords ? "，有活动记录" : ""}">${day}</button>`);
+  }
+  return cells.join("");
+}
 function renderProjectDetail() {
   const project = projectById(selectedProjectId);
   if (!project) { showPage("projects"); return; }
   const rows = activities.filter(a => a.project_id === project.id).sort((a,b) => (b.start_at || "").localeCompare(a.start_at || ""));
+  const datedRows = rows.filter(a => a.start_at && /^\\d{4}-\\d{2}-\\d{2}/.test(a.start_at));
+  if (projectCalendarProjectId !== project.id) {
+    projectCalendarProjectId = project.id;
+    const latestDate = datedRows[0]?.start_at.slice(0, 10) || today();
+    projectCalendarSelectedDate = latestDate;
+    projectCalendarMonth = latestDate.slice(0, 7);
+  }
+  const selectedDayRows = datedRows.filter(a => a.start_at.slice(0, 10) === projectCalendarSelectedDate).sort((a,b) => (a.start_at || "").localeCompare(b.start_at || ""));
+  const undatedRows = rows.filter(a => !a.start_at);
   const projectMarks = marks.filter(mark => mark.project_id === project.id).sort((a,b) => (b.marked_at || "").localeCompare(a.marked_at || ""));
   $("#project-detail-content").innerHTML = `
     <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable"><p class="eyebrow">PROJECT</p><h1 data-inline-edit="project" data-id="${project.id}" data-field="name">${escapeHtml(project.name)}</h1><p class="subheading" data-inline-edit="project" data-id="${project.id}" data-field="description">${escapeHtml(project.description || "尚未补充项目描述")}</p><div class="project-detail-tags">${(project.tags||[]).map(id=>tags.find(tag=>tag.id===id)).filter(Boolean).map(tag=>`<span class="tag-chip">${escapeHtml(tag.name)}</span>`).join("")}</div></div><div class="detail-actions"><button class="icon-action danger" data-delete-direct="project" data-id="${project.id}" aria-label="删除项目" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button><button class="primary-button" data-action="new-activity" data-project-id="${project.id}">＋ 记录活动</button></div></div>
     <section class="project-outline project-outline-editable"><h2>项目脉络</h2><p data-inline-edit="project" data-id="${project.id}" data-field="outline">${escapeHtml(project.outline || "这条脉络还没有补充内容。")}</p></section>
     <div class="project-detail-columns">
-      <section class="detail-section"><div class="section-heading"><h2>活动记录</h2><span>${rows.length}</span></div>
-        ${rows.length ? rows.map(a => `<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${a.start_at ? dateText(a.start_at).replace(/星期./,"") : "时间未记录"}</span><strong>${escapeHtml(a.title)}</strong><small>${timeText(a.start_at)}${a.end_at ? ` – ${timeText(a.end_at)}` : ""}</small></button>`).join("") : '<p class="empty-state">这个项目还没有活动记录。</p>'}
+      <section class="detail-section project-activity-section">
+        <div class="section-heading"><h2>活动记录</h2><span>${rows.length}</span></div>
+        <div class="project-calendar">
+          <div class="project-calendar-header">
+            <button type="button" data-project-calendar-prev aria-label="上个月">‹</button>
+            <strong>${projectCalendarMonth.slice(0,4)}年${Number(projectCalendarMonth.slice(5,7))}月</strong>
+            <button type="button" data-project-calendar-next aria-label="下个月">›</button>
+          </div>
+          <div class="project-calendar-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+          <div class="project-calendar-grid">${renderProjectCalendar(rows)}</div>
+        </div>
+        <div class="project-calendar-records">
+          <div class="project-calendar-records-title">${projectCalendarSelectedDate.replace(/^(\\d{4})-(\\d{2})-(\\d{2})$/, "$1年$2月$3日")}</div>
+          ${selectedDayRows.length ? selectedDayRows.map(a => `<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${timeText(a.start_at)}${a.end_at ? ` – ${timeText(a.end_at)}` : ""}</span><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(a.content || "")}</small></button>`).join("") : '<p class="empty-state">这一天还没有活动记录。</p>'}
+        </div>
+        ${undatedRows.length ? `<div class="project-calendar-undated"><span>未记录日期</span>${undatedRows.map(a => `<button class="record-line" data-activity="${a.id}"><strong>${escapeHtml(a.title)}</strong></button>`).join("")}</div>` : ""}
       </section>
       <section class="detail-section"><div class="section-heading"><h2>重要节点</h2><span>${projectMarks.length}</span></div>
         ${projectMarks.length ? projectMarks.map(mark => `<button class="record-line mark-line" data-mark="${mark.id}"><span class="record-line-date">${escapeHtml(mark.marked_at || "日期未记录")}</span><strong>${escapeHtml(mark.title)}</strong><small>查看节点 ↗</small></button>`).join("") : '<p class="empty-state">还没有主动标记的重要节点。</p>'}
@@ -670,6 +712,22 @@ document.addEventListener("click", event => {
   if (pageButton) { event.preventDefault(); showPage(pageButton.dataset.page); return; }
   const actionButton = event.target.closest("[data-action]");
   if (actionButton) { openDialog(actionButton.dataset.action.replace("new-", ""), actionButton.dataset.projectId || selectedProjectId); return; }
+  const projectCalendarDate = event.target.closest("[data-project-calendar-date]");
+  if (projectCalendarDate) {
+    projectCalendarSelectedDate = projectCalendarDate.dataset.projectCalendarDate;
+    renderProjectDetail();
+    return;
+  }
+  const projectCalendarNav = event.target.closest("[data-project-calendar-prev], [data-project-calendar-next]");
+  if (projectCalendarNav) {
+    const [year, month] = projectCalendarMonth.split("-").map(Number);
+    const delta = projectCalendarNav.hasAttribute("data-project-calendar-next") ? 1 : -1;
+    const nextMonth = new Date(year, month - 1 + delta, 1);
+    projectCalendarMonth = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, "0")}`;
+    projectCalendarSelectedDate = `${projectCalendarMonth}-01`;
+    renderProjectDetail();
+    return;
+  }
   const activityButton = event.target.closest("[data-activity]");
   if (activityButton) { openActivity(activityButton.dataset.activity, currentPage); return; }
   const markButton = event.target.closest("[data-mark]");
