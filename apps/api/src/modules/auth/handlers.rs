@@ -4,7 +4,7 @@ use rand::{rngs::OsRng, RngCore};
 use sha2::{Digest, Sha256};
 
 use crate::{error::AppError, state::AppState};
-use super::{model::{LoginRequest, LoginResponse}, repository::AuthRepository};
+use super::{model::{LoginRequest, LoginResponse, SessionUser}, repository::AuthRepository};
 
 fn token_hash(token: &str) -> String {
     let digest = Sha256::digest(token.as_bytes());
@@ -48,4 +48,15 @@ pub async fn logout(
 
 pub fn bearer_token(headers: &HeaderMap) -> Option<&str> {
     headers.get(AUTHORIZATION)?.to_str().ok()?.strip_prefix("Bearer ")
+}
+
+pub async fn me(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<SessionUser>, AppError> {
+    let token = bearer_token(&headers).ok_or_else(AppError::unauthorized)?;
+    let repo = AuthRepository::new(state.database);
+    let user = repo.find_user_for_session(&token_hash(token)).await?
+        .ok_or_else(AppError::unauthorized)?;
+    Ok(Json(SessionUser { id: user.0, username: user.1 }))
 }
