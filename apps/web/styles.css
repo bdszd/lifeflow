@@ -1691,3 +1691,57 @@ body{
 .project-trajectory-float>strong{font-size:14px;font-weight:650;line-height:1.4;color:#34483b}
 .project-trajectory-float>small{font-size:11px;color:#819087}
 .project-trajectory-tooltip{display:none!important}
+
+
+/* Airy pastel palette — soft color that dissolves into the page */
+.project-trajectory-track{
+  background:linear-gradient(90deg,
+    rgba(196,231,242,.52) 0%,
+    rgba(198,234,229,.58) 22%,
+    rgba(215,221,244,.62) 48%,
+    rgba(217,213,240,.56) 72%,
+    rgba(243,229,245,.48) 100%);
+  box-shadow:none;
+}
+.project-trajectory-line{
+  inset:-7px -2px;
+  background:linear-gradient(90deg,
+    rgba(196,231,242,0) 0%,
+    rgba(198,234,229,.22) 22%,
+    rgba(215,221,244,.28) 48%,
+    rgba(217,213,240,.23) 72%,
+    rgba(243,229,245,0) 100%);
+  filter:blur(11px);
+  border-radius:99px;
+}
+.project-trajectory-node:not(.has-mark) .project-trajectory-node-core{
+  background:radial-gradient(circle,
+    rgba(255,255,255,.98) 0%,
+    rgba(240,251,248,.96) 15%,
+    rgba(196,231,242,.82) 36%,
+    rgba(187,212,231,.48) 60%,
+    rgba(187,212,231,.16) 79%,
+    rgba(187,212,231,0) 100%);
+  border:0;
+  box-shadow:none;
+}
+.project-trajectory-node.has-mark .project-trajectory-node-core{
+  background:radial-gradient(circle,
+    rgba(255,255,255,.98) 0%,
+    rgba(251,233,231,.96) 16%,
+    rgba(243,229,245,.84) 38%,
+    rgba(217,213,240,.48) 62%,
+    rgba(217,213,240,.14) 81%,
+    rgba(217,213,240,0) 100%);
+  border:0;
+  box-shadow:none;
+}
+.project-trajectory-node:hover .project-trajectory-node-core,
+.project-trajectory-node.is-selected .project-trajectory-node-core,
+.project-trajectory-node.has-mark:hover .project-trajectory-node-core,
+.project-trajectory-node.has-mark.is-selected .project-trajectory-node-core{
+  filter:brightness(1.04);
+}
+.project-trajectory-float>span{color:#9aabb0}
+.project-trajectory-float>strong{color:#526b72}
+.project-trajectory-float>small{color:#91a2a8}
