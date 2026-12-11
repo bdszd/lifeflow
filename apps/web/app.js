@@ -845,6 +845,15 @@ async function finishInlineEdit(el,save=true){
     Object.assign(item,updated);
     timelineActivities=timelineActivities.map(row=>row.id===id?updated:row);
    }catch(error){alert(error.message||"活动保存失败");save=false;}
+  }else if(type==="mark"&&backendProjectIds.has(item.project_id)){
+   try{
+    const updated=await window.LifeFlowApi.updateMark(id,{
+      title:field==="title"?value:item.title,
+      content:field==="content"?(value||null):(item.content||null),
+      marked_at:item.marked_at||null
+    });
+    Object.assign(item,updated);
+   }catch(error){alert(error.message||"重要节点保存失败");save=false;}
   }else{item[field]=value;persistState();}
  }
  el.contentEditable="false";el.removeAttribute("role");el.removeAttribute("aria-multiline");el.classList.remove("is-inline-editing");delete el.dataset.originalValue;
@@ -907,7 +916,18 @@ $("#edit-form").addEventListener("submit",async e=>{
  item.title=String(form.get("title")||"").trim();item.project_id=String(form.get("project_id")||"").trim();item.start_at=String(form.get("start_at")||"")||null;item.end_at=String(form.get("end_at")||"")||null;
  item.corrections=Array.isArray(item.corrections)?item.corrections:[];item.corrections.push({corrected_at:new Date().toISOString(),old,new:{title:item.title,project_id:item.project_id,start_at:item.start_at,end_at:item.end_at}});
  }
- else {item.title=String(form.get("title")||"").trim();item.content=String(form.get("content")||"").trim();item.marked_at=String(form.get("marked_at")||"")||null;}
+ else if(editingItem.type==="mark"){
+  const title=String(form.get("title")||"").trim();
+  const content=String(form.get("content")||"").trim();
+  const marked_at=String(form.get("marked_at")||"")||null;
+  if(!title){alert("节点标题不能为空");return;}
+  if(backendProjectIds.has(item.project_id)){
+    try{
+      const updated=await window.LifeFlowApi.updateMark(item.id,{title,content:content||null,marked_at});
+      Object.assign(item,updated);
+    }catch(error){alert(error.message||"重要节点保存失败");return;}
+  }else{item.title=title;item.content=content;item.marked_at=marked_at;}
+ }
  persistState();$("#edit-dialog").close();showPage(currentPage);
 });
 async function trashItem(type,id){
