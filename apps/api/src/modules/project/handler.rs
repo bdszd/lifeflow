@@ -1,15 +1,15 @@
 use axum::{extract::State, http::StatusCode, Json, Query};
 use crate::{
-    common::{pagination::PageQuery, response::{ApiResponse, ListResponse}},
+    common::response::{ApiResponse, ListResponse},
     error::AppError,
-    modules::project::{model::{CreateProject, Project}, repository::ProjectRepository},
+    modules::project::{model::{CreateProject, ListProjectsQuery, Project}, repository::ProjectRepository},
     state::AppState,
 };
 
-pub async fn list(State(state): State<AppState>, Query(query): Query<PageQuery>)
+pub async fn list(State(state): State<AppState>, Query(query): Query<ListProjectsQuery>)
     -> Result<Json<ListResponse<Project>>, AppError> {
-    let (limit, offset) = query.normalized()?;
-    let rows = ProjectRepository::new(state.database).list(limit, offset).await?;
+    let (limit, offset) = query.page.normalized()?;
+    let rows = ProjectRepository::new(state.database).list(query.include_archived, limit, offset).await?;
     Ok(Json(ListResponse::new(rows, limit, offset)))
 }
 
