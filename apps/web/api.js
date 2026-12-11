@@ -1,12 +1,17 @@
 (() => {
   const configuredBase = window.LIFEFLOW_API_BASE || "http://127.0.0.1:8080";
   const baseUrl = configuredBase.endsWith("/") ? configuredBase.slice(0, -1) : configuredBase;
+  const AUTH_TOKEN_KEY = "lifeflow.auth.token";
+  const getAccessToken = () => sessionStorage.getItem(AUTH_TOKEN_KEY);
+  const setAccessToken = token => sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+  const clearAccessToken = () => sessionStorage.removeItem(AUTH_TOKEN_KEY);
 
   async function request(path, options = {}) {
     const response = await fetch(`${baseUrl}${path}`, {
       ...options,
       headers: {
         Accept: "application/json",
+        ...(getAccessToken() ? {Authorization:`Bearer ${getAccessToken()}`} : {}),
         ...(options.body ? {"Content-Type":"application/json"} : {}),
         ...(options.headers || {})
       }
@@ -14,6 +19,27 @@
     const payload = await response.json().catch(() => null);
     if (!response.ok) throw new Error(payload?.error?.message || `API 请求失败（HTTP ${response.status}）`);
     return payload;
+  }
+
+  async function login(username, password) {
+    const payload = await request("/api/auth/login", {method:"POST", body:JSON.stringify({username, password})});
+    if (!payload?.access_token) throw new Error("登录响应缺少访问凭证");
+    setAccessToken(payload.access_token);
+    return payload;
+  }
+
+  async function getCurrentUser() {
+    return request("/api/auth/me");
+  }
+
+  async function logout() {
+    try { await request("/api/auth/logout", {method:"POST"}); }
+    finally { clearAccessToken(); }
+  }
+
+  async function changePassword(current_password, new_password) {
+    await request("/api/auth/password", {method:"PUT", body:JSON.stringify({current_password, new_password})});
+    clearAccessToken();
   }
 
   async function listAll(path, params = {}) {
@@ -146,5 +172,5 @@
     return payload.data;
   }
 
-  window.LifeFlowApi = {listActivities, listActivitiesForDate, listProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
+  window.LifeFlowApi = {login, getCurrentUser, logout, changePassword, clearAccessToken, listActivities, listActivitiesForDate, listProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
 })();
