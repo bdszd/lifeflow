@@ -30,7 +30,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p dist
-          cp apps/web/index.html apps/web/styles.css apps/web/app.js dist/
+          cp apps/web/index.html apps/web/styles.css apps/web/app.js apps/web/api.js apps/web/config.js dist/
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
