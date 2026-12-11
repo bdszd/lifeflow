@@ -36,7 +36,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     AuthRepository::new(database.clone())
         .create_initial_user(admin_username.trim(), &admin_password)
-        .await?;
+        .await
+        .map_err(|error| std::io::Error::other(error.to_string()))?;
 
     let allowed_origin = env::var("CORS_ALLOWED_ORIGIN")
         .unwrap_or_else(|_| "http://127.0.0.1:5500".to_owned());
