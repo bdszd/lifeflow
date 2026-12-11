@@ -367,7 +367,7 @@ async function loadProjectDetailFromApi(projectId){
     const old=projectById(projectId)||{};
     const outlineVersions=outlineRows.map(row=>({version:row.version,content:row.content,created_at:row.created_at,updated_at:row.updated_at}));
     const currentVersion=outlineVersions.reduce((max,row)=>Math.max(max,row.version),1);
-    const mapped={...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:old.tags||[],
+    const mapped={...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:project.tags||[],
       outline_versions:outlineVersions,
       current_outline_version:currentVersion,
       selected_outline_version:Math.min(old.selected_outline_version||currentVersion,currentVersion)};
