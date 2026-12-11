@@ -12,24 +12,13 @@ let backendProjectIds = new Set();
 let backendActivityIds = new Set();
 let backendActivityTrash = [];
 let backendMarkTrash = [];
-let tags = [
-  {id:"t1",name:"学习"},
-  {id:"t2",name:"创作"},
-  {id:"t3",name:"生活"}
-];
-const PREFERENCES_KEY = "lifeflow.preferences.v1";
+let tags = [];
 let marksByProject = false;
 let projectCalendarProjectId = null;
 let projectCalendarMonth = "";
 let projectCalendarSelectedDate = "";
 let projectTrajectoryProjectId = null;
 let projectTrajectorySelectedDate = null;
-try {
-  const savedTags = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || "null");
-  if (Array.isArray(savedTags)) tags = savedTags;
-} catch (error) {
-  console.warn("LifeFlow 本地偏好读取失败。", error);
-}
 
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -50,9 +39,7 @@ function shiftDate(value, amount) {
   return localDateString(date);
 }
 function persistState() {
-  // Only UI preferences remain local. Projects, activities, marks and trash belong to the API.
-  try { localStorage.setItem(PREFERENCES_KEY, JSON.stringify(tags)); }
-  catch (error) { console.warn("LifeFlow 本地偏好保存失败。", error); }
+  // All durable LifeFlow records and taxonomy are stored by the API.
 }
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const projectById = id => projects.find(project => project.id === id) || timelineProjects.find(project => project.id === id);
@@ -95,7 +82,7 @@ function showPage(page) {
   if (page === "mark-detail") renderMarkDetail();
   if (page === "review") { renderReview(); loadReviewDataFromApi(); }
   if (page === "trash") { renderTrash(); loadDeletedActivitiesFromApi(); }
-  if (page === "tags") renderTags();
+  if (page === "tags") { renderTags(); loadTagsFromApi(); }
   if (page === "archive") renderArchive();
   updateTrashCount();
 }
@@ -345,13 +332,17 @@ async function loadProjectsFromApi() {
   const sequence=++projectListRequestSequence,container=$("#all-projects");
   if(!projects.length)container.innerHTML='<p class="empty-state">正在读取项目…</p>';
   try{
-    const rows=await window.LifeFlowApi.listProjects(true);
+    const [rows,tagRows]=await Promise.all([
+      window.LifeFlowApi.listProjects(true),
+      window.LifeFlowApi.listTags()
+    ]);
     if(sequence!==projectListRequestSequence)return;
+    tags=tagRows;
     const previous=new Map(projects.map(project=>[project.id,project]));
     backendProjectIds=new Set(rows.map(project=>project.id));
     projects.splice(0,projects.length,...rows.map(row=>{
       const old=previous.get(row.id)||{};
-      return {...row,tone:old.tone||"green",symbol:old.symbol||"◈",tags:old.tags||[],
+      return {...row,tone:old.tone||"green",symbol:old.symbol||"◈",tags:row.tags||[],
         outline_versions:old.outline_versions||[{version:1,content:row.outline||"",created_at:row.created_at}],
         current_outline_version:old.current_outline_version||1,selected_outline_version:old.selected_outline_version||1};
     }));
@@ -423,12 +414,15 @@ $("#all-projects").addEventListener("drop", event => {
   const from=projects.findIndex(p=>p.id===draggedProjectId);
   const to=projects.findIndex(p=>p.id===card.dataset.project);
   if(from<0||to<0||from===to)return;
+  const previous=projects.slice();
   const [moved]=projects.splice(from,1);
   const targetIndex=projects.findIndex(p=>p.id===card.dataset.project);
   const rect=card.getBoundingClientRect();
   const insertAfter=(event.clientY-rect.top)>rect.height/2;
   projects.splice(targetIndex+(insertAfter?1:0),0,moved);
-  persistState();renderProjects();
+  renderProjects();
+  window.LifeFlowApi.reorderProjects(projects.filter(project=>!project.archived_at).map(project=>project.id))
+    .catch(error=>{projects.splice(0,projects.length,...previous);renderProjects();alert(error.message||"项目排序保存失败");});
 });
 $("#all-projects").addEventListener("dragend", () => {
   draggedProjectId=null;
@@ -869,7 +863,7 @@ $("#edit-form").addEventListener("submit",async e=>{
   if(!name){const input=e.currentTarget.elements.namedItem("name");input.setCustomValidity("项目名称不能为空");input.reportValidity();input.setCustomValidity("");return;}
   const description=String(form.get("description")||"").trim(),nextTags=form.getAll("project_tags").map(String);
   if(backendProjectIds.has(item.id)){
-    window.LifeFlowApi.updateProject(item.id,{name,description:description||null,outline:item.outline||null}).then(updated=>{
+    window.LifeFlowApi.updateProject(item.id,{name,description:description||null,outline:item.outline||null,tags:nextTags}).then(updated=>{
       Object.assign(item,updated,{tags:nextTags});$("#edit-dialog").close();showPage(currentPage);
     }).catch(error=>alert(error.message||"项目保存失败"));
     return;
@@ -1054,25 +1048,41 @@ function renderArchive() {
   };
   $("#archive-list").innerHTML=groups.map(group=>renderGroup(group.name,group.projects,group.id)).join("")+renderGroup("未分类",untagged,"untagged");
 }
+async function loadTagsFromApi(){
+  const box=$("#tag-list");
+  try{
+    tags=await window.LifeFlowApi.listTags();
+    renderTags();
+  }catch(error){
+    box.innerHTML=`<div class="empty-state"><strong>暂时无法读取标签</strong><p>${escapeHtml(error.message||"请检查 API 服务。")}</p></div>`;
+  }
+}
 function renderTags() {
   $("#tag-list").innerHTML = tags.length ? tags.map(tag => {
     const count = projects.filter(project=>(project.tags||[]).includes(tag.id)).length;
     return `<div class="tag-row"><span class="tag-chip">${escapeHtml(tag.name)}</span><span class="tag-usage">${count} 个项目</span><button type="button" class="tag-delete" data-delete-tag="${tag.id}" aria-label="删除标签 ${escapeHtml(tag.name)}">×</button></div>`;
   }).join("") : '<p class="empty-state">还没有标签，添加几个常用分类吧。</p>';
 }
-$("#tag-create-form").addEventListener("submit",event=>{
+$("#tag-create-form").addEventListener("submit",async event=>{
   event.preventDefault();
   const input=$("#new-tag-name"),name=input.value.trim();
   if(!name)return;
   if(tags.some(tag=>tag.name.toLocaleLowerCase()===name.toLocaleLowerCase())){input.setCustomValidity("这个标签已经存在");input.reportValidity();input.setCustomValidity("");return;}
-  tags.push({id:crypto.randomUUID(),name});input.value="";persistState();renderTags();
+  try{
+    const created=await window.LifeFlowApi.createTag(name);
+    tags=[...tags,created].sort((a,b)=>a.name.localeCompare(b.name,"zh-CN"));
+    input.value="";renderTags();renderProjects();renderArchive();
+  }catch(error){alert(error.message||"标签创建失败");}
 });
-$("#tag-list").addEventListener("click",event=>{
+$("#tag-list").addEventListener("click",async event=>{
   const button=event.target.closest("[data-delete-tag]");if(!button)return;
   const id=button.dataset.deleteTag;
-  tags=tags.filter(tag=>tag.id!==id);
-  projects.forEach(project=>{project.tags=(project.tags||[]).filter(tagId=>tagId!==id);});
-  persistState();renderTags();
+  try{
+    await window.LifeFlowApi.deleteTag(id);
+    tags=tags.filter(tag=>tag.id!==id);
+    projects.forEach(project=>{project.tags=(project.tags||[]).filter(tagId=>tagId!==id);});
+    renderTags();renderProjects();renderArchive();
+  }catch(error){alert(error.message||"标签删除失败");}
 });
 function openDialog(type, projectId = null, activityId = null) {
   const form = $("#record-form");
@@ -1125,8 +1135,8 @@ $("#record-form").addEventListener("submit", async event => {
   if (type === "project") {
     const selectedTags = all("#project-tag-options input:checked").map(input=>input.value);
     try{
-      const created=await window.LifeFlowApi.createProject({name:title,description:content||null,outline:null});
-      projects.push({...created,tone:"green",symbol:"✳",tags:selectedTags,outline_versions:[{version:1,content:"",created_at:created.created_at}],current_outline_version:1,selected_outline_version:1});
+      const created=await window.LifeFlowApi.createProject({name:title,description:content||null,outline:null,tags:selectedTags});
+      projects.push({...created,tone:"green",symbol:"✳",tags:created.tags||selectedTags,outline_versions:[{version:1,content:"",created_at:created.created_at}],current_outline_version:1,selected_outline_version:1});
       backendProjectIds.add(created.id);
       $("#record-dialog").close();showPage("projects");
     }catch(error){hint.textContent=error.message||"项目创建失败，请检查后端服务。";hint.classList.add("form-hint-error");}
