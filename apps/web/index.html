@@ -36,11 +36,12 @@
       </header>
 
       <section class="page active" id="page-today">
-        <div class="day-heading">
-          <div><p class="eyebrow">YOUR DAY</p><h1 id="selected-date-title">今天</h1><p class="subheading" id="selected-date-subtitle"></p></div>
-          <button class="primary-button" data-action="new-activity">＋ 记录活动</button>
-        </div>
-        <div class="day-controls">
+        <div class="timeline-toolbar">
+          <div class="day-heading">
+            <div><p class="eyebrow">YOUR DAY</p><h1 id="selected-date-title">时间轴</h1><p class="subheading" id="selected-date-subtitle"></p></div>
+            <button class="primary-button" data-action="new-activity">＋ 记录活动</button>
+          </div>
+          <div class="day-controls">
           <button class="quiet-button" id="previous-day" aria-label="前一天">←</button>
           <div class="calendar-wrap">
             <button class="calendar-toggle" id="calendar-toggle" aria-label="打开日历"><span id="calendar-current"></span><span class="calendar-icon" aria-hidden="true">▦</span></button>
@@ -51,7 +52,8 @@
             </div>
           </div>
           <button class="quiet-button" id="next-day" aria-label="后一天">→</button>
-          <button class="today-button" id="jump-today">回到今天</button>
+            <button class="today-button" id="jump-today">回到今天</button>
+          </div>
         </div>
         <div class="day-timeline" id="day-timeline"></div>
       </section>
