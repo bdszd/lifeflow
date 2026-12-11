@@ -399,7 +399,6 @@ function renderProjectDetail() {
         <div class="project-calendar">
           <div class="project-calendar-header">
             <button type="button" data-project-calendar-prev aria-label="上个月">‹</button>
-            <strong>${projectCalendarMonth.slice(0,4)}年${Number(projectCalendarMonth.slice(5,7))}月</strong>
             <button type="button" data-project-calendar-next aria-label="下个月">›</button>
             <input class="project-calendar-date-picker" type="date" value="${projectCalendarSelectedDate}" aria-label="选择日期">
           </div>
