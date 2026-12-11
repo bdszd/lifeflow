@@ -38,8 +38,41 @@
     return listAll("/api/activities", {from:start.toISOString(), to:nextDay.toISOString()});
   }
 
-  async function listProjects() {
-    return listAll("/api/projects", {include_archived:"true"});
+  async function listProjects(includeArchived = true) {
+    return listAll("/api/projects", includeArchived ? {include_archived:"true"} : {});
+  }
+
+  async function getProject(id) {
+    const payload = await request(`/api/projects/${encodeURIComponent(id)}`);
+    return payload.data;
+  }
+
+  async function createProject(input) {
+    const payload = await request("/api/projects", {method:"POST", body:JSON.stringify(input)});
+    return payload.data;
+  }
+
+  async function updateProject(id, input) {
+    const payload = await request(`/api/projects/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)});
+    return payload.data;
+  }
+
+  async function archiveProject(id) {
+    const payload = await request(`/api/projects/${encodeURIComponent(id)}/archive`, {method:"POST"});
+    return payload.data;
+  }
+
+  async function restoreProject(id) {
+    const payload = await request(`/api/projects/${encodeURIComponent(id)}/restore`, {method:"POST"});
+    return payload.data;
+  }
+
+  async function listActivitiesForProject(id) {
+    return listAll("/api/activities", {project_id:id});
+  }
+
+  async function listMarksForProject(id) {
+    return listAll("/api/marks", {project_id:id});
   }
 
   async function createActivity(input) {
@@ -47,5 +80,5 @@
     return payload.data;
   }
 
-  window.LifeFlowApi = {listActivitiesForDate, listProjects, createActivity};
+  window.LifeFlowApi = {listActivitiesForDate, listProjects, getProject, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarksForProject, createActivity};
 })();
