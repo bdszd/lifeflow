@@ -1181,3 +1181,51 @@ body{
   color:#354f63;
   border-color:#bfd5e4;
 }
+
+
+/* Dialog surfaces tuned to the page's cool ice-blue palette */
+.record-dialog{
+  background:linear-gradient(145deg,#f0f6fa 0%,#eaf2f7 52%,#f4f8fb 100%);
+  border:1px solid #d2e0e9;
+  border-radius:20px;
+  box-shadow:0 22px 70px rgba(65,91,112,.20),inset 0 1px 0 rgba(255,255,255,.9);
+  color:#394d5c;
+}
+.record-dialog .dialog-heading h2{color:#344b5b;font-weight:700}
+.record-dialog .dialog-heading .eyebrow{color:#708797;font-weight:700;letter-spacing:.08em}
+.record-dialog label,
+.record-dialog .project-tags-field legend{
+  color:#536979;
+  font-size:12px;
+  font-weight:650;
+}
+.record-dialog input,
+.record-dialog select,
+.record-dialog textarea{
+  background:rgba(255,255,255,.82);
+  border:1px solid #cbdbe6;
+  border-radius:10px;
+  color:#344b5b;
+  font-size:13px;
+  font-weight:500;
+}
+.record-dialog input::placeholder,
+.record-dialog textarea::placeholder{color:#899ba8;font-weight:500}
+.record-dialog input:focus,
+.record-dialog select:focus,
+.record-dialog textarea:focus{
+  outline:2px solid rgba(153,185,207,.38);
+  border-color:#9eb8cb;
+}
+.record-dialog .form-hint{color:#718695;font-size:11px;font-weight:600}
+.record-dialog .tag-option{background:rgba(255,255,255,.76);border-color:#ccdae4;color:#5c7180!important;font-weight:600}
+.record-dialog .tag-option:has(input:checked){background:#dceaf3;border-color:#a9c2d4;color:#405c70!important}
+.record-dialog .secondary-button{background:#dfeaf1;color:#506879;font-weight:650}
+.record-dialog .primary-button{font-weight:650}
+.record-dialog .close-button{background:#dfeaf1;color:#617989;border:1px solid #d0dee8}
+.search-dialog{
+  background:linear-gradient(145deg,#f1f6fa,#eaf2f7 58%,#f5f8fb);
+  border-color:#d2e0e9;
+}
+.search-input-row{background:rgba(255,255,255,.42);border-color:#d6e2ea}
+.search-group-title,.search-empty,.search-result small{font-weight:600}
