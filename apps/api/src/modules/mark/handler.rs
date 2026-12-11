@@ -1,4 +1,4 @@
-use axum::{extract::State, http::StatusCode, Json, Query};
+use axum::{extract::{State, Query}, http::StatusCode, Json};
 use crate::{
     common::response::{ApiResponse, ListResponse},
     error::AppError,
