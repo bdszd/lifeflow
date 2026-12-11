@@ -845,7 +845,7 @@ async function finishInlineEdit(el,save=true){
 document.addEventListener("click",event=>{const el=event.target.closest("[data-inline-edit]");if(el&&!el.isContentEditable)beginInlineEdit(el,event);});
 document.addEventListener("keydown",event=>{const el=event.target.closest?.("[data-inline-edit][contenteditable=true]");if(!el)return;if(event.key==="Escape"){event.preventDefault();finishInlineEdit(el,false);}else if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();finishInlineEdit(el,true);}});
 document.addEventListener("focusout",event=>{const el=event.target.closest?.("[data-inline-edit][contenteditable=true]");if(el)finishInlineEdit(el,true);});
-function updateTrashCount(){const el=$("#trash-count");const count=trash.length+backendActivityTrash.length+backendMarkTrash.length;if(el)el.textContent=count?String(count):"";}
+function updateTrashCount(){const el=$("#trash-count");const count=backendActivityTrash.length+backendMarkTrash.length;if(el)el.textContent=count?String(count):"";}
 function editField(label,name,value,type="text"){const safe=escapeHtml(value||"");const required=name==="name"?" required":"";if(type==="textarea")return `<label>${label}<textarea name="${name}" rows="5">${safe}</textarea></label>`;return `<label>${label}<input name="${name}" type="${type}" value="${safe}"${required}></label>`;}
 let editingItem=null;
 function openEdit(type,id){
@@ -914,32 +914,27 @@ $("#edit-form").addEventListener("submit",async e=>{
  persistState();$("#edit-dialog").close();showPage(currentPage);
 });
 async function trashItem(type,id){
- const group=crypto.randomUUID();const now=new Date().toISOString();
- const add=(t,item)=>trash.push({type:t,item,deleted_at:now,group});
- if(type==="project"){const p=projectById(id);if(!p)return;add("project",p);activities.filter(x=>x.project_id===id).forEach(x=>add("activity",x));marks.filter(x=>x.project_id===id).forEach(x=>add("mark",x));projects=projects.filter(x=>x.id!==id);activities=activities.filter(x=>x.project_id!==id);marks=marks.filter(x=>x.project_id!==id);if(selectedProjectId===id)showPage("projects");}
- else if(type==="activity"){
+ if(type==="project"){alert("项目请使用“归档项目”，归档会完整保留项目及其活动和重要节点。");return;}
+ if(type==="activity"){
   const item=activityById(id);if(!item)return;
-  if(backendActivityIds.has(id)||backendProjectIds.has(item.project_id)||timelineActivities.some(row=>row.id===id)){
-    try{const deleted=await window.LifeFlowApi.deleteActivity(id);backendActivityTrash=[deleted,...backendActivityTrash.filter(row=>row.id!==id)];backendActivityIds.add(id);activities=activities.filter(row=>row.id!==id);timelineActivities=timelineActivities.filter(row=>row.id!==id);}
-    catch(error){alert(error.message||"活动移入回收站失败");return;}
-  }else{add(type,item);activities=activities.filter(x=>x.id!==id);}
- }
- else if(type==="mark"){
+  try{
+   const deleted=await window.LifeFlowApi.deleteActivity(id);
+   backendActivityTrash=[deleted,...backendActivityTrash.filter(row=>row.id!==id)];
+   backendActivityIds.add(id);
+   activities=activities.filter(row=>row.id!==id);
+   timelineActivities=timelineActivities.filter(row=>row.id!==id);
+  }catch(error){alert(error.message||"活动移入回收站失败");return;}
+ }else if(type==="mark"){
   const item=marks.find(x=>x.id===id);if(!item)return;
-  if(backendProjectIds.has(item.project_id)){
-    try{const deleted=await window.LifeFlowApi.deleteMark(id);backendMarkTrash=[deleted,...backendMarkTrash.filter(row=>row.id!==id)];marks=marks.filter(row=>row.id!==id);}
-    catch(error){alert(error.message||"重要节点移入回收站失败");return;}
-  }else{add(type,item);marks=marks.filter(x=>x.id!==id);}
+  try{
+   const deleted=await window.LifeFlowApi.deleteMark(id);
+   backendMarkTrash=[deleted,...backendMarkTrash.filter(row=>row.id!==id)];
+   marks=marks.filter(row=>row.id!==id);
+  }catch(error){alert(error.message||"重要节点移入回收站失败");return;}
  }
- persistState();updateTrashCount();
+ updateTrashCount();
  if(type==="activity"&&currentPage==="activity-detail"){showPage(activityReturnPage);return;}
- if(currentPage!=="projects"||type!=="project")showPage(currentPage);
-}
-function restoreTrash(index){
- const entry=trash[index];if(!entry)return;const batch=trash.filter(x=>x.group===entry.group);
- const ordered=batch.sort((a,b)=>({project:0,activity:1,mark:2}[a.type]-({project:0,activity:1,mark:2}[b.type])));
- ordered.forEach(x=>{if(x.type==="project"&&!projectById(x.item.id))projects.push(x.item);if(x.type==="activity"&&!activityById(x.item.id)&&projectById(x.item.project_id))activities.push(x.item);if(x.type==="mark"&&!marks.some(m=>m.id===x.item.id)&&projectById(x.item.project_id))marks.push(x.item);});
- trash=trash.filter(x=>x.group!==entry.group);persistState();renderTrash();updateTrashCount();
+ showPage(currentPage);
 }
 async function loadDeletedActivitiesFromApi(){
  try{
@@ -949,13 +944,9 @@ async function loadDeletedActivitiesFromApi(){
 }
 function renderTrash(){
  const box=$("#trash-list");if(!box)return;updateTrashCount();
- const localRows=trash.slice().sort((a,b)=>b.deleted_at.localeCompare(a.deleted_at)).map(entry=>{
- const label={project:"项目",activity:"活动记录",mark:"重要节点"}[entry.type];const title=entry.item.name||entry.item.title||"未命名";
- const index=trash.indexOf(entry);return `<article class="trash-row"><div><small>${label} · 删除于 ${new Date(entry.deleted_at).toLocaleDateString("zh-CN")}</small><strong>${escapeHtml(title)}</strong></div><div class="trash-actions"><button class="secondary-button" data-restore="${index}">恢复</button><button class="icon-action danger" data-permanent="${index}" aria-label="永久删除">×</button></div></article>`;
- }).join("");
  const backendRows=backendActivityTrash.map(activity=>`<article class="trash-row"><div><small>活动记录 · 删除于 ${activity.deleted_at?new Date(activity.deleted_at).toLocaleDateString("zh-CN"):"最近"}</small><strong>${escapeHtml(activity.title)}</strong><small>${escapeHtml(projectName(activity.project_id))}</small></div><div class="trash-actions"><button class="secondary-button" data-restore-activity="${activity.id}">恢复</button></div></article>`).join("");
  const markRows=backendMarkTrash.map(mark=>`<article class="trash-row"><div><small>重要节点 · 删除于 ${mark.deleted_at?new Date(mark.deleted_at).toLocaleDateString("zh-CN"):"最近"}</small><strong>${escapeHtml(mark.title)}</strong><small>${escapeHtml(projectName(mark.project_id))}</small></div><div class="trash-actions"><button class="secondary-button" data-restore-mark="${mark.id}">恢复</button></div></article>`).join("");
- box.innerHTML=localRows+backendRows+markRows||'<p class="empty-state">回收站是空的。暂时没有需要处理的记录。</p>';
+ box.innerHTML=backendRows+markRows||'<p class="empty-state">回收站是空的。暂时没有需要处理的记录。</p>';
 }
 let deleteConfirmResolver=null;
 function askDeleteConfirmation({title="确认删除",message="确定要将这条内容移入回收站吗？",action="移入回收站",permanent=false}={}){
@@ -975,16 +966,15 @@ document.querySelector("[data-delete-cancel]")?.addEventListener("click",()=>clo
 document.querySelector("[data-delete-accept]")?.addEventListener("click",()=>closeDeleteConfirmation(true));
 $("#delete-confirm-dialog")?.addEventListener("click",event=>{if(event.target.id==="delete-confirm-dialog")closeDeleteConfirmation(false);});
 $("#delete-confirm-dialog")?.addEventListener("cancel",event=>{event.preventDefault();closeDeleteConfirmation(false);});
-async function permanentDelete(index){if(!trash[index])return;const accepted=await askDeleteConfirmation({title:"永久删除这条记录？",message:"永久删除后将无法恢复。确定要继续吗？",action:"永久删除",permanent:true});if(!accepted||!trash[index])return;const group=trash[index].group;trash=trash.filter(x=>x.group!==group);persistState();renderTrash();}
 function showProjectActionsMenu(projectId,trigger){
  const menu=$("#item-menu"),project=projectById(projectId);if(!menu||!project)return;
  const addItem=project.archived_at?"":`<button class="project-menu-item" data-action="new-activity" data-project-id="${project.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>记录活动</span></button>`;
  const archiveItem=project.archived_at?`<button class="project-menu-item" data-restore-project="${project.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v6h8V4M9 20v-6h6v6"/></svg><span>恢复项目</span></button>`:`<button class="project-menu-item" data-archive-project="${project.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v4H4zM6 8v12h12V8M10 12h4"/></svg><span>归档项目</span></button>`;
- menu.innerHTML=`${addItem}${archiveItem}<button class="project-menu-item danger" data-delete-direct="project" data-id="${project.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg><span>删除项目</span></button>`;
+ menu.innerHTML=`${addItem}${archiveItem}`;
  const rect=trigger.getBoundingClientRect();menu.hidden=false;menu.classList.add("project-actions-menu");menu.style.left=Math.min(rect.right-190,innerWidth-206)+"px";menu.style.top=Math.min(rect.bottom+7,innerHeight-150)+"px";trigger.setAttribute("aria-expanded","true");
 }
 function showItemMenu(type,id,x,y){
- const menu=$("#item-menu");menu.classList.remove("project-actions-menu");menu.innerHTML=`<button data-menu-edit="${type}" data-id="${id}">✎　编辑可修改内容</button><button class="danger" data-menu-delete="${type}" data-id="${id}">⌫　移入回收站</button>`;
+ const menu=$("#item-menu");menu.classList.remove("project-actions-menu");menu.innerHTML=`<button data-menu-edit="${type}" data-id="${id}">✎　编辑可修改内容</button>${type==="project"?"":`<button class="danger" data-menu-delete="${type}" data-id="${id}">⌫　移入回收站</button>`}`;
  menu.hidden=false;menu.style.left=Math.min(x,innerWidth-210)+"px";menu.style.top=Math.min(y,innerHeight-100)+"px";
 }
 document.addEventListener("contextmenu",e=>{
@@ -1003,17 +993,15 @@ document.addEventListener("click",e=>{
  const archiveButton=e.target.closest("[data-archive-project]");
  if(archiveButton){
   const project=projectById(archiveButton.dataset.archiveProject);if(!project)return;
-  if(backendProjectIds.has(project.id)){
-    window.LifeFlowApi.archiveProject(project.id).then(updated=>{Object.assign(project,updated);showPage("projects");}).catch(error=>alert(error.message||"归档失败"));
-  }else{project.archived_at=new Date().toISOString();persistState();showPage("projects");}
+  if(!backendProjectIds.has(project.id)){alert("项目尚未从后端加载，无法归档。");return;}
+  window.LifeFlowApi.archiveProject(project.id).then(updated=>{Object.assign(project,updated);showPage("projects");}).catch(error=>alert(error.message||"归档失败"));
   return;
 }
  const restoreProject=e.target.closest("[data-restore-project]");
  if(restoreProject){
   const project=projectById(restoreProject.dataset.restoreProject);if(!project)return;
-  if(backendProjectIds.has(project.id)){
-    window.LifeFlowApi.restoreProject(project.id).then(updated=>{Object.assign(project,updated);if(currentPage==="project-detail")showPage("projects");else renderArchive();}).catch(error=>alert(error.message||"恢复项目失败"));
-  }else{delete project.archived_at;persistState();if(currentPage==="project-detail")showPage("projects");else renderArchive();}
+  if(!backendProjectIds.has(project.id)){alert("项目尚未从后端加载，无法恢复。");return;}
+  window.LifeFlowApi.restoreProject(project.id).then(updated=>{Object.assign(project,updated);if(currentPage==="project-detail")showPage("projects");else renderArchive();}).catch(error=>alert(error.message||"恢复项目失败"));
   return;
 }
  const directDelete=e.target.closest("[data-delete-direct]");if(directDelete){const type=directDelete.dataset.deleteDirect,id=directDelete.dataset.id;const activity=type==="activity"?activityById(id):null;const owner=type==="project"?projectById(id):type==="activity"?projectById(activity?.project_id):projectById(marks.find(m=>m.id===id)?.project_id);if(owner?.archived_at)return;const config=type==="project"?{title:"删除这个项目？",message:"项目及其活动记录、重要节点会一起移入回收站。"}:type==="activity"?{title:"删除这条活动记录？",message:"这条活动记录将移入回收站，之后仍可恢复。"}:{title:"删除这个重要节点？",message:"这个重要节点将移入回收站，之后仍可恢复。"};askDeleteConfirmation({...config,action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
@@ -1042,8 +1030,6 @@ document.addEventListener("click",e=>{
   }).catch(error=>alert(error.message||"恢复活动失败"));
   return;
 }
- const restore=e.target.closest("[data-restore]");if(restore){restoreTrash(Number(restore.dataset.restore));return;}
- const permanent=e.target.closest("[data-permanent]");if(permanent){permanentDelete(Number(permanent.dataset.permanent));return;}
  if(!e.target.closest("#item-menu"))$("#item-menu").hidden=true;
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#item-menu").hidden=true;});
