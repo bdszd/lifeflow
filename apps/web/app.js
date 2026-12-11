@@ -395,18 +395,19 @@ function renderProjectDetail() {
     <section class="project-outline project-outline-editable"><h2>项目脉络</h2><p data-inline-edit="project" data-id="${project.id}" data-field="outline">${escapeHtml(project.outline || "这条脉络还没有补充内容。")}</p></section>
     <div class="project-detail-columns">
       <section class="detail-section project-activity-section">
-        <div class="section-heading"><h2>活动记录</h2><span>${rows.length}</span></div>
+        <div class="section-heading"><h2>活动记录</h2></div>
         <div class="project-calendar">
           <div class="project-calendar-header">
             <button type="button" data-project-calendar-prev aria-label="上个月">‹</button>
             <strong>${projectCalendarMonth.slice(0,4)}年${Number(projectCalendarMonth.slice(5,7))}月</strong>
             <button type="button" data-project-calendar-next aria-label="下个月">›</button>
+            <input class="project-calendar-date-picker" type="date" value="${projectCalendarSelectedDate}" aria-label="选择日期">
           </div>
           <div class="project-calendar-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
           <div class="project-calendar-grid">${renderProjectCalendar(rows)}</div>
         </div>
         <div class="project-calendar-records">
-          <div class="project-calendar-records-title">${projectCalendarSelectedDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$1年$2月$3日")}</div>
+          <div class="project-calendar-selected-date"><span>${projectCalendarSelectedDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$1年$2月$3日")}</span></div>
           ${selectedDayRows.length ? selectedDayRows.map(a => `<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${timeText(a.start_at)}${a.end_at ? ` – ${timeText(a.end_at)}` : ""}</span><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(a.content || "")}</small></button>`).join("") : '<p class="empty-state">这一天还没有活动记录。</p>'}
         </div>
         ${undatedRows.length ? `<div class="project-calendar-undated"><span>未记录日期</span>${undatedRows.map(a => `<button class="record-line" data-activity="${a.id}"><strong>${escapeHtml(a.title)}</strong></button>`).join("")}</div>` : ""}
@@ -700,6 +701,13 @@ $("#record-form").addEventListener("submit", event => {
   showPage("marks");
 });
 
+document.addEventListener("change", event => {
+  const picker = event.target.closest(".project-calendar-date-picker");
+  if (!picker || !picker.value) return;
+  projectCalendarSelectedDate = picker.value;
+  projectCalendarMonth = picker.value.slice(0, 7);
+  renderProjectDetail();
+});
 document.addEventListener("click", event => {
   const searchResult = event.target.closest("[data-search-type]");
   if (searchResult) { openSearchResult(searchResult.dataset.searchType, searchResult.dataset.searchId); return; }
