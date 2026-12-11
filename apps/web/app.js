@@ -127,9 +127,8 @@ document.addEventListener("keydown",event=>{
 });
 
 function renderToday() {
-  const isToday = selectedDate === today();
-  $("#selected-date-title").textContent = isToday ? "时间轴" : parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {month:"long",day:"numeric",weekday:"long"});
-  $("#selected-date-subtitle").textContent = isToday ? "几孤风月，屡变星霜。" : parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric"});
+  $("#selected-date-title").textContent = "时间轴";
+  $("#selected-date-subtitle").textContent = parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
   $("#calendar-current").textContent = parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric"});
   renderCalendar();
 
