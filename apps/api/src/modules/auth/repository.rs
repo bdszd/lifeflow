@@ -13,8 +13,19 @@ impl AuthRepository {
     pub async fn create_initial_user(&self, username: &str, password: &str) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let salt = SaltString::generate(&mut OsRng);
         let password_hash = Argon2::default().hash_password(password.as_bytes(), &salt)?.to_string();
-        sqlx::query("INSERT INTO users (username, password_hash) VALUES ($1, $2) ON CONFLICT DO NOTHING")
+        let inserted = sqlx::query("INSERT INTO users (username, password_hash) VALUES ($1, $2) ON CONFLICT DO NOTHING")
             .bind(username).bind(password_hash).execute(self.database.pool()).await?;
+        if inserted.rows_affected() == 0 {
+            let configured_user_exists: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM users WHERE username = $1)"
+            ).bind(username).fetch_one(self.database.pool()).await?;
+            if !configured_user_exists {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::AlreadyExists,
+                    "a different LifeFlow account already exists; configured username does not match",
+                ).into());
+            }
+        }
         Ok(())
     }
 
