@@ -67,6 +67,7 @@ function persistState() {
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const projectById = id => projects.find(project => project.id === id);
 const projectName = id => projectById(id)?.name || "未知项目";
+const isArchivedProject = id => Boolean(projectById(id)?.archived_at);
 const activityById = id => activities.find(activity => activity.id === id);
 const dateText = value => value ? parseLocalDate(value.slice(0, 10)).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"}) : "时间未记录";
 const timeText = value => value ? value.slice(11, 16) : "时间未记录";
@@ -382,6 +383,7 @@ function ensureProjectOutlineVersions(project){if(!Array.isArray(project.outline
 function selectedOutlineVersion(project){const versions=ensureProjectOutlineVersions(project);return versions.find(v=>v.version===project.current_outline_version)||versions[0];}
 function renderProjectDetail(){
  const project=projectById(selectedProjectId);if(!project){showPage("projects");return;}
+ const archived=Boolean(project.archived_at);
  const versions=ensureProjectOutlineVersions(project),currentVersion=selectedOutlineVersion(project),displayedVersion=versions.find(v=>v.version===project.selected_outline_version)||currentVersion,isCurrent=displayedVersion.version===currentVersion.version;
  const rows=activities.filter(a=>a.project_id===project.id).sort((a,b)=>(b.start_at||"").localeCompare(a.start_at||""));
  const datedRows=rows.filter(a=>a.start_at&&/^\d{4}-\d{2}-\d{2}/.test(a.start_at));
@@ -389,8 +391,8 @@ function renderProjectDetail(){
  const selectedDayRows=datedRows.filter(a=>a.start_at.slice(0,10)===projectCalendarSelectedDate).sort((a,b)=>(a.start_at||"").localeCompare(b.start_at||"")),undatedRows=rows.filter(a=>!a.start_at),projectMarks=marks.filter(m=>m.project_id===project.id).sort((a,b)=>(b.marked_at||"").localeCompare(a.marked_at||""));
  const outlineText=displayedVersion.content||"这条脉络还没有补充内容。",outlineLines=outlineText.split("\n").length;
  $("#project-detail-content").innerHTML=`
- <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable"><div class="project-eyebrow-row"><p class="eyebrow">PROJECT</p><div class="project-detail-tags">${(project.tags||[]).map(id=>tags.find(t=>t.id===id)).filter(Boolean).map(t=>`<button type="button" class="tag-chip project-detail-tag-button" data-edit="project" data-id="${project.id}" aria-label="编辑项目标签：${escapeHtml(t.name)}">${escapeHtml(t.name)}</button>`).join("")||`<button type="button" class="tag-chip project-detail-tag-button project-detail-tag-empty" data-edit="project" data-id="${project.id}">添加标签</button>`}</div></div><h1 data-inline-edit="project" data-id="${project.id}" data-field="name">${escapeHtml(project.name)}</h1><p class="subheading" data-inline-edit="project" data-id="${project.id}" data-field="description">${escapeHtml(project.description||"尚未补充项目描述")}</p></div><div class="detail-actions project-detail-actions"><div class="project-action-menu-wrap"><button type="button" class="primary-button project-action-menu-trigger" data-project-actions="${project.id}" aria-haspopup="true" aria-expanded="false">记录选项 <span aria-hidden="true">⌄</span></button></div></div></div>
- <section class="project-outline project-outline-editable"><div class="project-outline-heading"><h2>项目脉络</h2><div class="outline-version-controls"><label class="outline-version-picker"><select data-outline-version aria-label="选择项目脉络版本">${versions.map(v=>`<option value="${v.version}" ${v.version===displayedVersion.version?"selected":""}>v${v.version}${v.version===currentVersion.version?" · 当前":""}</option>`).join("")}</select><span aria-hidden="true">▾</span></label><button type="button" class="secondary-button outline-create-version" data-create-outline-version>创建新版本</button></div></div><button type="button" class="project-outline-preview markdown-content ${outlineLines>5?"is-collapsed":""}" data-open-outline>${renderMarkdown(outlineText)}</button><div class="project-outline-footer"><span>v${displayedVersion.version}${isCurrent?" · 当前版本":" · 历史存档"}</span></div></section>
+ <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable"><div class="project-eyebrow-row"><p class="eyebrow">PROJECT</p><div class="project-detail-tags">${(project.tags||[]).map(id=>tags.find(t=>t.id===id)).filter(Boolean).map(t=>`<button type="button" class="tag-chip project-detail-tag-button" ${archived?"":`data-edit="project" data-id="${project.id}"`} aria-label="项目标签：${escapeHtml(t.name)}">${escapeHtml(t.name)}</button>`).join("")||`<button type="button" class="tag-chip project-detail-tag-button project-detail-tag-empty" ${archived?"":`data-edit="project" data-id="${project.id}"`}>${archived?"无标签":"添加标签"}</button>`}</div></div><h1 ${archived?"":`data-inline-edit="project" data-id="${project.id}" data-field="name"`}>${escapeHtml(project.name)}</h1><p class="subheading" ${archived?"":`data-inline-edit="project" data-id="${project.id}" data-field="description"`}>${escapeHtml(project.description||"尚未补充项目描述")}</p></div>${archived?`<span class="archive-readonly-label">档案室 · 只读</span>`:`<div class="detail-actions project-detail-actions"><div class="project-action-menu-wrap"><button type="button" class="primary-button project-action-menu-trigger" data-project-actions="${project.id}" aria-haspopup="true" aria-expanded="false">记录选项 <span aria-hidden="true">⌄</span></button></div></div>`}</div>
+ <section class="project-outline project-outline-editable"><div class="project-outline-heading"><h2>项目脉络</h2><div class="outline-version-controls"><label class="outline-version-picker"><select ${archived?"disabled":""} data-outline-version aria-label="选择项目脉络版本">${versions.map(v=>`<option value="${v.version}" ${v.version===displayedVersion.version?"selected":""}>v${v.version}${v.version===currentVersion.version?" · 当前":""}</option>`).join("")}</select><span aria-hidden="true">▾</span></label>${archived?"":`<button type="button" class="secondary-button outline-create-version" data-create-outline-version>创建新版本</button>`}</div></div><button type="button" class="project-outline-preview markdown-content ${outlineLines>5?"is-collapsed":""}" ${archived?"":`data-open-outline`}>${renderMarkdown(outlineText)}</button><div class="project-outline-footer"><span>v${displayedVersion.version}${isCurrent?" · 当前版本":" · 历史存档"}</span></div></section>
  <div class="project-detail-columns"><section class="detail-section project-activity-section"><div class="section-heading"><h2>活动记录</h2></div><div class="project-calendar"><div class="project-calendar-header"><button type="button" data-project-calendar-prev aria-label="上个月">‹</button><button type="button" data-project-calendar-next aria-label="下个月">›</button><input class="project-calendar-date-picker" type="date" value="${projectCalendarSelectedDate}" aria-label="选择日期"></div><div class="project-calendar-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="project-calendar-grid">${renderProjectCalendar(rows)}</div></div><div class="project-calendar-records"><div class="project-calendar-selected-date"><span>${projectCalendarSelectedDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/,"$1年$2月$3日")}</span></div>${selectedDayRows.length?selectedDayRows.map(a=>`<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${timeText(a.start_at)}${a.end_at?` – ${timeText(a.end_at)}`:""}</span><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(a.content||"")}</small></button>`).join(""):'<p class="empty-state">这一天还没有活动记录。</p>'}</div>${undatedRows.length?`<div class="project-calendar-undated"><span>未记录日期</span>${undatedRows.map(a=>`<button class="record-line" data-activity="${a.id}"><strong>${escapeHtml(a.title)}</strong></button>`).join("")}</div>`:""}</section><section class="detail-section"><div class="section-heading"><h2>重要节点</h2><span>${projectMarks.length}</span></div>${projectMarks.length?projectMarks.map(m=>`<button class="record-line mark-line" data-mark="${m.id}"><span class="record-line-date">${escapeHtml(m.marked_at||"日期未记录")}</span><strong>${escapeHtml(m.title)}</strong><small>查看节点 ↗</small></button>`).join(""):'<p class="empty-state">还没有主动标记的重要节点。</p>'}</section></div>`;
 }
 function renderMarkdown(source){
@@ -405,7 +407,7 @@ function renderMarkdown(source){
  const ul=line.match(/^\s*[-*+]\s+(.+)$/),ol=line.match(/^\s*\d+[.)]\s+(.+)$/);if(ul||ol){fp();let kind=ul?"ul":"ol";if(list!==kind){fl();out.push("<"+kind+">");list=kind;}out.push("<li>"+inl((ul||ol)[1])+"</li>");continue;}fl();p.push(line);
  }fp();fl();if(code)out.push("<pre><code>"+esc(cb.join("\n"))+"</code></pre>");return out.join("")||'<p>这条脉络还没有补充内容。</p>';
 }
-function openOutlineEditor(project,version,editable=true){$("#outline-dialog-title").textContent=`项目脉络 · v${version.version}`;$("#outline-version-label").textContent=editable?"当前版本 · 可编辑":"历史版本 · 只读";$("#outline-content").value=version.content||"";$("#outline-content").readOnly=!editable;$("#outline-save").hidden=!editable;$("#outline-toolbar").hidden=!editable;$("#outline-live-preview").hidden=true;$("#outline-content").hidden=false;$("#outline-preview-toggle").textContent="预览";$("#outline-dialog").dataset.projectId=project.id;$("#outline-dialog").dataset.version=String(version.version);$("#outline-dialog").showModal();}
+function openOutlineEditor(project,version,editable=true){editable=editable&&!project.archived_at;$("#outline-dialog-title").textContent=`项目脉络 · v${version.version}`;$("#outline-version-label").textContent=editable?"当前版本 · 可编辑":"历史版本 · 只读";$("#outline-content").value=version.content||"";$("#outline-content").readOnly=!editable;$("#outline-save").hidden=!editable;$("#outline-toolbar").hidden=!editable;$("#outline-live-preview").hidden=true;$("#outline-content").hidden=false;$("#outline-preview-toggle").textContent="预览";$("#outline-dialog").dataset.projectId=project.id;$("#outline-dialog").dataset.version=String(version.version);$("#outline-dialog").showModal();}
 function openActivity(id, fromPage = currentPage) {
   if (!activityById(id)) return;
   selectedActivityId = id;
@@ -471,6 +473,7 @@ function renderReview() {
   const activeProjectIds = new Set(activeProjects.map(p => p.id));
   const activeActivities = activities.filter(a => activeProjectIds.has(a.project_id));
   const activeMarks = marks.filter(m => activeProjectIds.has(m.project_id));
+  const allActivities = activities;
   $("#review-stats").innerHTML = [
     ["项目", activeProjects.length],
     ["活动", activeActivities.length],
@@ -483,21 +486,20 @@ function renderReview() {
   for (let i = 5; i >= 0; i--) {
     const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const key = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}`;
-    months.push({key, label:`${date.getMonth()+1}月`, count:activeActivities.filter(a => a.start_at?.startsWith(key)).length});
+    months.push({key, label:`${date.getMonth()+1}月`, count:allActivities.filter(a => a.start_at?.startsWith(key)).length});
   }
   const max = Math.max(1, ...months.map(m => m.count));
   $("#month-chart").innerHTML = months.map(m => `<div class="month-column"><span class="month-count">${m.count || ""}</span><div class="month-bar-track"><i style="height:${m.count ? Math.max(5, m.count/max*100) : 0}%"></i></div><small>${m.label}</small></div>`).join("");
-  $("#project-review-list").innerHTML = activeProjects.map(project => {
-    const count = activeActivities.filter(a => a.project_id === project.id).length;
-    const width = activeActivities.length ? count / activeActivities.length * 100 : 0;
+  $("#project-review-list").innerHTML = projects.map(project => {
+    const count = allActivities.filter(a => a.project_id === project.id).length;
+    const width = allActivities.length ? count / allActivities.length * 100 : 0;
     return `<div class="project-review-row"><span>${escapeHtml(project.name)}</span><div><i style="width:${width}%"></i></div><small>${count}</small></div>`;
   }).join("");
 }
 
 function reviewActivityCounts(year) {
   const counts = new Map();
-  const activeProjectIds = new Set(projects.filter(p => !p.archived_at).map(p => p.id));
-  activities.filter(activity => activeProjectIds.has(activity.project_id)).forEach(activity => {
+  activities.forEach(activity => {
     if (!activity.start_at) return;
     const date = activity.start_at.slice(0,10);
     if (date.startsWith(String(year))) counts.set(date, (counts.get(date) || 0) + 1);
@@ -538,8 +540,7 @@ function renderReviewCalendar() {
 }
 function renderReviewSelectedDay() {
   const date=reviewSelectedDate;
-  const activeProjectIds = new Set(projects.filter(p => !p.archived_at).map(p => p.id));
-  const rows=activities.filter(a=>activeProjectIds.has(a.project_id)&&a.start_at&&a.start_at.slice(0,10)===date).sort(sortActivities);
+  const rows=activities.filter(a=>a.start_at&&a.start_at.slice(0,10)===date).sort(sortActivities);
   $("#review-selected-date").textContent=parseLocalDate(date).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
   if(!rows.length){
     $("#review-day-timeline").innerHTML='<div class="review-day-empty">这一天没有活动记录。</div>';
@@ -563,7 +564,7 @@ function renderReviewSelectedDay() {
 
 
 function beginInlineEdit(el,event){
- if(el.isContentEditable)return;
+ if(el.isContentEditable || isArchivedProject(el.dataset.id))return;
  const type=el.dataset.inlineEdit,id=el.dataset.id,field=el.dataset.field;
  const item=type==="project"?projectById(id):type==="activity"?activityById(id):marks.find(x=>x.id===id);
  if(!item)return;
@@ -591,7 +592,7 @@ function editField(label,name,value,type="text"){return `<label>${label}<${type=
 let editingItem=null;
 function openEdit(type,id){
  const item=type==="project"?projectById(id):(type==="activity"||type==="reflection"||type==="correction")?activityById(id):marks.find(x=>x.id===id);
- if(!item)return;editingItem={type,id};
+ if(!item || (type==="project" ? Boolean(item.archived_at) : isArchivedProject(item.project_id)))return;editingItem={type,id};
  let fields="";
  if(type==="project")fields=editField("项目名称","name",item.name)+editField("项目描述","description",item.description,"textarea")+`<fieldset class="edit-project-tags"><legend>项目标签</legend><div class="tag-options">${tags.map(tag=>`<label class="tag-option"><input type="checkbox" name="project_tags" value="${tag.id}" ${(item.tags||[]).includes(tag.id)?"checked":""}><span>${escapeHtml(tag.name)}</span></label>`).join("")||"暂无可选标签"}</div></fieldset>`;
  if(type==="reflection")fields=editField("我的心得","reflection",item.reflection,"textarea");
@@ -794,7 +795,7 @@ $("#record-form").addEventListener("submit", event => {
 });
 
 document.addEventListener("change",event=>{
- const versionPicker=event.target.closest("[data-outline-version]");if(versionPicker){const p=projectById(selectedProjectId);if(!p)return;p.selected_outline_version=Number(versionPicker.value);renderProjectDetail();return;}
+ const versionPicker=event.target.closest("[data-outline-version]");if(versionPicker){const p=projectById(selectedProjectId);if(!p||p.archived_at)return;p.selected_outline_version=Number(versionPicker.value);renderProjectDetail();return;}
  const picker = event.target.closest(".project-calendar-date-picker");
   if (!picker || !picker.value) return;
   projectCalendarSelectedDate = picker.value;
@@ -813,8 +814,8 @@ document.addEventListener("click", event => {
   if (pageButton) { event.preventDefault(); showPage(pageButton.dataset.page); return; }
   const actionButton = event.target.closest("[data-action]");
   if (actionButton) { $("#item-menu").hidden=true; openDialog(actionButton.dataset.action.replace("new-", ""), actionButton.dataset.projectId || selectedProjectId); return; }
-  const createVersion=event.target.closest("[data-create-outline-version]");if(createVersion){const p=projectById(selectedProjectId);if(!p)return;const vs=ensureProjectOutlineVersions(p),latest=Math.max(...vs.map(v=>Number(v.version)||0)),base=vs.find(v=>v.version===p.current_outline_version)||vs[0],next={version:latest+1,content:base.content||"",created_at:new Date().toISOString()};p.outline_versions.push(next);p.current_outline_version=next.version;p.selected_outline_version=next.version;p.outline=next.content;persistState();renderProjectDetail();openOutlineEditor(p,next,true);return;}
-  if(event.target.closest("[data-open-outline]")){const p=projectById(selectedProjectId);if(!p)return;const v=ensureProjectOutlineVersions(p).find(v=>v.version===p.selected_outline_version)||selectedOutlineVersion(p);openOutlineEditor(p,v,v.version===p.current_outline_version);return;}
+  const createVersion=event.target.closest("[data-create-outline-version]");if(createVersion){const p=projectById(selectedProjectId);if(!p||p.archived_at)return;const vs=ensureProjectOutlineVersions(p),latest=Math.max(...vs.map(v=>Number(v.version)||0)),base=vs.find(v=>v.version===p.current_outline_version)||vs[0],next={version:latest+1,content:base.content||"",created_at:new Date().toISOString()};p.outline_versions.push(next);p.current_outline_version=next.version;p.selected_outline_version=next.version;p.outline=next.content;persistState();renderProjectDetail();openOutlineEditor(p,next,true);return;}
+  if(event.target.closest("[data-open-outline]")){const p=projectById(selectedProjectId);if(!p||p.archived_at)return;const v=ensureProjectOutlineVersions(p).find(v=>v.version===p.selected_outline_version)||selectedOutlineVersion(p);openOutlineEditor(p,v,v.version===p.current_outline_version);return;}
   if(event.target.closest("[data-edit-outline]")){const p=projectById(selectedProjectId);if(p)openOutlineEditor(p,selectedOutlineVersion(p),true);return;}
   const projectCalendarDate = event.target.closest("[data-project-calendar-date]");
   if (projectCalendarDate) {
