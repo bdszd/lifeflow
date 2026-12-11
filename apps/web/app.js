@@ -411,7 +411,7 @@ function renderProjectDetail(){
   const activityCount=day.activities.length,markCount=day.marks.length;
   const previewTitle=day.marks[0]?.title||day.activities[0]?.title||"记录";
   const previewMeta=[activityCount?`${activityCount} 条活动`:"",markCount?`${markCount} 个重要节点`:""].filter(Boolean).join(" · ");
-  return `<button type="button" class="project-trajectory-node ${markCount?"has-mark":""} ${selected?"is-selected":""}" style="--node-x:${x.toFixed(3)}%;--node-size:${size}px;--node-brightness:${brightness.toFixed(2)}" data-trajectory-date="${day.date}" aria-label="${day.date}，${activityCount} 条活动，${markCount} 个重要节点" aria-pressed="${selected}"><span class="project-trajectory-node-core"></span><span class="project-trajectory-tooltip"><strong>${day.date}</strong><b>${escapeHtml(previewTitle)}${(activityCount+markCount)>1?` 等 ${activityCount+markCount} 项`:""}</b><small>${previewMeta}</small></span></button>`;
+  return `<button type="button" class="project-trajectory-node ${markCount?"has-mark":""} ${selected?"is-selected":""}" style="--node-x:${x.toFixed(3)}%;--node-size:${size}px;--node-brightness:${brightness.toFixed(2)};--node-count:${total}" data-trajectory-date="${day.date}" data-tooltip-title="${escapeHtml(previewTitle)}${(activityCount+markCount)>1?` 等 ${activityCount+markCount} 项`:""}" data-tooltip-meta="${previewMeta}" aria-label="${day.date}，${activityCount} 条活动，${markCount} 个重要节点" aria-pressed="${selected}"><span class="project-trajectory-node-core"><i></i></span></button>`;
  }).join("");
  const selectedTrajectoryDay=trajectoryDays.find(day=>day.date===projectTrajectorySelectedDate);
  const trajectoryDetails=selectedTrajectoryDay?`<div class="project-trajectory-details"><div class="project-trajectory-details-heading"><strong>${selectedTrajectoryDay.date.replace(/^(\\d{4})-(\\d{2})-(\\d{2})$/,"$1年$2月$3日")}</strong><button type="button" class="project-trajectory-close" data-trajectory-close aria-label="收起详情">×</button></div><div class="project-trajectory-detail-items">${selectedTrajectoryDay.activities.map(activity=>`<button type="button" class="project-trajectory-detail-item" data-activity="${escapeHtml(activity.id)}"><i class="trajectory-activity-dot"></i><span><strong>${escapeHtml(activity.title)}</strong><small>活动记录 · ${timeText(activity.start_at)}</small></span><b>↗</b></button>`).join("")}${selectedTrajectoryDay.marks.map(mark=>`<button type="button" class="project-trajectory-detail-item is-mark" data-mark="${escapeHtml(mark.id)}"><i class="trajectory-mark-diamond"></i><span><strong>${escapeHtml(mark.title)}</strong><small>重要节点</small></span><b>↗</b></button>`).join("")}</div></div>`:"";
@@ -893,6 +893,23 @@ document.addEventListener("change",event=>{
   projectCalendarMonth = picker.value.slice(0, 7);
   renderProjectDetail();
 });
+function showTrajectoryTooltip(node){
+ if(!node)return;
+ let tip=document.getElementById("project-trajectory-float");
+ if(!tip){tip=document.createElement("div");tip.id="project-trajectory-float";tip.className="project-trajectory-float";tip.setAttribute("role","tooltip");document.body.appendChild(tip);}
+ tip.innerHTML=`<span>${escapeHtml(node.dataset.trajectoryDate||"")}</span><strong>${escapeHtml(node.dataset.tooltipTitle||"记录")}</strong><small>${escapeHtml(node.dataset.tooltipMeta||"")}</small>`;
+ const r=node.getBoundingClientRect();tip.style.left="0px";tip.style.top="0px";tip.classList.add("is-visible");
+ const box=tip.getBoundingClientRect();let left=r.left+r.width/2-box.width/2;left=Math.max(12,Math.min(window.innerWidth-box.width-12,left));
+ let top=r.top-box.height-13;if(top<10)top=Math.min(window.innerHeight-box.height-10,r.bottom+13);
+ tip.style.left=left+"px";tip.style.top=top+"px";
+}
+function hideTrajectoryTooltip(){document.getElementById("project-trajectory-float")?.classList.remove("is-visible");}
+document.addEventListener("pointerover",event=>{const node=event.target.closest?.("[data-trajectory-date]");if(node)showTrajectoryTooltip(node);});
+document.addEventListener("pointerout",event=>{const node=event.target.closest?.("[data-trajectory-date]");if(node&&!node.contains(event.relatedTarget))hideTrajectoryTooltip();});
+document.addEventListener("focusin",event=>{const node=event.target.closest?.("[data-trajectory-date]");if(node)showTrajectoryTooltip(node);});
+document.addEventListener("focusout",event=>{if(event.target.closest?.("[data-trajectory-date]"))hideTrajectoryTooltip();});
+window.addEventListener("scroll",hideTrajectoryTooltip,true);
+window.addEventListener("resize",hideTrajectoryTooltip);
 document.addEventListener("click", event => {
   const searchResult = event.target.closest("[data-search-type]");
   if (searchResult) { openSearchResult(searchResult.dataset.searchType, searchResult.dataset.searchId); return; }
