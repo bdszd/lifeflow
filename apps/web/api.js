@@ -75,6 +75,10 @@
     return listAll("/api/activities", {project_id:id});
   }
 
+  async function listMarks() {
+    return listAll("/api/marks");
+  }
+
   async function listMarksForProject(id) {
     return listAll("/api/marks", {project_id:id});
   }
@@ -104,5 +108,5 @@
     return payload.data;
   }
 
-  window.LifeFlowApi = {listActivities, listActivitiesForDate, listProjects, getProject, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, deleteActivity, restoreActivity};
+  window.LifeFlowApi = {listActivities, listActivitiesForDate, listProjects, getProject, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, deleteActivity, restoreActivity};
 })();
