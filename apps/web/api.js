@@ -1,6 +1,7 @@
 (() => {
-  const configuredBase = window.LIFEFLOW_API_BASE || "http://127.0.0.1:8080";
-  const baseUrl = configuredBase.endsWith("/") ? configuredBase.slice(0, -1) : configuredBase;
+  const configuredBase = (window.LIFEFLOW_API_BASE || "").trim();
+  const isLocalDevelopment = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  const baseUrl = (configuredBase || (isLocalDevelopment ? "http://127.0.0.1:8080" : "")).replace(/\\/$/, "");
   const AUTH_TOKEN_KEY = "lifeflow.auth.token";
   const getAccessToken = () => sessionStorage.getItem(AUTH_TOKEN_KEY);
   const setAccessToken = token => sessionStorage.setItem(AUTH_TOKEN_KEY, token);
@@ -9,7 +10,14 @@
   const notifyAuthRequired = () => window.dispatchEvent(new CustomEvent("lifeflow:auth-required"));
 
   async function request(path, options = {}) {
-    const response = await fetch(`${baseUrl}${path}`, {
+    if (!baseUrl) {
+      const error = new Error("LifeFlow 云端 API 尚未配置，请稍后再试。");
+      error.code = "API_NOT_CONFIGURED";
+      throw error;
+    }
+    let response;
+    try {
+      response = await fetch(`${baseUrl}${path}`, {
       ...options,
       headers: {
         Accept: "application/json",
@@ -17,7 +25,12 @@
         ...(options.body ? {"Content-Type":"application/json"} : {}),
         ...(options.headers || {})
       }
-    });
+      });
+    } catch (cause) {
+      const error = new Error("暂时无法连接 LifeFlow 服务，请检查网络或稍后重试。");
+      error.cause = cause;
+      throw error;
+    }
     const payload = await response.json().catch(() => null);
     if (response.status === 401 && path !== "/api/auth/login") {
       clearAccessToken();
