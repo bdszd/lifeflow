@@ -11,5 +11,5 @@ pub fn public_routes() -> Router<AppState> {
 }
 
 pub fn protected_routes() -> Router<AppState> {
-    Router::new().route("/logout", post(handlers::logout))
+    Router::new().route("/logout", post(handlers::logout)).route("/me", axum::routing::get(handlers::me))
 }
