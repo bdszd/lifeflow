@@ -471,6 +471,64 @@ function renderMarkDetail() {
 }
 let reviewCalendarYear = Number(today().slice(0,4));
 let reviewSelectedDate = today();
+let reviewWeekOffset = 0;
+let reviewWeekProjectFilter = null;
+
+function getReviewWeekRange() {
+  const now = parseLocalDate(today());
+  const mondayOffset = (now.getDay() + 6) % 7;
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset + reviewWeekOffset * 7);
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+  return {start, end, startKey:localDateString(start), endKey:localDateString(new Date(end.getFullYear(),end.getMonth(),end.getDate()-1))};
+}
+function getActivityWeekMinutes(activity, start, end) {
+  if (!activity.start_at || !activity.end_at) return 0;
+  const activityStart = new Date(activity.start_at);
+  const activityEnd = new Date(activity.end_at);
+  if (!Number.isFinite(activityStart.getTime()) || !Number.isFinite(activityEnd.getTime()) || activityEnd <= activityStart) return 0;
+  return Math.max(0, Math.min(activityEnd.getTime(), end.getTime()) - Math.max(activityStart.getTime(), start.getTime())) / 60000;
+}
+function renderReviewWeek() {
+  const {start,end,startKey,endKey}=getReviewWeekRange();
+  const dateOptions={month:"short",day:"numeric"};
+  $("#review-week-label").textContent=`${start.toLocaleDateString("zh-CN",dateOptions)} — ${new Date(end.getFullYear(),end.getMonth(),end.getDate()-1).toLocaleDateString("zh-CN",dateOptions)}`;
+  const totals=new Map();
+  const timedRows=[];
+  activities.forEach(activity=>{
+    const minutes=getActivityWeekMinutes(activity,start,end);
+    if(minutes<=0)return;
+    const project=projectById(activity.project_id);
+    const key=activity.project_id;
+    totals.set(key,(totals.get(key)||0)+minutes);
+    timedRows.push({activity,minutes,project});
+  });
+  const sorted=[...totals.entries()].sort((a,b)=>b[1]-a[1]);
+  const totalMinutes=sorted.reduce((sum,row)=>sum+row[1],0);
+  $("#review-week-total").textContent=formatDuration(totalMinutes)||"0 分钟";
+  $("#review-week-projects").innerHTML=sorted.length?sorted.map(([projectId,minutes])=>{
+    const project=projectById(projectId);
+    const tone=["green","orange","blue"].includes(project?.tone)?project.tone:"green";
+    const percent=totalMinutes?minutes/totalMinutes*100:0;
+    const active=reviewWeekProjectFilter===projectId;
+    return `<button type="button" class="review-week-project ${active?"is-selected":""}" data-week-project="${escapeHtml(projectId)}" aria-pressed="${active}">
+      <span class="review-week-project-top"><strong><i class="project-dot symbol-${tone}"></i>${escapeHtml(project?.name||"未知项目")}${project?.archived_at?" · 已归档":""}</strong><span>${formatDuration(minutes)}</span></span>
+      <span class="review-week-bar"><i class="tone-${tone}" style="width:${percent.toFixed(2)}%"></i></span>
+      <span class="review-week-project-bottom"><small>${percent.toFixed(1)}%</small></span>
+    </button>`;
+  }).join(""):'<div class="review-day-empty">这一周还没有可统计的计时记录。</div>';
+  const visibleRows=timedRows.filter(row=>!reviewWeekProjectFilter||row.activity.project_id===reviewWeekProjectFilter).sort((a,b)=>new Date(a.activity.start_at)-new Date(b.activity.start_at));
+  $("#review-week-record-heading").textContent=reviewWeekProjectFilter?projectName(reviewWeekProjectFilter):"本周活动";
+  $("#review-week-records").innerHTML=visibleRows.length?visibleRows.map(({activity,minutes})=>{
+    const startAt=new Date(activity.start_at);
+    const endAt=new Date(activity.end_at);
+    const sameDay=localDateString(startAt)===localDateString(endAt);
+    const dateLabel=startAt.toLocaleDateString("zh-CN",{month:"numeric",day:"numeric",weekday:"short"});
+    const timeLabel=sameDay?`${timeText(activity.start_at)} – ${timeText(activity.end_at)}`:`${dateLabel} ${timeText(activity.start_at)} 起`;
+    return `<button type="button" class="review-week-record" data-activity="${escapeHtml(activity.id)}">
+      <span class="review-week-record-date">${dateLabel}</span><span class="review-week-record-copy"><strong>${escapeHtml(activity.title)}</strong><small>${escapeHtml(projectName(activity.project_id))} · ${timeLabel}</small></span><span class="review-week-record-duration">${formatDuration(minutes)}</span>
+    </button>`;
+  }).join(""):'<div class="review-day-empty">这周没有完整记录起止时间的活动。</div>';
+}
 
 function renderReview() {
   const activeProjects = projects.filter(p => !p.archived_at);
@@ -485,6 +543,7 @@ function renderReview() {
   ].map(([label, value]) => `<article><span>${label}</span><strong>${value}</strong></article>`).join("");
   renderReviewCalendar();
   renderReviewSelectedDay();
+  renderReviewWeek();
   const months = [];
   const now = parseLocalDate(today());
   for (let i = 5; i >= 0; i--) {
@@ -904,6 +963,15 @@ document.addEventListener("click", event => { if (!event.target.closest(".calend
 $("#review-calendar-grid").addEventListener("click",event=>{const button=event.target.closest("[data-review-date]");if(!button)return;reviewSelectedDate=button.dataset.reviewDate;renderReviewCalendar();renderReviewSelectedDay();});
 $("#review-year-prev").addEventListener("click",()=>{reviewCalendarYear--;renderReviewCalendar();});
 $("#review-year-next").addEventListener("click",()=>{reviewCalendarYear++;renderReviewCalendar();});
+$("#review-week-prev").addEventListener("click",()=>{reviewWeekOffset--;reviewWeekProjectFilter=null;renderReviewWeek();});
+$("#review-week-next").addEventListener("click",()=>{reviewWeekOffset++;reviewWeekProjectFilter=null;renderReviewWeek();});
+$("#review-week-projects").addEventListener("click",event=>{
+  const button=event.target.closest("[data-week-project]");
+  if(!button)return;
+  const id=button.dataset.weekProject;
+  reviewWeekProjectFilter=reviewWeekProjectFilter===id?null:id;
+  renderReviewWeek();
+});
 $("#activity-back").addEventListener("click", () => showPage(activityReturnPage));
 $("#mark-back").addEventListener("click", () => showPage(markReturnPage));
 $("#today-label").textContent = new Date().toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
