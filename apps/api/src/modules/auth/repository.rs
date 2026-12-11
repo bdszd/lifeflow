@@ -13,7 +13,7 @@ impl AuthRepository {
     pub async fn create_initial_user(&self, username: &str, password: &str) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let salt = SaltString::generate(&mut OsRng);
         let password_hash = Argon2::default().hash_password(password.as_bytes(), &salt)?.to_string();
-        sqlx::query("INSERT INTO users (username, password_hash) VALUES ($1, $2) ON CONFLICT (username) DO NOTHING")
+        sqlx::query("INSERT INTO users (username, password_hash) VALUES ($1, $2) ON CONFLICT DO NOTHING")
             .bind(username).bind(password_hash).execute(self.database.pool()).await?;
         Ok(())
     }
