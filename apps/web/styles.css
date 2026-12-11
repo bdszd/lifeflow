@@ -1684,9 +1684,9 @@ body{
 .project-trajectory-node[style*="--node-count: 1"] .project-trajectory-node-core{filter:saturate(.82)}
 .project-trajectory-node[style*="--node-count: 2"] .project-trajectory-node-core{background:radial-gradient(circle at 30% 24%,#f0fbff 0%,#b6d9e7 18%,#79a9c6 50%,#527f9f 100%);box-shadow:0 0 0 1px rgba(99,147,179,.25),0 0 13px rgba(115,174,207,.5),0 0 27px rgba(115,174,207,.24)}
 .project-trajectory-node[style*="--node-count: 3"] .project-trajectory-node-core,.project-trajectory-node[style*="--node-count: 4"] .project-trajectory-node-core{background:radial-gradient(circle at 30% 24%,#fbf4ff 0%,#d9c1ed 18%,#aa8bc8 50%,#735c9b 100%);box-shadow:0 0 0 1px rgba(144,111,178,.25),0 0 15px rgba(169,137,208,.55),0 0 30px rgba(169,137,208,.27)}
-.project-trajectory-float{position:fixed;z-index:99999;display:grid;gap:5px;min-width:150px;max-width:230px;padding:11px 14px;border:1px solid rgba(206,226,214,.2);border-radius:12px;background:rgba(30,43,37,.76);backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%);box-shadow:0 12px 34px rgba(23,38,29,.22),0 0 24px rgba(116,185,151,.09);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(4px);transition:opacity .16s ease,transform .16s ease,visibility .16s;color:#f5faf6}
+.project-trajectory-float{position:fixed;z-index:99999;display:grid;gap:4px;max-width:260px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(5px);transition:opacity .16s ease,transform .16s ease,visibility .16s ease;color:var(--ink);text-shadow:0 1px 8px rgba(255,255,255,.72)}
 .project-trajectory-float.is-visible{opacity:1;visibility:visible;transform:translateY(0)}
-.project-trajectory-float>span{font-size:10px;letter-spacing:.4px;color:#b7cbbd}
-.project-trajectory-float>strong{font-size:13px;font-weight:650;line-height:1.4;color:#fff}
-.project-trajectory-float>small{font-size:10px;color:#c3d3c8}
+.project-trajectory-float>span{font-size:10px;letter-spacing:.08em;font-weight:600;color:#82958a}
+.project-trajectory-float>strong{font-size:14px;font-weight:650;line-height:1.4;color:#34483b}
+.project-trajectory-float>small{font-size:11px;color:#819087}
 .project-trajectory-tooltip{display:none!important}
