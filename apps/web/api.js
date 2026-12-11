@@ -106,6 +106,23 @@
     return listAll("/api/projects", includeArchived ? {include_archived:"true"} : {});
   }
 
+  async function listTags() {
+    return listAll("/api/projects/tags");
+  }
+
+  async function createTag(name) {
+    const payload = await request("/api/projects/tags", {method:"POST", body:JSON.stringify({name})});
+    return payload.data;
+  }
+
+  async function deleteTag(id) {
+    await request(`/api/projects/tags/${encodeURIComponent(id)}`, {method:"DELETE"});
+  }
+
+  async function reorderProjects(projectIds) {
+    await request("/api/projects/reorder", {method:"PUT", body:JSON.stringify({project_ids:projectIds})});
+  }
+
   async function listProjectOutlineVersions(id) {
     return listAll(`/api/projects/${encodeURIComponent(id)}/outline-versions`);
   }
@@ -206,5 +223,5 @@
     return payload.data;
   }
 
-  window.LifeFlowApi = {login, getCurrentUser, validateSession, hasAccessToken, logout, changePassword, clearAccessToken, listActivities, listActivitiesForDate, listProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
+  window.LifeFlowApi = {login, getCurrentUser, validateSession, hasAccessToken, logout, changePassword, clearAccessToken, listActivities, listActivitiesForDate, listProjects, listTags, createTag, deleteTag, reorderProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
 })();
