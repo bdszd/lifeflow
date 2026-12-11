@@ -1585,8 +1585,9 @@ body{
 .review-week-total-copy{display:grid;gap:7px}
 .review-week-total-copy>span{color:var(--muted);font-size:14px}
 .review-week-total-copy>strong{color:var(--body);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-.review-week-pie{width:112px;height:112px;flex:none;border-radius:50%;position:relative;isolation:isolate}
-.review-week-pie:after{content:"";position:absolute;inset:28%;border-radius:50%;background:var(--surface,#fff);box-shadow:0 1px 5px rgba(30,45,60,.06)}
+.review-week-pie{width:100%;max-width:560px;margin:0 auto 8px;min-height:180px;color:var(--body)}
+.review-week-pie svg{display:block;width:100%;height:auto;overflow:visible}
+.review-week-pie-empty{padding:42px 0;text-align:center;color:var(--muted);font-size:14px}
 .review-week-projects{display:grid;gap:15px}
 .review-week-project{display:grid;gap:8px;padding:4px 0}
 .review-week-project-top,.review-week-project-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
