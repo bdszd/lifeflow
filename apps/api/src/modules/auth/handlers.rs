@@ -19,7 +19,11 @@ pub async fn login(
         return Err(AppError::bad_request("invalid_credentials", "用户名或密码错误"));
     }
     let repo = AuthRepository::new(state.database);
-    let Some((user_id, password_hash, is_active)) = repo.find_user(input.username.trim()).await? else {
+    let username = input.username.trim();
+    if !repo.register_login_attempt(username).await? {
+        return Err(AppError::too_many_requests());
+    }
+    let Some((user_id, password_hash, is_active)) = repo.find_user(username).await? else {
         return Err(AppError::unauthorized());
     };
     if !is_active {
@@ -29,6 +33,7 @@ pub async fn login(
     if Argon2::default().verify_password(input.password.as_bytes(), &parsed).is_err() {
         return Err(AppError::unauthorized());
     }
+    repo.clear_login_attempts(username).await?;
 
     let mut bytes = [0u8; 32];
     OsRng.fill_bytes(&mut bytes);
