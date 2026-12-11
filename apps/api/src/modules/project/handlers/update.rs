@@ -1,0 +1,26 @@
+use axum::{extract::{Path, State}, Json};
+use uuid::Uuid;
+
+use crate::{
+    common::response::ApiResponse,
+    error::AppError,
+    modules::project::{model::{Project, UpdateProject}, repository::ProjectRepository},
+    state::AppState,
+};
+
+pub async fn update(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(mut input): Json<UpdateProject>,
+) -> Result<Json<ApiResponse<Project>>, AppError> {
+    let name = input.name.trim();
+    if name.is_empty() {
+        return Err(AppError::bad_request("invalid_name", "project name must not be empty"));
+    }
+    input.name = name.to_owned();
+    let row = ProjectRepository::new(state.database)
+        .update(id, input)
+        .await?
+        .ok_or_else(|| AppError::not_found("project_not_found_or_archived", "project was not found or is archived"))?;
+    Ok(Json(ApiResponse::new(row)))
+}
