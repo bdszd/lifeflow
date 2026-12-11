@@ -13,6 +13,7 @@ pub struct Activity {
     pub end_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+    pub deleted_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -39,6 +40,7 @@ pub struct ListActivitiesQuery {
     pub project_id: Option<Uuid>,
     pub from: Option<DateTime<Utc>>,
     pub to: Option<DateTime<Utc>>,
+    pub include_deleted: Option<bool>,
 }
 
 pub fn validate_time_range(start: Option<&DateTime<Utc>>, end: Option<&DateTime<Utc>>) -> bool {
