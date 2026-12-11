@@ -15,5 +15,6 @@ pub async fn list(
     let rows = ProjectRepository::new(state.database)
         .list_outline_versions(project_id)
         .await?;
-    Ok(Json(ListResponse::new(rows, rows.len() as i64, 0)))
+    let count = rows.len() as i64;
+    Ok(Json(ListResponse::new(rows, count, 0)))
 }
