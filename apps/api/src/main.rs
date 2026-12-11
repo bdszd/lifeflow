@@ -28,11 +28,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .expect("LIFEFLOW_ADMIN_USERNAME must be set");
     let admin_password = env::var("LIFEFLOW_ADMIN_PASSWORD")
         .expect("LIFEFLOW_ADMIN_PASSWORD must be set");
-    if admin_password.len() < 12 {
-        return Err("LIFEFLOW_ADMIN_PASSWORD must contain at least 12 bytes".into());
+    if admin_username.trim().is_empty() || admin_username.trim().len() > 64 {
+        return Err("LIFEFLOW_ADMIN_USERNAME must contain 1 to 64 bytes".into());
+    }
+    if admin_password.len() < 12 || admin_password.len() > 1024 {
+        return Err("LIFEFLOW_ADMIN_PASSWORD must contain 12 to 1024 bytes".into());
     }
     AuthRepository::new(database.clone())
-        .create_initial_user(&admin_username, &admin_password)
+        .create_initial_user(admin_username.trim(), &admin_password)
         .await?;
 
     let allowed_origin = env::var("CORS_ALLOWED_ORIGIN")
