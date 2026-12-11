@@ -1575,3 +1575,39 @@ body{
  .review-day-card-heading strong{font-size:13px}
  .review-day-card p{font-size:12px}
 }
+
+/* Weekly project time allocation */
+.review-week-controls{display:flex;align-items:center;gap:10px}
+.review-week-controls strong{min-width:112px;text-align:center;color:var(--body);font-size:13px;font-weight:650}
+.review-week-controls button{width:32px;height:32px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--body);font-size:21px;line-height:1;cursor:pointer}
+.review-week-summary{display:flex;align-items:baseline;justify-content:space-between;padding:3px 0 17px;color:var(--muted);font-size:13px}
+.review-week-summary strong{color:var(--body);font-size:23px;font-weight:700;font-variant-numeric:tabular-nums}
+.review-week-projects{display:grid;gap:13px}
+.review-week-project{display:grid;gap:7px;width:100%;padding:8px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--body);text-align:left;cursor:pointer}
+.review-week-project:hover,.review-week-project.is-selected{background:rgba(255,255,255,.72);border-color:var(--line)}
+.review-week-project-top,.review-week-project-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.review-week-project-top strong{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:650}
+.review-week-project-top>span{flex:none;color:var(--body);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.review-week-project-top .project-dot{width:8px;height:8px}
+.review-week-bar{display:block;height:8px;overflow:hidden;border-radius:99px;background:#edf0ef}
+.review-week-bar i{display:block;height:100%;border-radius:inherit;background:#91ad9a}
+.review-week-bar i.tone-orange{background:#c9a17b}.review-week-bar i.tone-blue{background:#8ca9bd}
+.review-week-project-bottom{color:var(--muted);font-size:11px}
+.review-week-record-section{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.review-week-record-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.review-week-record-heading strong{font-size:14px;font-weight:650;color:var(--body)}
+.review-week-record-heading span{font-size:11px;color:var(--muted)}
+.review-week-record{display:grid;grid-template-columns:70px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:12px 4px;border:0;border-bottom:1px solid rgba(210,220,224,.65);background:transparent;text-align:left;color:var(--body);cursor:pointer}
+.review-week-record:hover{background:rgba(255,255,255,.55)}
+.review-week-record-date{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.review-week-record-copy{display:grid;gap:4px;min-width:0}
+.review-week-record-copy strong{overflow:hidden;font-size:13px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.review-week-record-copy small{overflow:hidden;color:var(--muted);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.review-week-record-duration{color:var(--body);font-size:12px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:600px){
+ .review-week-controls{gap:5px}.review-week-controls strong{min-width:94px;font-size:12px}
+ .review-week-record{grid-template-columns:54px minmax(0,1fr) auto;gap:8px}
+ .review-week-record-date{font-size:11px}
+ .review-week-record-copy small{font-size:10px}
+ .review-week-record-duration{font-size:11px}
+}
