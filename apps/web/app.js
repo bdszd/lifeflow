@@ -793,7 +793,7 @@ async function finishInlineEdit(el,save=true){
  const item=type==="project"?projectById(id):type==="activity"?activityById(id):marks.find(x=>x.id===id);
  const value=save?el.innerText.replace(/\r/g,"").trim():String(el.dataset.originalValue||"");
  if(item&&save&&value!==String(item[field]||"")){
-  if(type==="activity"&&backendProjectIds.has(item.project_id)){
+  if(type==="activity"&&(backendProjectIds.has(item.project_id)||timelineActivities.some(row=>row.id===item.id))){
    try{
     const updated=await window.LifeFlowApi.updateActivity(id,{
       title:field==="title"?value:item.title,
@@ -848,7 +848,7 @@ $("#edit-form").addEventListener("submit",async e=>{
   const start_at=startRaw?new Date(startRaw).toISOString():null,end_at=endRaw?new Date(endRaw).toISOString():null;
   if(!title){alert("活动标题不能为空");return;}
   if(start_at&&end_at&&new Date(end_at)<new Date(start_at)){alert("结束时间不能早于开始时间");return;}
-  if(backendProjectIds.has(item.project_id)){
+  if(backendProjectIds.has(item.project_id)||timelineActivities.some(row=>row.id===item.id)){
     try{
       const updated=await window.LifeFlowApi.updateActivity(item.id,{title,content:String(form.get("content")||"").trim()||null,start_at,end_at});
       Object.assign(item,updated);
@@ -924,7 +924,9 @@ document.addEventListener("contextmenu",e=>{
  if(!target)return;
  const type=target.hasAttribute("data-project")?"project":target.hasAttribute("data-activity")?"activity":"mark";
  const id=target.dataset.project||target.dataset.activity||target.dataset.mark;
- const owner=type==="project"?projectById(id):type==="activity"?projectById(activityById(id)?.project_id):projectById(marks.find(m=>m.id===id)?.project_id);
+ const activity=type==="activity"?activityById(id):null;
+ if(activity&&(backendProjectIds.has(activity.project_id)||timelineActivities.some(row=>row.id===id)))return;
+ const owner=type==="project"?projectById(id):type==="activity"?projectById(activity?.project_id):projectById(marks.find(m=>m.id===id)?.project_id);
  if(owner?.archived_at)return;
  e.preventDefault();showItemMenu(type,id,e.clientX,e.clientY);
 });
@@ -946,11 +948,11 @@ document.addEventListener("click",e=>{
   }else{delete project.archived_at;persistState();if(currentPage==="project-detail")showPage("projects");else renderArchive();}
   return;
 }
- const directDelete=e.target.closest("[data-delete-direct]");if(directDelete){const type=directDelete.dataset.deleteDirect,id=directDelete.dataset.id;const owner=type==="project"?projectById(id):type==="activity"?projectById(activityById(id)?.project_id):projectById(marks.find(m=>m.id===id)?.project_id);if(owner?.archived_at)return;const config=type==="project"?{title:"删除这个项目？",message:"项目及其活动记录、重要节点会一起移入回收站。"}:type==="activity"?{title:"删除这条活动记录？",message:"这条活动记录将移入回收站，之后仍可恢复。"}:{title:"删除这个重要节点？",message:"这个重要节点将移入回收站，之后仍可恢复。"};askDeleteConfirmation({...config,action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
+ const directDelete=e.target.closest("[data-delete-direct]");if(directDelete){const type=directDelete.dataset.deleteDirect,id=directDelete.dataset.id;const activity=type==="activity"?activityById(id):null;if(activity&&(backendProjectIds.has(activity.project_id)||timelineActivities.some(row=>row.id===id))){alert("后端活动的回收站接口尚未接入，暂不能删除。");return;}const owner=type==="project"?projectById(id):type==="activity"?projectById(activity?.project_id):projectById(marks.find(m=>m.id===id)?.project_id);if(owner?.archived_at)return;const config=type==="project"?{title:"删除这个项目？",message:"项目及其活动记录、重要节点会一起移入回收站。"}:type==="activity"?{title:"删除这条活动记录？",message:"这条活动记录将移入回收站，之后仍可恢复。"}:{title:"删除这个重要节点？",message:"这个重要节点将移入回收站，之后仍可恢复。"};askDeleteConfirmation({...config,action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
  const edit=e.target.closest("[data-edit]");if(edit&&!e.target.closest("[data-inline-edit]")){openEdit(edit.dataset.edit,edit.dataset.id);return;}
  const menuTrigger=e.target.closest("[data-item-menu]");if(menuTrigger){const r=menuTrigger.getBoundingClientRect();showItemMenu(menuTrigger.dataset.itemMenu,menuTrigger.dataset.id,r.right,r.bottom);return;}
  const menuEdit=e.target.closest("[data-menu-edit]");if(menuEdit){$("#item-menu").hidden=true;openEdit(menuEdit.dataset.menuEdit,menuEdit.dataset.id);return;}
- const menuDelete=e.target.closest("[data-menu-delete]");if(menuDelete){$("#item-menu").hidden=true;const type=menuDelete.dataset.menuDelete,id=menuDelete.dataset.id;const owner=type==="project"?projectById(id):type==="activity"?projectById(activityById(id)?.project_id):projectById(marks.find(m=>m.id===id)?.project_id);if(owner?.archived_at)return;askDeleteConfirmation({title:"移入回收站？",message:"这条内容之后仍可从回收站恢复。",action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
+ const menuDelete=e.target.closest("[data-menu-delete]");if(menuDelete){$("#item-menu").hidden=true;const type=menuDelete.dataset.menuDelete,id=menuDelete.dataset.id;const activity=type==="activity"?activityById(id):null;if(activity&&(backendProjectIds.has(activity.project_id)||timelineActivities.some(row=>row.id===id))){alert("后端活动的回收站接口尚未接入，暂不能删除。");return;}const owner=type==="project"?projectById(id):type==="activity"?projectById(activity?.project_id):projectById(marks.find(m=>m.id===id)?.project_id);if(owner?.archived_at)return;askDeleteConfirmation({title:"移入回收站？",message:"这条内容之后仍可从回收站恢复。",action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
  const restore=e.target.closest("[data-restore]");if(restore){restoreTrash(Number(restore.dataset.restore));return;}
  const permanent=e.target.closest("[data-permanent]");if(permanent){permanentDelete(Number(permanent.dataset.permanent));return;}
  if(!e.target.closest("#item-menu"))$("#item-menu").hidden=true;
