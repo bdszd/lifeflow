@@ -26,6 +26,13 @@ pub struct CreateMark {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct UpdateMark {
+    pub title: String,
+    pub content: Option<String>,
+    pub marked_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct ListMarksQuery {
     #[serde(flatten)]
     pub page: crate::common::pagination::PageQuery,
