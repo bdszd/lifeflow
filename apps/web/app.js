@@ -77,8 +77,6 @@ let selectedActivityId = null;
 let selectedMarkId = null;
 let activityReturnPage = "today";
 let markReturnPage = "marks";
-let projectCalendarMonth = today().slice(0,7);
-let projectCalendarSelectedDate = today();
 
 function showPage(page) {
   currentPage = page;
@@ -359,47 +357,17 @@ $("#all-projects").addEventListener("dragend", () => {
   draggedProjectId=null;
   all("#all-projects .project-card").forEach(card=>card.classList.remove("is-dragging","drop-before","drop-after"));
 });
-function renderProjectCalendarDays(rows) {
-  const [year,month]=projectCalendarMonth.split("-").map(Number);
-  const first=new Date(year,month-1,1);
-  const offset=(first.getDay()+6)%7;
-  const count=new Date(year,month,0).getDate();
-  const activeDays=new Set(rows.map(a=>a.start_at.slice(0,10)));
-  const cells=[];
-  for(let i=0;i<offset;i++)cells.push('<span class="project-calendar-empty"></span>');
-  for(let day=1;day<=count;day++){
-    const date=`${projectCalendarMonth}-${String(day).padStart(2,"0")}`;
-    const hasRecords=activeDays.has(date);
-    cells.push(`<button type="button" class="project-calendar-day ${hasRecords?"has-records":""} ${date===projectCalendarSelectedDate?"selected":""}" data-project-calendar-date="${date}" aria-label="${date}${hasRecords?"，有活动记录":""}">${day}</button>`);
-  }
-  return cells.join("");
-}
 function renderProjectDetail() {
   const project = projectById(selectedProjectId);
   if (!project) { showPage("projects"); return; }
   const rows = activities.filter(a => a.project_id === project.id).sort((a,b) => (b.start_at || "").localeCompare(a.start_at || ""));
-  const datedRows = rows.filter(a => a.start_at && /^\\d{4}-\\d{2}-\\d{2}/.test(a.start_at));
   const projectMarks = marks.filter(mark => mark.project_id === project.id).sort((a,b) => (b.marked_at || "").localeCompare(a.marked_at || ""));
-  if (!projectCalendarSelectedDate || !datedRows.some(a=>a.start_at.slice(0,10)===projectCalendarSelectedDate)) {
-    projectCalendarSelectedDate = datedRows[0]?.start_at.slice(0,10) || today();
-  }
-  projectCalendarMonth = projectCalendarSelectedDate.slice(0,7);
   $("#project-detail-content").innerHTML = `
     <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable"><p class="eyebrow">PROJECT</p><h1 data-inline-edit="project" data-id="${project.id}" data-field="name">${escapeHtml(project.name)}</h1><p class="subheading" data-inline-edit="project" data-id="${project.id}" data-field="description">${escapeHtml(project.description || "尚未补充项目描述")}</p><div class="project-detail-tags">${(project.tags||[]).map(id=>tags.find(tag=>tag.id===id)).filter(Boolean).map(tag=>`<span class="tag-chip">${escapeHtml(tag.name)}</span>`).join("")}</div></div><div class="detail-actions"><button class="icon-action danger" data-delete-direct="project" data-id="${project.id}" aria-label="删除项目" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button><button class="primary-button" data-action="new-activity" data-project-id="${project.id}">＋ 记录活动</button></div></div>
     <section class="project-outline project-outline-editable"><h2>项目脉络</h2><p data-inline-edit="project" data-id="${project.id}" data-field="outline">${escapeHtml(project.outline || "这条脉络还没有补充内容。")}</p></section>
     <div class="project-detail-columns">
-      <section class="detail-section project-activity-calendar-section">
-        <div class="section-heading"><h2>活动记录</h2><span>${rows.length}</span></div>
-        <div class="project-calendar">
-          <div class="project-calendar-toolbar"><button type="button" data-project-calendar-prev aria-label="上个月">‹</button><strong>${projectCalendarMonth.replace("-", "年")}月</strong><button type="button" data-project-calendar-next aria-label="下个月">›</button></div>
-          <div class="project-calendar-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
-          <div class="project-calendar-days">${renderProjectCalendarDays(datedRows)}</div>
-        </div>
-        <div class="project-calendar-day-list">
-          <div class="project-calendar-day-heading">${projectCalendarSelectedDate.replace(/^(\\d{4})-(\\d{2})-(\\d{2})$/, "$1年$2月$3日")}</div>
-          ${datedRows.filter(a=>a.start_at.slice(0,10)===projectCalendarSelectedDate).sort((a,b)=>(a.start_at||"").localeCompare(b.start_at||"")).map(a=>`<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${timeText(a.start_at)}${a.end_at ? ` – ${timeText(a.end_at)}` : ""}</span><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(a.content||"")}</small></button>`).join("") || '<p class="empty-state">这一天还没有活动记录。</p>'}
-        </div>
-        ${rows.some(a=>!a.start_at) ? `<div class="project-calendar-undated"><span>未设置日期</span>${rows.filter(a=>!a.start_at).map(a=>`<button class="record-line" data-activity="${a.id}"><strong>${escapeHtml(a.title)}</strong></button>`).join("")}</div>` : ""}
+      <section class="detail-section"><div class="section-heading"><h2>活动记录</h2><span>${rows.length}</span></div>
+        ${rows.length ? rows.map(a => `<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${a.start_at ? dateText(a.start_at).replace(/星期./,"") : "时间未记录"}</span><strong>${escapeHtml(a.title)}</strong><small>${timeText(a.start_at)}${a.end_at ? ` – ${timeText(a.end_at)}` : ""}</small></button>`).join("") : '<p class="empty-state">这个项目还没有活动记录。</p>'}
       </section>
       <section class="detail-section"><div class="section-heading"><h2>重要节点</h2><span>${projectMarks.length}</span></div>
         ${projectMarks.length ? projectMarks.map(mark => `<button class="record-line mark-line" data-mark="${mark.id}"><span class="record-line-date">${escapeHtml(mark.marked_at || "日期未记录")}</span><strong>${escapeHtml(mark.title)}</strong><small>查看节点 ↗</small></button>`).join("") : '<p class="empty-state">还没有主动标记的重要节点。</p>'}
@@ -589,184 +557,7 @@ document.addEventListener("contextmenu",e=>{
  const type=target.hasAttribute("data-project")?"project":target.hasAttribute("data-activity")?"activity":"mark";
  const id=target.dataset.project||target.dataset.activity||target.dataset.mark;showItemMenu(type,id,e.clientX,e.clientY);
 });
-document.addEventListener("click",event=>{
- const day=event.target.closest("[data-project-calendar-date]");
- if(day){projectCalendarSelectedDate=day.dataset.projectCalendarDate;projectCalendarMonth=projectCalendarSelectedDate.slice(0,7);renderProjectDetail();return;}
- const prev=event.target.closest("[data-project-calendar-prev]");
- const next=event.target.closest("[data-project-calendar-next]");
- if(prev||next){const [y,m]=projectCalendarMonth.split("-").map(Number);const d=new Date(y,m-1+(next?1:-1),1);projectCalendarMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;renderProjectDetail();}
-});
 document.addEventListener("click",e=>{
- const directDelete=e.target.closest("[data-delete-direct]");if(directDelete){const type=directDelete.dataset.deleteDirect,id=directDelete.dataset.id;const config=type==="project"?{title:"删除这个项目？",message:"项目及其活动记录、重要节点会一起移入回收站。"}:type==="activity"?{title:"删除这条活动记录？",message:"这条活动记录将移入回收站，之后仍可恢复。"}:{title:"删除这个重要节点？",message:"这个重要节点将移入回收站，之后仍可恢复。"};askDeleteConfirmation({...config,action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
- const edit=e.target.closest("[data-edit]");if(edit&&!e.target.closest("[data-inline-edit]")){openEdit(edit.dataset.edit,edit.dataset.id);return;}
- const menuTrigger=e.target.closest("[data-item-menu]");if(menuTrigger){const r=menuTrigger.getBoundingClientRect();showItemMenu(menuTrigger.dataset.itemMenu,menuTrigger.dataset.id,r.right,r.bottom);return;}
- const menuEdit=e.target.closest("[data-menu-edit]");if(menuEdit){$("#item-menu").hidden=true;openEdit(menuEdit.dataset.menuEdit,menuEdit.dataset.id);return;}
- const menuDelete=e.target.closest("[data-menu-delete]");if(menuDelete){$("#item-menu").hidden=true;const type=menuDelete.dataset.menuDelete,id=menuDelete.dataset.id;askDeleteConfirmation({title:"移入回收站？",message:"这条内容之后仍可从回收站恢复。",action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
- const restore=e.target.closest("[data-restore]");if(restore){restoreTrash(Number(restore.dataset.restore));return;}
- const permanent=e.target.closest("[data-permanent]");if(permanent){permanentDelete(Number(permanent.dataset.permanent));return;}
- if(!e.target.closest("#item-menu"))$("#item-menu").hidden=true;
-});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#item-menu").hidden=true;});
-document.querySelectorAll("[data-close-edit]").forEach(b=>b.addEventListener("click",()=>$("#edit-dialog").close()));
-
-function renderProjectTagOptions(selected = []) {
-  $("#project-tag-options").innerHTML = tags.length ? tags.map(tag => `<label class="tag-option"><input type="checkbox" value="${tag.id}" ${selected.includes(tag.id)?"checked":""}><span>${escapeHtml(tag.name)}</span></label>`).join("") : '<span class="tag-empty">还没有标签，先到标签管理添加。</span>';
-}
-function renderTags() {
-  $("#tag-list").innerHTML = tags.length ? tags.map(tag => {
-    const count = projects.filter(project=>(project.tags||[]).includes(tag.id)).length;
-    return `<div class="tag-row"><span class="tag-chip">${escapeHtml(tag.name)}</span><span class="tag-usage">${count} 个项目</span><button type="button" class="tag-delete" data-delete-tag="${tag.id}" aria-label="删除标签 ${escapeHtml(tag.name)}">×</button></div>`;
-  }).join("") : '<p class="empty-state">还没有标签，添加几个常用分类吧。</p>';
-}
-$("#tag-create-form").addEventListener("submit",event=>{
-  event.preventDefault();
-  const input=$("#new-tag-name"),name=input.value.trim();
-  if(!name)return;
-  if(tags.some(tag=>tag.name.toLocaleLowerCase()===name.toLocaleLowerCase())){input.setCustomValidity("这个标签已经存在");input.reportValidity();input.setCustomValidity("");return;}
-  tags.push({id:crypto.randomUUID(),name});input.value="";persistState();renderTags();
-});
-$("#tag-list").addEventListener("click",event=>{
-  const button=event.target.closest("[data-delete-tag]");if(!button)return;
-  const id=button.dataset.deleteTag;
-  tags=tags.filter(tag=>tag.id!==id);
-  projects.forEach(project=>{project.tags=(project.tags||[]).filter(tagId=>tagId!==id);});
-  persistState();renderTags();
-});
-function openDialog(type, projectId = null, activityId = null) {
-  const form = $("#record-form");
-  form.reset();
-  $("#record-type").value = type;
-  const isProject = type === "project";
-  const isActivity = type === "activity";
-  const isMark = type === "mark";
-  $("#project-tags-field").hidden = !isProject;
-  $("#dialog-title").textContent = isProject ? "新建项目" : isMark ? "添加重要节点" : "记录一段活动";
-  $("#project-field").hidden = !isActivity && !isMark;
-  $("#activity-field").hidden = !isMark;
-  $("#content-field").hidden = false;
-  $("#time-fields").hidden = !isActivity;
-  $("#mark-date-field").hidden = !isMark;
-  $("#record-project").required = isActivity || isMark;
-  $("#record-project").innerHTML = '<option value="">选择一个项目</option>' + projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
-  if (projectId) $("#record-project").value = projectId;
-  $("#record-activity").innerHTML = '<option value="">不关联具体活动</option>' + activities.filter(a => !projectId || a.project_id === projectId).map(a => `<option value="${a.id}">${escapeHtml(a.title)}</option>`).join("");
-  if (activityId) $("#record-activity").value = activityId;
-  $("#record-start").value = selectedDate === today() ? "" : `${selectedDate}T09:00`;
-  $("#record-marked").value = selectedDate;
-  if (isProject) {
-    renderProjectTagOptions([]);
-    $("#project-field").hidden = true;
-    $("#record-title").placeholder = "项目名称";
-    $("#record-content").placeholder = "项目描述（可以先留空）";
-  } else {
-    $("#record-title").placeholder = isMark ? "这个时刻为什么值得记住？" : "这段时间发生了什么？";
-    $("#record-content").placeholder = isMark ? "补充这个节点的意义（可以先留空）" : "记录具体发生的事情（可以先留空）";
-  }
-  $("#record-dialog").showModal();
-}
-$("#record-form").addEventListener("submit", event => {
-  event.preventDefault();
-  const type = $("#record-type").value;
-  const title = $("#record-title").value.trim();
-  const content = $("#record-content").value.trim();
-  const id = crypto.randomUUID();
-  if (type === "project") {
-    const selectedTags = all("#project-tag-options input:checked").map(input=>input.value);
-    projects.push({id, name:title, description:content, outline:"", tone:"green", symbol:"✳", tags:selectedTags});
-    persistState();
-    $("#record-dialog").close();
-    showPage("projects");
-    return;
-  }
-  const projectId = $("#record-project").value;
-  if (!projectId || !projectById(projectId)) return;
-  if (type === "activity") {
-    activities.push({id, title, content, project_id:projectId, start_at:$("#record-start").value || null, end_at:$("#record-end").value || null});
-    persistState();
-    $("#record-dialog").close();
-    showPage("today");
-    if ($("#record-start").value) selectedDate = $("#record-start").value.slice(0,10);
-    renderToday();
-    return;
-  }
-  const activityId = $("#record-activity").value || null;
-  if (activityId && activityById(activityId)?.project_id !== projectId) return;
-  marks.push({id, project_id:projectId, activity_id:activityId, title, content, marked_at:$("#record-marked").value || null});
-  persistState();
-  $("#record-dialog").close();
-  showPage("marks");
-});
-
-document.addEventListener("click", event => {
-  const searchResult = event.target.closest("[data-search-type]");
-  if (searchResult) { openSearchResult(searchResult.dataset.searchType, searchResult.dataset.searchId); return; }
-  if (event.target.closest("#marks-view-toggle")) {
-    marksByProject = !marksByProject;
-    renderMarks();
-    return;
-  }
-  const pageButton = event.target.closest("[data-page]");
-  if (pageButton) { event.preventDefault(); showPage(pageButton.dataset.page); return; }
-  const actionButton = event.target.closest("[data-action]");
-  if (actionButton) { openDialog(actionButton.dataset.action.replace("new-", ""), actionButton.dataset.projectId || selectedProjectId); return; }
-  const activityButton = event.target.closest("[data-activity]");
-  if (activityButton) { openActivity(activityButton.dataset.activity, currentPage); return; }
-  const markButton = event.target.closest("[data-mark]");
-  if (markButton) { openMark(markButton.dataset.mark, currentPage); return; }
-  const projectButton = event.target.closest("[data-project]");
-  if (projectButton) { selectedProjectId = projectButton.dataset.project; showPage("project-detail"); return; }
-  if (event.target.closest("[data-close]")) $("#record-dialog").close();
-});
-document.addEventListener("keydown", event => {
-  if ((event.key === "Enter" || event.key === " ") && event.target.matches("[data-project][role=button], [data-activity][role=button], [data-mark][role=button]")) {
-    event.preventDefault();
-    event.target.click();
-  }
-});
-$("#previous-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, -1); renderToday(); });
-$("#next-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, 1); renderToday(); });
-$("#jump-today").addEventListener("click", () => { selectedDate = today(); renderToday(); });
-$("#calendar-toggle").addEventListener("click", () => { const popover = $("#calendar-popover"); popover.hidden = !popover.hidden; });
-$("#calendar-month-label").addEventListener("click", () => {
-  const label = $("#calendar-month-label");
-  const input = $("#calendar-month-input");
-  label.hidden = true;
-  input.hidden = false;
-  input.value = calendarMonth;
-  input.focus();
-  input.select();
-});
-function applyCalendarMonth() {
-  const input = $("#calendar-month-input");
-  const match = input.value.trim().match(/^(\d{4})[-/.年](\d{1,2})月?$/);
-  if (match) {
-    const year = Number(match[1]);
-    const month = Number(match[2]);
-    if (year >= 1 && year <= 9999 && month >= 1 && month <= 12) {
-      calendarMonth = `${String(year).padStart(4,"0")}-${String(month).padStart(2,"0")}`;
-      renderCalendar();
-    }
-  }
-  input.hidden = true;
-  $("#calendar-month-label").hidden = false;
-}
-$("#calendar-month-input").addEventListener("keydown", event => {
-  if (event.key === "Enter") { event.preventDefault(); applyCalendarMonth(); }
-  if (event.key === "Escape") {
-    event.preventDefault();
-    $("#calendar-month-input").hidden = true;
-    $("#calendar-month-label").hidden = false;
-  }
-});
-$("#calendar-month-input").addEventListener("blur", applyCalendarMonth);
-$("#calendar-prev").addEventListener("click", () => { const [y,m] = calendarMonth.split("-").map(Number); const d = new Date(y,m-2,1); calendarMonth = localDateString(d).slice(0,7); renderCalendar(); });
-$("#calendar-next").addEventListener("click", () => { const [y,m] = calendarMonth.split("-").map(Number); const d = new Date(y,m,1); calendarMonth = localDateString(d).slice(0,7); renderCalendar(); });
-$("#calendar-days").addEventListener("click", event => { const button = event.target.closest("[data-calendar-date]"); if (!button) return; selectedDate = button.dataset.calendarDate; calendarMonth = selectedDate.slice(0,7); $("#calendar-popover").hidden = true; renderToday(); });
-document.addEventListener("click", event => { if (!event.target.closest(".calendar-wrap")) $("#calendar-popover").hidden = true; });
-$("#activity-back").addEventListener("click", () => showPage(activityReturnPage));
-$("#mark-back").addEventListener("click", () => showPage(markReturnPage));
-$("#today-label").textContent = new Date().toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
-renderToday();
  const directDelete=e.target.closest("[data-delete-direct]");if(directDelete){const type=directDelete.dataset.deleteDirect,id=directDelete.dataset.id;const config=type==="project"?{title:"删除这个项目？",message:"项目及其活动记录、重要节点会一起移入回收站。"}:type==="activity"?{title:"删除这条活动记录？",message:"这条活动记录将移入回收站，之后仍可恢复。"}:{title:"删除这个重要节点？",message:"这个重要节点将移入回收站，之后仍可恢复。"};askDeleteConfirmation({...config,action:"移入回收站"}).then(ok=>{if(ok)trashItem(type,id);});return;}
  const edit=e.target.closest("[data-edit]");if(edit&&!e.target.closest("[data-inline-edit]")){openEdit(edit.dataset.edit,edit.dataset.id);return;}
  const menuTrigger=e.target.closest("[data-item-menu]");if(menuTrigger){const r=menuTrigger.getBoundingClientRect();showItemMenu(menuTrigger.dataset.itemMenu,menuTrigger.dataset.id,r.right,r.bottom);return;}
