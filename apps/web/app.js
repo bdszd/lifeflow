@@ -387,16 +387,20 @@ async function loadProjectDetailFromApi(projectId){
   if(!projectId||!backendProjectIds.has(projectId))return;
   const sequence=++projectDetailRequestSequence;
   try{
-    const [project,rows,projectMarks]=await Promise.all([
+    const [project,rows,projectMarks,outlineRows]=await Promise.all([
       window.LifeFlowApi.getProject(projectId),
       window.LifeFlowApi.listActivitiesForProject(projectId),
-      window.LifeFlowApi.listMarksForProject(projectId)
+      window.LifeFlowApi.listMarksForProject(projectId),
+      window.LifeFlowApi.listProjectOutlineVersions(projectId)
     ]);
     if(sequence!==projectDetailRequestSequence||selectedProjectId!==projectId)return;
     const old=projectById(projectId)||{};
+    const outlineVersions=outlineRows.map(row=>({version:row.version,content:row.content,created_at:row.created_at,updated_at:row.updated_at}));
+    const currentVersion=outlineVersions.reduce((max,row)=>Math.max(max,row.version),1);
     const mapped={...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:old.tags||[],
-      outline_versions:old.outline_versions||[{version:1,content:project.outline||"",created_at:project.created_at}],
-      current_outline_version:old.current_outline_version||1,selected_outline_version:old.selected_outline_version||1};
+      outline_versions:outlineVersions,
+      current_outline_version:currentVersion,
+      selected_outline_version:Math.min(old.selected_outline_version||currentVersion,currentVersion)};
     const index=projects.findIndex(item=>item.id===projectId);
     if(index>=0)projects.splice(index,1,mapped);else projects.push(mapped);
     activities=activities.filter(item=>item.project_id!==projectId).concat(rows);
@@ -1158,6 +1162,7 @@ $("#record-form").addEventListener("submit", async event => {
     try{
       const created=await window.LifeFlowApi.createProject({name:title,description:content||null,outline:null});
       projects.push({...created,tone:"green",symbol:"✳",tags:selectedTags,outline_versions:[{version:1,content:"",created_at:created.created_at}],current_outline_version:1,selected_outline_version:1});
+      backendProjectIds.add(created.id);
       $("#record-dialog").close();showPage("projects");
     }catch(error){hint.textContent=error.message||"项目创建失败，请检查后端服务。";hint.classList.add("form-hint-error");}
     return;
@@ -1260,7 +1265,7 @@ document.addEventListener("click", event => {
   if (pageButton) { event.preventDefault(); showPage(pageButton.dataset.page); return; }
   const actionButton = event.target.closest("[data-action]");
   if (actionButton) { $("#item-menu").hidden=true; openDialog(actionButton.dataset.action.replace("new-", ""), actionButton.dataset.projectId || selectedProjectId); return; }
-  const createVersion=event.target.closest("[data-create-outline-version]");if(createVersion){const p=projectById(selectedProjectId);if(!p||p.archived_at)return;const vs=ensureProjectOutlineVersions(p),latest=Math.max(...vs.map(v=>Number(v.version)||0)),base=vs.find(v=>v.version===p.current_outline_version)||vs[0],next={version:latest+1,content:base.content||"",created_at:new Date().toISOString()};p.outline_versions.push(next);p.current_outline_version=next.version;p.selected_outline_version=next.version;p.outline=next.content;persistState();renderProjectDetail();openOutlineEditor(p,next,true);return;}
+  const createVersion=event.target.closest("[data-create-outline-version]");if(createVersion){const p=projectById(selectedProjectId);if(!p||p.archived_at)return;if(!backendProjectIds.has(p.id)){alert("项目尚未连接后端，暂时无法创建脉络版本。");return;}createVersion.disabled=true;window.LifeFlowApi.createProjectOutlineVersion(p.id).then(next=>{const row={version:next.version,content:next.content,created_at:next.created_at,updated_at:next.updated_at};p.outline_versions=[row,...ensureProjectOutlineVersions(p).filter(v=>v.version!==row.version)];p.current_outline_version=row.version;p.selected_outline_version=row.version;p.outline=row.content;renderProjectDetail();openOutlineEditor(p,row,true);}).catch(error=>alert(error.message||"创建脉络版本失败")).finally(()=>{createVersion.disabled=false;});return;}
   if(event.target.closest("[data-open-outline]")){const p=projectById(selectedProjectId);if(!p||p.archived_at)return;const v=ensureProjectOutlineVersions(p).find(v=>v.version===p.selected_outline_version)||selectedOutlineVersion(p);openOutlineEditor(p,v,v.version===p.current_outline_version);return;}
   if(event.target.closest("[data-edit-outline]")){const p=projectById(selectedProjectId);if(p)openOutlineEditor(p,selectedOutlineVersion(p),true);return;}
   const trajectoryNode=event.target.closest("[data-trajectory-date]");if(trajectoryNode){projectTrajectorySelectedDate=trajectoryNode.dataset.trajectoryDate;renderProjectDetail();return;}
@@ -1309,8 +1314,9 @@ $("#outline-form").addEventListener("submit",async event=>{
   const outline=$("#outline-content").value;
   if(backendProjectIds.has(project.id)){
     try{
-      const updated=await window.LifeFlowApi.updateProject(project.id,{name:project.name,description:project.description||null,outline:outline||null});
-      Object.assign(project,updated);selected.content=outline;selected.updated_at=new Date().toISOString();dialog.close();renderProjectDetail();
+      const updated=await window.LifeFlowApi.updateProjectOutlineVersion(project.id,version,outline);
+      selected.content=updated.content;selected.updated_at=updated.updated_at;project.outline=updated.content;
+      dialog.close();renderProjectDetail();
     }catch(error){alert(error.message||"项目脉络保存失败");}
     return;
   }
