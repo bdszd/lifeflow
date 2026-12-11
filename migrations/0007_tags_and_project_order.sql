@@ -22,3 +22,5 @@ CREATE TABLE project_tags (
 );
 
 CREATE INDEX idx_project_tags_tag_id ON project_tags(tag_id);
+ALTER TABLE tags ADD COLUMN name_key TEXT GENERATED ALWAYS AS (lower(name)) STORED;
+CREATE UNIQUE INDEX idx_tags_name_key ON tags(name_key);
