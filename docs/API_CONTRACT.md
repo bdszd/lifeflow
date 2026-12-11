@@ -51,6 +51,11 @@ Create body:
 
 ### Activities
 - `GET /api/activities?project_id=<uuid>&from=<RFC3339>&to=<RFC3339>&limit=50&offset=0`
+- `GET /api/activities?include_deleted=true` (recycle bin; returns only soft-deleted activities)
+- `GET /api/activities/{id}`
+- `PUT /api/activities/{id}`
+- `DELETE /api/activities/{id}` (soft delete)
+- `POST /api/activities/{id}/restore`
 - `POST /api/activities`
 
 Create body:
@@ -86,4 +91,6 @@ Create body:
 - Activity date filters apply to `start_at`; `from` is inclusive and `to` is exclusive.
 - The daily timeline converts the browser's local-day start and next-day boundaries to RFC 3339 timestamps before querying (`from` inclusive, `to` exclusive), and follows pagination until all records for that day are loaded.
 - `description`, `outline`, Activity `content`, and Mark `content` may be null.
-- Project updates and archive/restore are supported. Project deletion is intentionally not exposed; archiving preserves the project and all associated historical records. Activity and Mark update/delete endpoints are not included yet.
+- Project updates and archive/restore are supported. Project deletion is intentionally not exposed; archiving preserves the project and all associated historical records.
+- Activity deletion sets `deleted_at`; it never physically deletes the row. Normal Activity list/detail queries exclude deleted rows. The recycle-bin query returns deleted rows only, and restore clears `deleted_at`.
+- A deleted Activity cannot be restored while its owning Project is archived. Archiving a Project does not delete or detach its Activities.
