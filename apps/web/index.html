@@ -19,6 +19,7 @@
       </nav>
       <div class="sidebar-bottom">
         <button class="nav-item trash-nav" data-page="trash"><span class="nav-icon">⌑</span>回收站 <span id="trash-count" class="trash-count"></span></button>
+        <button class="nav-item tags-nav" data-page="tags"><span class="nav-icon">⌗</span>标签管理</button>
         <span class="storage-note"><i></i>保存在此浏览器</span>
         <div class="profile"><span class="avatar">E</span><span><strong>Euler</strong><small>个人空间</small></span></div>
       </div>
@@ -85,6 +86,12 @@
 
       <section class="page" id="page-trash"><div class="page-heading"><div><p class="eyebrow">RECENTLY DELETED</p><h1>回收站</h1><p class="subheading">暂时放在这里的记录，可以随时恢复。</p></div></div><div id="trash-list" class="trash-list"></div></section>
 
+      <section class="page" id="page-tags">
+        <div class="page-heading"><div><p class="eyebrow">ORGANIZE YOUR PROJECTS</p><h1>标签管理</h1></div></div>
+        <form id="tag-create-form" class="tag-create-form"><input id="new-tag-name" maxlength="24" placeholder="添加一个标签" aria-label="新标签名称" required><button class="primary-button" type="submit">＋ 添加</button></form>
+        <div id="tag-list" class="tag-list"></div>
+      </section>
+
       <section class="page" id="page-review">
         <div class="page-heading"><div><p class="eyebrow">LOOK BACK</p><h1>回顾</h1><p class="subheading">东临碣石有遗篇。</p></div></div>
         <div class="review-stats" id="review-stats"></div>
@@ -114,6 +121,7 @@
       <input type="hidden" id="record-type">
       <label>标题<input id="record-title" required maxlength="200" placeholder="这段时间发生了什么？"></label>
       <label id="project-field">所属项目<select id="record-project" required></select></label>
+      <fieldset id="project-tags-field" class="project-tags-field" hidden><legend>选择标签</legend><div id="project-tag-options" class="tag-options"></div></fieldset>
       <label id="activity-field" hidden>关联活动（可选）<select id="record-activity"></select></label>
       <label id="content-field">内容<textarea id="record-content" rows="4" placeholder="可以先留空，之后再补充。"></textarea></label>
       <div class="form-row" id="time-fields"><label>开始时间<input id="record-start" type="datetime-local"></label><label>结束时间<input id="record-end" type="datetime-local"></label></div>
