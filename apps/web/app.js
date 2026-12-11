@@ -1188,13 +1188,37 @@ $("#record-form").addEventListener("submit", async event => {
     return;
   }
 
-  if (!projectId || !projectById(projectId)) return;
+  if (!projectId || !projectById(projectId)) {
+    hint.textContent = "请选择一个项目。";
+    hint.classList.add("form-hint-error");
+    return;
+  }
+  if (!backendProjectIds.has(projectId)) {
+    hint.textContent = "该项目尚未同步到后端，暂时无法创建重要节点。";
+    hint.classList.add("form-hint-error");
+    return;
+  }
   const activityId = $("#record-activity").value || null;
-  if (activityId && activityById(activityId)?.project_id !== projectId) return;
-  marks.push({id, project_id:projectId, activity_id:activityId, title, content, marked_at:$("#record-marked").value || null});
-  persistState();
-  $("#record-dialog").close();
-  showPage("marks");
+  if (activityId && activityById(activityId)?.project_id !== projectId) {
+    hint.textContent = "关联活动必须属于所选项目。";
+    hint.classList.add("form-hint-error");
+    return;
+  }
+  try {
+    const created = await window.LifeFlowApi.createMark({
+      project_id:projectId,
+      activity_id:activityId,
+      title,
+      content:content || null,
+      marked_at:$("#record-marked").value || null
+    });
+    marks = marks.filter(mark=>mark.id!==created.id).concat(created);
+    $("#record-dialog").close();
+    showPage("marks");
+  } catch (error) {
+    hint.textContent = error.message || "重要节点保存失败，请检查后端服务。";
+    hint.classList.add("form-hint-error");
+  }
 });
 
 document.addEventListener("change",event=>{
