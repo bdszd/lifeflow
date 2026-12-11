@@ -1229,3 +1229,36 @@ body{
 }
 .search-input-row{background:rgba(255,255,255,.42);border-color:#d6e2ea}
 .search-group-title,.search-empty,.search-result small{font-weight:600}
+
+
+/* Project detail header frame */
+.detail-heading{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:15px;
+  padding:24px 25px 28px;
+  margin:0 0 28px;
+  border:1px solid #cbd5e1;
+  border-radius:16px;
+  background:linear-gradient(135deg,rgba(239,246,255,.72),rgba(255,255,255,.96) 48%,rgba(241,245,249,.78));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 26px rgba(30,64,100,.055);
+}
+.detail-heading:before{
+  content:"";position:absolute;left:25px;right:25px;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,#8aa8c7 22%,#c2d2e2 78%,transparent);
+}
+.detail-heading .project-heading-editable{flex:1;min-width:0}
+.detail-heading .detail-actions{
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:10px;
+  margin-left:auto;
+}
+@media(max-width:640px){
+  .detail-heading{padding:19px 16px 24px;gap:11px;align-items:flex-start;flex-wrap:wrap}
+  .detail-heading:before{left:16px;right:16px}
+  .detail-heading .detail-actions{width:100%;justify-content:flex-end}
+}
