@@ -380,7 +380,7 @@ function renderProjectDetail() {
   const project = projectById(selectedProjectId);
   if (!project) { showPage("projects"); return; }
   const rows = activities.filter(a => a.project_id === project.id).sort((a,b) => (b.start_at || "").localeCompare(a.start_at || ""));
-  const datedRows = rows.filter(a => a.start_at && /^\\d{4}-\\d{2}-\\d{2}/.test(a.start_at));
+  const datedRows = rows.filter(a => a.start_at && /^\d{4}-\d{2}-\d{2}/.test(a.start_at));
   if (projectCalendarProjectId !== project.id) {
     projectCalendarProjectId = project.id;
     const latestDate = datedRows[0]?.start_at.slice(0, 10) || today();
@@ -406,7 +406,7 @@ function renderProjectDetail() {
           <div class="project-calendar-grid">${renderProjectCalendar(rows)}</div>
         </div>
         <div class="project-calendar-records">
-          <div class="project-calendar-records-title">${projectCalendarSelectedDate.replace(/^(\\d{4})-(\\d{2})-(\\d{2})$/, "$1年$2月$3日")}</div>
+          <div class="project-calendar-records-title">${projectCalendarSelectedDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$1年$2月$3日")}</div>
           ${selectedDayRows.length ? selectedDayRows.map(a => `<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${timeText(a.start_at)}${a.end_at ? ` – ${timeText(a.end_at)}` : ""}</span><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(a.content || "")}</small></button>`).join("") : '<p class="empty-state">这一天还没有活动记录。</p>'}
         </div>
         ${undatedRows.length ? `<div class="project-calendar-undated"><span>未记录日期</span>${undatedRows.map(a => `<button class="record-line" data-activity="${a.id}"><strong>${escapeHtml(a.title)}</strong></button>`).join("")}</div>` : ""}
