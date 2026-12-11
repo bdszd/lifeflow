@@ -64,6 +64,16 @@ impl AuthRepository {
         row.map(|r| Ok((r.try_get("id")?, r.try_get("username")?))).transpose()
     }
 
+    pub async fn change_password(&self, user_id: Uuid, password_hash: &str) -> Result<(), sqlx::Error> {
+        let mut tx = self.database.pool().begin().await?;
+        sqlx::query("UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2")
+            .bind(password_hash).bind(user_id).execute(&mut *tx).await?;
+        sqlx::query("UPDATE auth_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL")
+            .bind(user_id).execute(&mut *tx).await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
     pub async fn revoke_session(&self, token_hash: &str) -> Result<(), sqlx::Error> {
         sqlx::query("UPDATE auth_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL")
             .bind(token_hash).execute(self.database.pool()).await?;
