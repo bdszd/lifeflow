@@ -1323,3 +1323,24 @@ body{
  .project-activity-section .project-calendar-weekdays,.project-activity-section .project-calendar-grid{gap:3px}
  .project-activity-section .project-calendar-day,.project-activity-section .project-calendar-blank{min-height:35px}
 }
+
+/* Project outline version history */
+.project-action-stack{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.project-tag-edit{font-size:18px}
+.project-outline-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:10px}
+.project-outline-heading h2{margin:0}
+.outline-version-picker{position:relative;display:inline-flex;align-items:center;color:#61798a}
+.outline-version-picker select{appearance:none;border:0;background:transparent;padding:5px 22px 5px 8px;color:#536d80;font-size:12px;font-weight:650;cursor:pointer}
+.outline-version-picker span{position:absolute;right:5px;pointer-events:none;font-size:11px}
+.project-outline-preview{display:-webkit-box;width:100%;padding:0;border:0;background:transparent;text-align:left;color:#526979;font-size:13px;line-height:1.85;white-space:pre-wrap;overflow:hidden;cursor:pointer}
+.project-outline-preview.is-collapsed{-webkit-line-clamp:5;-webkit-box-orient:vertical}
+.project-outline-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px;color:#8193a0;font-size:11px}
+.project-outline-footer>div{display:flex;align-items:center;gap:10px}
+.project-outline-footer .secondary-button{padding:7px 12px;font-size:11px}
+.outline-dialog{width:min(820px,calc(100% - 28px));max-height:88vh}
+.outline-dialog textarea{min-height:48vh;resize:vertical;line-height:1.8;font-size:14px}
+.outline-dialog textarea[readonly]{opacity:.85}
+.outline-version-label{display:block;margin-top:5px;color:#7b8f9d;font-size:11px;font-weight:600}
+.edit-project-tags{border:0;padding:0;margin:0 0 16px}
+.edit-project-tags legend{margin-bottom:8px;font-size:12px;color:#536979;font-weight:650}
+.edit-project-tags .tag-options{display:flex;flex-wrap:wrap;gap:8px}
