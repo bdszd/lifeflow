@@ -5,6 +5,7 @@ use serde::Serialize;
 pub enum AppError {
     Database(sqlx::Error),
     BadRequest { code: &'static str, message: String },
+    NotFound { code: &'static str, message: String },
 }
 
 #[derive(Debug, Serialize)]
@@ -26,6 +27,10 @@ impl AppError {
     pub fn bad_request(code: &'static str, message: impl Into<String>) -> Self {
         Self::BadRequest { code, message: message.into() }
     }
+
+    pub fn not_found(code: &'static str, message: impl Into<String>) -> Self {
+        Self::NotFound { code, message: message.into() }
+    }
 }
 
 impl IntoResponse for AppError {
@@ -36,6 +41,7 @@ impl IntoResponse for AppError {
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal_error".to_owned(), "internal server error".to_owned())
             }
             Self::BadRequest { code, message } => (StatusCode::BAD_REQUEST, code.to_owned(), message),
+            Self::NotFound { code, message } => (StatusCode::NOT_FOUND, code.to_owned(), message),
         };
         (status, Json(ApiErrorBody {
             error: ApiErrorDetail { code, message }
