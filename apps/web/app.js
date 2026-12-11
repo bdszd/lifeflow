@@ -19,6 +19,9 @@ let marks = [
 ];
 
 let trash = [];
+let timelineActivities = [];
+let timelineProjects = [];
+let timelineRequestSequence = 0;
 let tags = [
   {id:"t1",name:"学习"},
   {id:"t2",name:"创作"},
@@ -67,12 +70,21 @@ function persistState() {
   catch (error) { console.warn("LifeFlow 本地保存失败。", error); }
 }
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-const projectById = id => projects.find(project => project.id === id);
+const projectById = id => projects.find(project => project.id === id) || timelineProjects.find(project => project.id === id);
 const projectName = id => projectById(id)?.name || "未知项目";
 const isArchivedProject = id => Boolean(projectById(id)?.archived_at);
-const activityById = id => activities.find(activity => activity.id === id);
-const dateText = value => value ? parseLocalDate(value.slice(0, 10)).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"}) : "时间未记录";
-const timeText = value => value ? value.slice(11, 16) : "时间未记录";
+const activityById = id => activities.find(activity => activity.id === id) || timelineActivities.find(activity => activity.id === id);
+const hasExplicitTimezone = value => /(?:Z|[+-]\\d{2}:\\d{2})$/i.test(String(value || ""));
+const dateText = value => {
+  if (!value) return "时间未记录";
+  const date = hasExplicitTimezone(value) ? new Date(value) : parseLocalDate(value.slice(0, 10));
+  return date.toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
+};
+const timeText = value => {
+  if (!value) return "时间未记录";
+  if (hasExplicitTimezone(value)) return new Date(value).toLocaleTimeString("zh-CN", {hour:"2-digit",minute:"2-digit",hour12:false});
+  return value.slice(11, 16);
+};
 const sortActivities = (a, b) => (a.start_at || "9999").localeCompare(b.start_at || "9999");
 
 let currentPage = "today";
@@ -145,26 +157,44 @@ function renderToday() {
   $("#selected-date-subtitle").textContent = "几孤风月，屡变星霜。";
   $("#calendar-current").textContent = parseLocalDate(selectedDate).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric"});
   renderCalendar();
+  $("#day-timeline").innerHTML = '<div class="empty-day"><strong>正在读取活动记录…</strong></div>';
+  loadTimelineForDate(selectedDate);
+}
 
+async function loadTimelineForDate(date) {
+  const requestSequence = ++timelineRequestSequence;
+  try {
+    const [rows, projectRows] = await Promise.all([
+      window.LifeFlowApi.listActivitiesForDate(date),
+      window.LifeFlowApi.listProjects()
+    ]);
+    if (requestSequence !== timelineRequestSequence || date !== selectedDate) return;
+    timelineActivities = rows;
+    timelineProjects = projectRows;
+    renderTimelineActivities();
+  } catch (error) {
+    if (requestSequence !== timelineRequestSequence || date !== selectedDate) return;
+    console.error("读取时间轴失败：", error);
+    $("#day-timeline").innerHTML = `<div class="empty-day"><div class="empty-mark">⌁</div><strong>暂时无法连接后端</strong><p>${escapeHtml(error.message || "请确认 LifeFlow API 已启动。")}</p><p>活动记录现在由后端数据库提供，请检查 API 服务和数据库连接。</p></div>`;
+  }
+}
+
+function renderTimelineActivities() {
   const dayStartMinutes = 5 * 60;
-  const dayEndMinutes = 24 * 60;
-  const pixelsPerHour = 64;
-  const baseY = minutes => (minutes - dayStartMinutes) / 60 * pixelsPerHour;
-  const rows = activities
-    .filter(a => a.start_at && a.start_at.slice(0,10) === selectedDate)
+  const rows = timelineActivities
+    .filter(activity => activity.start_at && localDateString(new Date(activity.start_at)) === selectedDate)
     .map(activity => ({activity, date:new Date(activity.start_at)}))
     .filter(row => !Number.isNaN(row.date.getTime()))
     .filter(row => {
       const minute = row.date.getHours() * 60 + row.date.getMinutes();
-      return minute >= dayStartMinutes && minute < dayEndMinutes;
+      return minute >= dayStartMinutes && minute < 24 * 60;
     })
     .sort((a,b) => a.date - b.date);
 
   const ticks = Array.from({length:39}, (_, index) => {
     const minutes = dayStartMinutes + index * 30;
     const major = index % 4 === 0 || index === 38;
-    const hour = Math.floor(minutes / 60);
-    const label = major ? `${String(hour).padStart(2,"0")}:00` : "";
+    const label = major ? `${String(Math.floor(minutes / 60)).padStart(2,"0")}:00` : "";
     const kind = major ? "major" : index % 2 === 0 ? "hour" : "half";
     return `<div class="day-axis-tick ${kind}" data-minute="${minutes}">${label ? `<span>${label}</span>` : ""}</div>`;
   }).join("");
@@ -444,11 +474,13 @@ function renderActivityDetail() {
   const activity = activityById(selectedActivityId);
   if (!activity) return;
   const archived=isArchivedProject(activity.project_id);
+  const apiBacked=timelineActivities.some(row=>row.id===activity.id);
+  const readOnly=archived||apiBacked;
   $("#activity-detail-content").innerHTML = `
-    <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}${archived?" · 已归档":""}</p></div>${archived?"":`<div class="detail-actions"><button class="icon-action danger" data-delete-direct="activity" data-id="${activity.id}" aria-label="删除活动" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button></div>`}</div>
-    <div class="activity-detail-meta"><div><span>日期</span><strong>${dateText(activity.start_at)}</strong></div><div><span>开始</span><strong>${timeText(activity.start_at)}</strong></div><div><span>结束</span><strong>${timeText(activity.end_at)}</strong></div>${archived?"":`<button class="secondary-button" data-edit="correction" data-id="${activity.id}">纠正归档记录</button>`}</div>
-    <section class="project-outline"><h2>活动内容</h2><p ${archived?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="content"`}>${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p></section>
-    <section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2></div><p ${archived?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="reflection"`}>${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>
+    <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}${archived?" · 已归档":""}</p></div>${readOnly?`<span class="archive-readonly-label">${archived?"档案室 · 只读":"后端记录 · 暂只读"}</span>`:`<div class="detail-actions"><button class="icon-action danger" data-delete-direct="activity" data-id="${activity.id}" aria-label="删除活动" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button></div>`}</div>
+    <div class="activity-detail-meta"><div><span>日期</span><strong>${dateText(activity.start_at)}</strong></div><div><span>开始</span><strong>${timeText(activity.start_at)}</strong></div><div><span>结束</span><strong>${timeText(activity.end_at)}</strong></div>${readOnly?"":`<button class="secondary-button" data-edit="correction" data-id="${activity.id}">纠正归档记录</button>`}</div>
+    <section class="project-outline"><h2>活动内容</h2><p ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="content"`}>${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p></section>
+    ${apiBacked?"":`<section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2></div><p ${archived?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="reflection"`}>${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>`}
 `;
   $("#activity-back").textContent = activityReturnPage === "project-detail" ? "← 返回项目" : activityReturnPage === "today" ? "← 返回当天" : "← 返回";
 }
@@ -876,7 +908,14 @@ function openDialog(type, projectId = null, activityId = null) {
   $("#time-fields").hidden = !isActivity;
   $("#mark-date-field").hidden = !isMark;
   $("#record-project").required = isActivity || isMark;
-  $("#record-project").innerHTML = '<option value="">选择一个项目</option>' + projects.filter(p=>!p.archived_at).map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+  const availableProjects = (isActivity ? timelineProjects : projects).filter(project=>!project.archived_at);
+  $("#record-project").innerHTML = '<option value="">选择一个项目</option>' + availableProjects.map(project => `<option value="${project.id}">${escapeHtml(project.name)}</option>`).join("");
+  const submitButton = $("#record-form").querySelector('button[type="submit"]');
+  submitButton.disabled = isActivity && availableProjects.length === 0;
+  $("#record-form-hint").textContent = isActivity
+    ? (availableProjects.length ? "活动将保存到后端数据库。" : "后端还没有可用项目；先接入项目页并创建项目后，才能记录活动。")
+    : "当前模块暂时保存在此浏览器。";
+  $("#record-form-hint").classList.remove("form-hint-error");
   if (projectId) $("#record-project").value = projectId;
   $("#record-activity").innerHTML = '<option value="">不关联具体活动</option>' + activities.filter(a => !projectId || a.project_id === projectId).map(a => `<option value="${a.id}">${escapeHtml(a.title)}</option>`).join("");
   if (activityId) $("#record-activity").value = activityId;
@@ -893,12 +932,15 @@ function openDialog(type, projectId = null, activityId = null) {
   }
   $("#record-dialog").showModal();
 }
-$("#record-form").addEventListener("submit", event => {
+$("#record-form").addEventListener("submit", async event => {
   event.preventDefault();
   const type = $("#record-type").value;
   const title = $("#record-title").value.trim();
   const content = $("#record-content").value.trim();
   const id = crypto.randomUUID();
+  const hint = $("#record-form-hint");
+  hint.classList.remove("form-hint-error");
+
   if (type === "project") {
     const selectedTags = all("#project-tag-options input:checked").map(input=>input.value);
     projects.push({id, name:title, description:content, outline:"", tone:"green", symbol:"✳", tags:selectedTags});
@@ -907,17 +949,33 @@ $("#record-form").addEventListener("submit", event => {
     showPage("projects");
     return;
   }
+
   const projectId = $("#record-project").value;
-  if (!projectId || !projectById(projectId)) return;
   if (type === "activity") {
-    activities.push({id, title, content, project_id:projectId, start_at:$("#record-start").value || null, end_at:$("#record-end").value || null});
-    persistState();
-    $("#record-dialog").close();
-    showPage("today");
-    if ($("#record-start").value) selectedDate = $("#record-start").value.slice(0,10);
-    renderToday();
+    if (!timelineProjects.some(project=>project.id===projectId && !project.archived_at)) {
+      hint.textContent = "请选择一个后端中的有效项目。";
+      hint.classList.add("form-hint-error");
+      return;
+    }
+    const toTimestamp = value => value ? new Date(value).toISOString() : null;
+    try {
+      await window.LifeFlowApi.createActivity({
+        project_id:projectId,
+        title,
+        content:content || null,
+        start_at:toTimestamp($("#record-start").value),
+        end_at:toTimestamp($("#record-end").value)
+      });
+      $("#record-dialog").close();
+      showPage("today");
+    } catch (error) {
+      hint.textContent = error.message || "保存失败，请检查后端服务。";
+      hint.classList.add("form-hint-error");
+    }
     return;
   }
+
+  if (!projectId || !projectById(projectId)) return;
   const activityId = $("#record-activity").value || null;
   if (activityId && activityById(activityId)?.project_id !== projectId) return;
   marks.push({id, project_id:projectId, activity_id:activityId, title, content, marked_at:$("#record-marked").value || null});
