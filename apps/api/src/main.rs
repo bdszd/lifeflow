@@ -6,8 +6,10 @@ mod modules;
 mod state;
 
 use std::{env, net::SocketAddr};
+use axum::http::{header::{AUTHORIZATION, CONTENT_TYPE}, HeaderValue, Method};
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use infrastructure::database::Database;
+use modules::auth::repository::AuthRepository;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -21,8 +23,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let database = Database::connect(&database_url, 10).await?;
     database.migrate().await?;
 
+    // Bootstrap the single allowed account. The password is never stored in source control.
+    let admin_username = env::var("LIFEFLOW_ADMIN_USERNAME")
+        .expect("LIFEFLOW_ADMIN_USERNAME must be set");
+    let admin_password = env::var("LIFEFLOW_ADMIN_PASSWORD")
+        .expect("LIFEFLOW_ADMIN_PASSWORD must be set");
+    if admin_password.len() < 12 {
+        return Err("LIFEFLOW_ADMIN_PASSWORD must contain at least 12 bytes".into());
+    }
+    AuthRepository::new(database.clone())
+        .create_initial_user(&admin_username, &admin_password)
+        .await?;
+
+    let allowed_origin = env::var("CORS_ALLOWED_ORIGIN")
+        .unwrap_or_else(|_| "http://127.0.0.1:5500".to_owned());
+    let cors = CorsLayer::new()
+        .allow_origin(allowed_origin.parse::<HeaderValue>()?)
+        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE, Method::OPTIONS])
+        .allow_headers([AUTHORIZATION, CONTENT_TYPE]);
+
     let app = app::router(state::AppState::new(database))
-        .layer(CorsLayer::permissive())
+        .layer(cors)
         .layer(TraceLayer::new_for_http());
 
     // BIND_ADDR is an explicit override for local or custom deployments.
