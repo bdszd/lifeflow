@@ -175,35 +175,92 @@
       <span class="auth-gate-mark">L</span>
       <h1 id="auth-gate-title">正在验证身份</h1>
       <p id="auth-gate-message">请稍候，正在确认当前会话。</p>
+      <form id="auth-login-form" class="auth-login-form" hidden>
+        <label for="auth-username">账户</label>
+        <input id="auth-username" name="username" type="text" autocomplete="username" maxlength="64" required>
+        <label for="auth-password">密码</label>
+        <input id="auth-password" name="password" type="password" autocomplete="current-password" maxlength="1024" required>
+        <p id="auth-login-error" class="auth-login-error" aria-live="polite"></p>
+        <button id="auth-login-submit" type="submit">登录</button>
+      </form>
     </div>
   </section>
-  <script src="./api.js?v=20261212-auth"></script>
+  <script src="./api.js?v=20261212-login"></script>
   <script>
     (() => {
       const gate = document.getElementById("auth-gate");
       const title = document.getElementById("auth-gate-title");
       const message = document.getElementById("auth-gate-message");
-      const showGate = (heading, detail) => {
+      const form = document.getElementById("auth-login-form");
+      const error = document.getElementById("auth-login-error");
+      const submit = document.getElementById("auth-login-submit");
+      const shell = document.querySelector(".app-shell");
+      let appLoaded = false;
+
+      const showGate = (heading, detail, allowLogin = false) => {
         title.textContent = heading;
         message.textContent = detail;
+        form.hidden = !allowLogin;
         gate.hidden = false;
       };
+
+      const loadApp = () => {
+        if (appLoaded) return;
+        appLoaded = true;
+        gate.hidden = true;
+        shell.hidden = false;
+        const script = document.createElement("script");
+        script.src = "./app.js?v=20261212-login";
+        script.onerror = () => {
+          appLoaded = false;
+          shell.hidden = true;
+          showGate("页面加载失败", "LifeFlow 主界面暂时无法加载，请刷新后重试。", true);
+        };
+        document.body.appendChild(script);
+      };
+
       window.addEventListener("lifeflow:auth-required", () => {
-        document.querySelector(".app-shell").hidden = true;
-        showGate("登录状态已失效", "请重新登录后继续使用 LifeFlow。");
+        shell.hidden = true;
+        form.reset();
+        error.textContent = "";
+        showGate("登录状态已失效", "请重新登录后继续使用 LifeFlow。", true);
       });
+
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (submit.disabled) return;
+        const username = document.getElementById("auth-username").value.trim();
+        const passwordInput = document.getElementById("auth-password");
+        submit.disabled = true;
+        submit.textContent = "正在登录…";
+        error.textContent = "";
+        try {
+          await window.LifeFlowApi.login(username, passwordInput.value);
+          const valid = await window.LifeFlowApi.validateSession();
+          if (!valid) throw new Error("登录后会话验证失败，请重试。");
+          form.reset();
+          loadApp();
+        } catch (cause) {
+          passwordInput.value = "";
+          error.textContent = cause.status === 429
+            ? "尝试次数过多，请 15 分钟后再试。"
+            : cause.status === 401
+              ? "账户或密码不正确。"
+              : cause.message || "登录失败，请检查网络后重试。";
+        } finally {
+          submit.disabled = false;
+          submit.textContent = "登录";
+        }
+      });
+
       window.LifeFlowApi.validateSession().then(valid => {
-        if (!valid) {
-          showGate("需要验证身份", "当前浏览器没有有效会话。请先登录，再访问 LifeFlow。");
+        if (valid) {
+          loadApp();
           return;
         }
-        gate.hidden = true;
-        const script = document.createElement("script");
-        script.src = "./app.js?v=20261212-auth";
-        script.onerror = () => showGate("页面加载失败", "LifeFlow 主界面暂时无法加载，请刷新后重试。");
-        document.body.appendChild(script);
-      }).catch(error => {
-        showGate("暂时无法验证身份", error.message || "请检查网络和 API 服务后重试。");
+        showGate("欢迎回来", "登录后继续记录你的项目与日常。", true);
+      }).catch(cause => {
+        showGate("暂时无法验证身份", cause.message || "请检查网络和 API 服务后重试。");
       });
     })();
   </script>
