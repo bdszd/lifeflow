@@ -30,11 +30,26 @@ impl ProjectRepository {
     }
 
     pub async fn create(&self, input: CreateProject) -> Result<Project, Error> {
-        sqlx::query_as::<_, Project>(
+        let mut tx = self.database.pool().begin().await?;
+        let project = sqlx::query_as::<_, Project>(
             "INSERT INTO projects(name,description,outline) VALUES($1,$2,$3)
              RETURNING id,name,description,outline,created_at,updated_at,archived_at"
-        ).bind(input.name).bind(input.description).bind(input.outline)
-         .fetch_one(self.database.pool()).await
+        )
+        .bind(input.name)
+        .bind(input.description)
+        .bind(input.outline)
+        .fetch_one(&mut *tx)
+        .await?;
+        sqlx::query(
+            "INSERT INTO project_outline_versions (project_id, version, content)
+             VALUES ($1, 1, COALESCE($2, ''))"
+        )
+        .bind(project.id)
+        .bind(&project.outline)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(project)
     }
 
     pub async fn update(&self, id: Uuid, input: UpdateProject) -> Result<Option<Project>, Error> {
