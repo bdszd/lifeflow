@@ -1210,7 +1210,7 @@ $("#record-form").addEventListener("submit", async event => {
       activity_id:activityId,
       title,
       content:content || null,
-      marked_at:$("#record-marked").value || null
+      marked_at:$("#record-marked").value ? new Date(`${$("#record-marked").value}T00:00:00`).toISOString() : null
     });
     marks = marks.filter(mark=>mark.id!==created.id).concat(created);
     $("#record-dialog").close();
