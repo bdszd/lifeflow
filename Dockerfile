@@ -1,0 +1,20 @@
+# Build from the repository root so Cargo can see the workspace and migrations.
+FROM rust:1-bookworm AS builder
+WORKDIR /app
+
+COPY Cargo.toml ./
+COPY apps/api/Cargo.toml ./apps/api/Cargo.toml
+COPY apps/api/src ./apps/api/src
+COPY migrations ./migrations
+
+RUN cargo build --release -p lifeflow-api
+
+FROM debian:bookworm-slim AS runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /app/target/release/lifeflow-api /usr/local/bin/lifeflow-api
+
+ENV RUST_LOG=lifeflow_api=info,tower_http=info
+CMD ["lifeflow-api"]
