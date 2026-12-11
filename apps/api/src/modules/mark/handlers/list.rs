@@ -16,8 +16,7 @@ pub async fn list(
 ) -> Result<Json<ListResponse<Mark>>, AppError> {
     let (limit, offset) = query.page.normalized()?;
     let rows = MarkRepository::new(state.database)
-        .list(query.project_id, limit, offset)
+        .list(query.project_id, query.include_deleted.unwrap_or(false), limit, offset)
         .await?;
-
     Ok(Json(ListResponse::new(rows, limit, offset)))
 }
