@@ -1282,7 +1282,7 @@ body{
 .project-activity-section .project-calendar-weekdays{margin-bottom:7px;color:#8193a0;font-size:12px;font-weight:650}
 .project-activity-section .project-calendar-day,
 .project-activity-section .project-calendar-blank{min-width:0;min-height:38px}
-.project-activity-section .project-calendar-day{border:1px solid transparent;border-radius:10px;background:transparent;color:#536673;font-size:13px;font-weight:550;cursor:pointer}
+.project-activity-section .project-calendar-day{border:1px solid transparent;border-radius:14px;background:transparent;color:#536673;font-size:13px;font-weight:550;cursor:pointer}
 .project-activity-section .project-calendar-day.has-records{
   background:#c9e7f8;border-color:#9dcfeb;color:#285a78;font-weight:750;
   width:76%;justify-self:center;
