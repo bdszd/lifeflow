@@ -8,4 +8,12 @@ pub struct Project {
     pub created_at: DateTime<Utc>, pub updated_at: DateTime<Utc>, pub archived_at: Option<DateTime<Utc>>,
 }
 #[derive(Debug, Deserialize)]
+pub struct ListProjectsQuery {
+    #[serde(flatten)]
+    pub page: crate::common::pagination::PageQuery,
+    #[serde(default)]
+    pub include_archived: bool,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct CreateProject { pub name: String, pub description: Option<String>, pub outline: Option<String> }
