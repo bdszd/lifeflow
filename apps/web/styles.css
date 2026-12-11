@@ -1344,3 +1344,11 @@ body{
 .edit-project-tags{border:0;padding:0;margin:0 0 16px}
 .edit-project-tags legend{margin-bottom:8px;font-size:12px;color:#536979;font-weight:650}
 .edit-project-tags .tag-options{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Refine outline version controls and baseline spacing */
+.project-outline{padding-bottom:28px}
+.project-outline-heading{align-items:flex-start}
+.outline-version-controls{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.outline-create-version{padding:5px 9px;border:1px solid #cfdee8;border-radius:8px;background:rgba(231,241,248,.72);color:#587184;font-size:11px;font-weight:650;line-height:1.35;white-space:nowrap}
+.outline-create-version:hover{background:#e2edf4;border-color:#bfd1de;color:#405c70}
+.project-outline-footer{margin-top:11px;padding-top:2px;color:#73899a}
