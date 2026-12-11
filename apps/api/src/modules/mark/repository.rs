@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use crate::{
     infrastructure::database::Database,
-    modules::mark::model::{CreateMark, Mark},
+    modules::mark::model::{CreateMark, Mark, UpdateMark},
 };
 
 #[derive(Clone)]
@@ -56,6 +56,26 @@ impl MarkRepository {
         )
         .bind(input.project_id)
         .bind(input.activity_id)
+        .bind(input.title)
+        .bind(input.content)
+        .bind(input.marked_at)
+        .fetch_optional(self.database.pool())
+        .await
+    }
+
+    pub async fn update(&self, id: Uuid, input: UpdateMark) -> Result<Option<Mark>, sqlx::Error> {
+        sqlx::query_as::<_, Mark>(
+            "UPDATE marks AS m
+             SET title = $2, content = $3, marked_at = $4, updated_at = NOW()
+             WHERE m.id = $1
+               AND m.deleted_at IS NULL
+               AND EXISTS (
+                 SELECT 1 FROM projects p
+                 WHERE p.id = m.project_id AND p.archived_at IS NULL
+               )
+             RETURNING m.id, m.project_id, m.activity_id, m.title, m.content, m.marked_at, m.created_at, m.updated_at, m.deleted_at",
+        )
+        .bind(id)
         .bind(input.title)
         .bind(input.content)
         .bind(input.marked_at)
