@@ -537,8 +537,38 @@ function renderReviewWeek() {
     pieOffset+=percent;
     return segment;
   });
-  const pieGradient=pieSegments.length?pieSegments.map(segment=>`${segment.color} ${segment.start.toFixed(2)}% ${segment.end.toFixed(2)}%`).join(","):"#edf0f2 0% 100%";
-  $("#review-week-pie").style.background=`conic-gradient(${pieGradient})`;
+  const chartWidth=480;
+  const chartHeight=Math.max(220,Math.ceil(Math.max(1,Math.ceil(pieSegments.length/2))*29+34));
+  const cx=chartWidth/2,cy=chartHeight/2,radius=Math.min(76,(chartHeight-34)/2);
+  let angle=-Math.PI/2;
+  const chartSlices=pieSegments.map(segment=>{
+    const sweep=segment.percent/100*Math.PI*2;
+    const middle=angle+sweep/2;
+    const x1=cx+radius*Math.cos(angle),y1=cy+radius*Math.sin(angle);
+    const x2=cx+radius*Math.cos(angle+sweep),y2=cy+radius*Math.sin(angle+sweep);
+    const large=sweep>Math.PI?1:0;
+    const path=sweep>=Math.PI*2-.0001
+      ?`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${segment.color}" stroke="white" stroke-width="2"/>`
+      :`<path d="M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${segment.color}" stroke="white" stroke-width="2"/>`;
+    angle+=sweep;
+    return {...segment,middle,path,x1:cx+(radius+3)*Math.cos(middle),y1:cy+(radius+3)*Math.sin(middle),x2:cx+(radius+15)*Math.cos(middle),y2:cy+(radius+15)*Math.sin(middle),side:Math.cos(middle)>=0?"right":"left"};
+  });
+  const labels=[];
+  ["left","right"].forEach(side=>{
+    const group=chartSlices.filter(item=>item.side===side).sort((a,b)=>a.y2-b.y2);
+    const gap=27,top=17,bottom=chartHeight-17;
+    group.forEach((item,index)=>{
+      const y=Math.max(top+index*gap,Math.min(bottom-(group.length-1-index)*gap,item.y2));
+      const endX=side==="right"?cx+radius+25:cx-radius-25;
+      const textX=side==="right"?endX+5:endX-5;
+      const anchor=side==="right"?"start":"end";
+      labels.push(`<polyline points="${item.x1.toFixed(1)},${item.y1.toFixed(1)} ${item.x2.toFixed(1)},${item.y2.toFixed(1)} ${endX},${y.toFixed(1)}" fill="none" stroke="${item.color}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/><circle cx="${item.x1.toFixed(1)}" cy="${item.y1.toFixed(1)}" r="2" fill="${item.color}"/><text x="${textX}" y="${(y+4).toFixed(1)}" text-anchor="${anchor}" fill="currentColor" font-size="12" font-weight="600">${escapeHtml(projectName(item.projectId))} ${item.percent.toFixed(1)}%</text>`);
+    });
+  });
+  const chartSvg=pieSegments.length
+    ?`<svg viewBox="0 0 ${chartWidth} ${chartHeight}" role="img" aria-label="${escapeHtml(pieSegments.map(item=>`${projectName(item.projectId)} ${item.percent.toFixed(1)}%`).join("，"))}" xmlns="http://www.w3.org/2000/svg">${chartSlices.map(item=>item.path).join("")}${labels.join("")}</svg>`
+    :'<div class="review-week-pie-empty">暂无计时记录</div>';
+  $("#review-week-pie").innerHTML=chartSvg;
   $("#review-week-pie").setAttribute("aria-label",pieSegments.length?pieSegments.map(segment=>`${projectName(segment.projectId)} ${segment.percent.toFixed(1)}%`).join("，"):"本周暂无计时记录");
   $("#review-week-projects").innerHTML=sorted.length?sorted.map(([projectId,minutes],index)=>{
     const project=projectById(projectId);
