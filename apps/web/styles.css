@@ -1771,3 +1771,15 @@ body{
 
 /* The hidden attribute must win over the application shell's display rules. */
 .app-shell[hidden]{display:none!important}
+
+
+.auth-login-form{display:grid;gap:10px;margin:30px auto 0;width:min(100%,320px);text-align:left}
+.auth-login-form[hidden]{display:none}
+.auth-login-form label{margin-top:5px;color:#58636f;font-size:13px;font-weight:600}
+.auth-login-form input{width:100%;height:44px;padding:0 13px;border:1px solid #dce3e9;border-radius:10px;background:rgba(255,255,255,.86);color:#25303a;font:inherit;font-size:15px;outline:none;transition:border-color .16s,box-shadow .16s}
+.auth-login-form input:focus{border-color:#a8bdcf;box-shadow:0 0 0 3px rgba(184,212,231,.3)}
+.auth-login-form button{height:45px;margin-top:9px;border:0;border-radius:10px;background:#354b5d;color:#fff;font:inherit;font-size:14px;font-weight:650;cursor:pointer;transition:background .16s,transform .16s}
+.auth-login-form button:hover{background:#263d50}
+.auth-login-form button:active{transform:translateY(1px)}
+.auth-login-form button:disabled{opacity:.6;cursor:wait}
+.auth-login-error{min-height:18px;margin:0;color:#b45d66;font-size:12px;line-height:1.5;text-align:center}
