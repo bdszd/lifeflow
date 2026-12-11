@@ -1352,3 +1352,8 @@ body{
 .outline-create-version{padding:5px 9px;border:1px solid #cfdee8;border-radius:8px;background:rgba(231,241,248,.72);color:#587184;font-size:11px;font-weight:650;line-height:1.35;white-space:nowrap}
 .outline-create-version:hover{background:#e2edf4;border-color:#bfd1de;color:#405c70}
 .project-outline-footer{margin-top:11px;padding-top:2px;color:#73899a}
+
+/* Final spacing and typography adjustment for project outline */
+.project-outline-preview{font-size:15px;line-height:1.85}
+.project-outline{padding-bottom:42px}
+.project-outline-footer{margin-top:9px}
