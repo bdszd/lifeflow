@@ -75,10 +75,20 @@
     return listAll("/api/marks", {project_id:id});
   }
 
+  async function getActivity(id) {
+    const payload = await request(`/api/activities/${encodeURIComponent(id)}`);
+    return payload.data;
+  }
+
+  async function updateActivity(id, input) {
+    const payload = await request(`/api/activities/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)});
+    return payload.data;
+  }
+
   async function createActivity(input) {
     const payload = await request("/api/activities", {method:"POST", body:JSON.stringify(input)});
     return payload.data;
   }
 
-  window.LifeFlowApi = {listActivitiesForDate, listProjects, getProject, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarksForProject, createActivity};
+  window.LifeFlowApi = {listActivitiesForDate, listProjects, getProject, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarksForProject, getActivity, updateActivity, createActivity};
 })();
