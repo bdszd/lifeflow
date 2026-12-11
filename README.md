@@ -19,7 +19,9 @@ python3 -m http.server 4173 --directory apps/web
 
 Then open `http://127.0.0.1:4173` in a browser. Stop the server with `Ctrl+C`.
 
-The overview, project list, activity timeline, and detail pages are interactive prototypes. New records are saved in the current browser's localStorage and survive page refreshes, but they are not synchronized with the API or other devices. Clearing browser site data can remove them. The review and analysis page is illustrative only; its charts are not calculated from stored records. Initial sample entries are demonstration content, not database records.
+The frontend is being connected to the API incrementally. The daily timeline now reads Activity and Project records from the backend and saves new Activity records through the API. Other pages still use browser prototype data until their modules are connected. Initial sample entries are demonstration content, not database records.
+
+The web client uses `http://127.0.0.1:8080` by default. Set `window.LIFEFLOW_API_BASE` before loading `api.js` if the API is hosted at another development address.
 
 ## Backend
 The API is built with Rust, Axum, SQLx, and PostgreSQL.
