@@ -5,6 +5,8 @@
   const getAccessToken = () => sessionStorage.getItem(AUTH_TOKEN_KEY);
   const setAccessToken = token => sessionStorage.setItem(AUTH_TOKEN_KEY, token);
   const clearAccessToken = () => sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  const hasAccessToken = () => Boolean(getAccessToken());
+  const notifyAuthRequired = () => window.dispatchEvent(new CustomEvent("lifeflow:auth-required"));
 
   async function request(path, options = {}) {
     const response = await fetch(`${baseUrl}${path}`, {
@@ -17,6 +19,10 @@
       }
     });
     const payload = await response.json().catch(() => null);
+    if (response.status === 401 && path !== "/api/auth/login") {
+      clearAccessToken();
+      notifyAuthRequired();
+    }
     if (!response.ok) throw new Error(payload?.error?.message || `API 请求失败（HTTP ${response.status}）`);
     return payload;
   }
@@ -30,6 +36,17 @@
 
   async function getCurrentUser() {
     return request("/api/auth/me");
+  }
+
+  async function validateSession() {
+    if (!hasAccessToken()) return false;
+    try {
+      await getCurrentUser();
+      return true;
+    } catch (error) {
+      if (/HTTP 401/.test(error.message)) return false;
+      throw error;
+    }
   }
 
   async function logout() {
@@ -172,5 +189,5 @@
     return payload.data;
   }
 
-  window.LifeFlowApi = {login, getCurrentUser, logout, changePassword, clearAccessToken, listActivities, listActivitiesForDate, listProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
+  window.LifeFlowApi = {login, getCurrentUser, validateSession, hasAccessToken, logout, changePassword, clearAccessToken, listActivities, listActivitiesForDate, listProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
 })();
