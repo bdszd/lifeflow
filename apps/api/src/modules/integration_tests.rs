@@ -105,9 +105,27 @@ async fn auth_repository_session_lifecycle() {
         username
     );
 
-    repository.revoke_session(&token_hash).await.unwrap();
+    let second_token = format!("test-token-{}", Uuid::new_v4());
+    repository.create_session(user_id, &second_token, 1).await.unwrap();
+
+    let new_password_hash = {
+        use argon2::{password_hash::{rand_core::OsRng, SaltString}, Argon2, PasswordHasher};
+        let salt = SaltString::generate(&mut OsRng);
+        Argon2::default().hash_password(b"another-long-test-password", &salt).unwrap().to_string()
+    };
+    repository.change_password(user_id, &new_password_hash).await.unwrap();
     assert!(!repository.is_session_valid(&token_hash).await.unwrap());
-    assert!(repository.find_user_for_session(&token_hash).await.unwrap().is_none());
+    assert!(!repository.is_session_valid(&second_token).await.unwrap());
+
+    use argon2::{Argon2, PasswordHash, PasswordVerifier};
+    let parsed = PasswordHash::new(&new_password_hash).unwrap();
+    assert!(Argon2::default().verify_password(b"another-long-test-password", &parsed).is_ok());
+
+    for _ in 0..5 {
+        assert!(repository.register_login_attempt(&username).await.unwrap());
+    }
+    assert!(!repository.register_login_attempt(&username).await.unwrap());
+    repository.clear_login_attempts(&username).await.unwrap();
 
     sqlx::query("DELETE FROM users WHERE id = $1")
         .bind(user_id)
