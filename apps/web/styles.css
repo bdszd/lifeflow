@@ -1612,3 +1612,31 @@ body{
  .review-week-record-copy small{font-size:12px}
  .review-week-record-duration{font-size:13px}
 }
+
+
+/* Project development trajectory */
+.project-trajectory-section{margin-top:34px;padding-top:22px;border-top:1px solid var(--line)}
+.project-trajectory-section>.section-heading{margin-bottom:12px}
+.project-trajectory-section>.section-heading h2{font-size:16px;font-weight:650}
+.project-trajectory-section>.section-heading>span{font-size:13px}
+.project-trajectory{position:relative;display:grid;gap:0;padding-left:4px}
+.project-trajectory::before{content:"";position:absolute;left:17px;top:17px;bottom:18px;width:1px;background:#dfe5e2}
+.trajectory-event{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr) 18px;align-items:start;gap:13px;width:100%;padding:13px 8px 15px 0;border:0;background:transparent;color:var(--body);text-align:left;cursor:pointer}
+.trajectory-event:hover .trajectory-copy{background:rgba(255,255,255,.7)}
+.trajectory-marker{z-index:1;display:grid;place-items:center;width:26px;height:26px;border:1px solid #cbd9d0;border-radius:50%;background:#f5f8f5;color:#789582;font-size:19px;line-height:1}
+.trajectory-mark .trajectory-marker{border-color:#e2d3c1;background:#faf6f0;color:#b58c62;font-size:15px}
+.trajectory-copy{display:grid;gap:6px;min-width:0;padding:4px 9px 7px;border-radius:9px}
+.trajectory-meta{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.trajectory-meta strong{color:#82918a;font-size:12px;font-weight:650}
+.trajectory-meta time{color:var(--muted);font-size:13px}
+.trajectory-title{font-size:15px;font-weight:650;line-height:1.5}
+.trajectory-content{color:var(--muted);font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.trajectory-arrow{padding-top:5px;color:#aab4ae;font-size:15px}
+.trajectory-event:hover .trajectory-arrow{color:var(--body)}
+@media(max-width:600px){
+ .project-trajectory-section{margin-top:26px;padding-top:18px}
+ .trajectory-event{grid-template-columns:26px minmax(0,1fr) 14px;gap:9px}
+ .trajectory-meta time{font-size:12px}
+ .trajectory-title{font-size:14px}
+ .trajectory-content{font-size:12px}
+}
