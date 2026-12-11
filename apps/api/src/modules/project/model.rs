@@ -29,6 +29,8 @@ pub struct CreateProject {
     pub name: String,
     pub description: Option<String>,
     pub outline: Option<String>,
+    #[serde(default)]
+    pub tags: Vec<Uuid>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -36,6 +38,25 @@ pub struct UpdateProject {
     pub name: String,
     pub description: Option<String>,
     pub outline: Option<String>,
+    #[serde(default)]
+    pub tags: Vec<Uuid>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ReorderProjects {
+    pub project_ids: Vec<Uuid>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct Tag {
+    pub id: Uuid,
+    pub name: String,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateTag {
+    pub name: String,
 }
 
 #[derive(Debug, Serialize, sqlx::FromRow)]
