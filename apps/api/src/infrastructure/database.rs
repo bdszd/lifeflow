@@ -24,16 +24,18 @@ impl Database {
         // The migration role's default table privileges also apply to SQLx's
         // bookkeeping table. Keep that metadata inaccessible to the runtime role.
         // Local development may not define a separate application role.
-        sqlx::query(
-            "DO $lifeflow$ BEGIN
-                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'lifeflow_app') THEN
-                    EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public._sqlx_migrations FROM lifeflow_app';
-                END IF;
-             END; $lifeflow$;",
-        )
-        .execute(&self.pool)
-        .await
-        ?;
+        let application_role_exists: bool =
+            sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'lifeflow_app')")
+                .fetch_one(&self.pool)
+                .await?;
+
+        if application_role_exists {
+            sqlx::query(
+                "REVOKE ALL PRIVILEGES ON TABLE public._sqlx_migrations FROM lifeflow_app",
+            )
+            .execute(&self.pool)
+            .await?;
+        }
 
         Ok(())
     }
