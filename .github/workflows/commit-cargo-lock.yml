@@ -1,0 +1,24 @@
+name: Commit generated Cargo.lock (temporary)
+
+on:
+  push:
+    branches:
+      - tools/commit-cargo-lock
+
+permissions:
+  contents: write
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Generate and commit workspace lockfile
+        run: |
+          cargo generate-lockfile
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.lock
+          git commit -m "Generate Cargo.lock"
+          git push
