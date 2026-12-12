@@ -14,12 +14,15 @@ pub async fn create(
     State(state): State<AppState>,
     Json(input): Json<CreateActivity>,
 ) -> Result<(StatusCode, Json<ApiResponse<Activity>>), AppError> {
-    if input.title.trim().is_empty() {
+    let title = input.title.trim();
+    if title.is_empty() || title.chars().count() > 300 {
         return Err(AppError::bad_request(
             "invalid_title",
-            "activity title must not be empty",
+            "activity title must contain 1 to 300 characters",
         ));
     }
+    let mut input = input;
+    input.title = title.to_owned();
 
     if !validate_time_range(input.start_at.as_ref(), input.end_at.as_ref()) {
         return Err(AppError::bad_request(
