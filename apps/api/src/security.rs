@@ -53,13 +53,18 @@ impl LoginRateLimiter {
             .is_some_and(|attempts| attempts.len() >= MAX_LOGIN_FAILURES_PER_IP)
     }
 
-    fn record_failure_at(&self, ip: IpAddr, now: Instant) {
+    fn begin_attempt_at(&self, ip: IpAddr, now: Instant) -> bool {
         let mut failures = self.failures.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         Self::prune_expired(&mut failures, now);
         if !failures.contains_key(&ip) && failures.len() >= MAX_TRACKED_LOGIN_IPS {
-            return;
+            return false;
         }
-        failures.entry(ip).or_default().push_back(now);
+        let attempts = failures.entry(ip).or_default();
+        if attempts.len() >= MAX_LOGIN_FAILURES_PER_IP {
+            return false;
+        }
+        attempts.push_back(now);
+        true
     }
 
     fn clear(&self, ip: IpAddr) {
@@ -85,12 +90,8 @@ pub fn login_client_ip(headers: &HeaderMap) -> IpAddr {
         .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
 }
 
-pub fn is_login_rate_limited(ip: IpAddr) -> bool {
-    login_rate_limiter().is_limited_at(ip, Instant::now())
-}
-
-pub fn record_login_failure(ip: IpAddr) {
-    login_rate_limiter().record_failure_at(ip, Instant::now());
+pub fn begin_login_attempt(ip: IpAddr) -> bool {
+    login_rate_limiter().begin_attempt_at(ip, Instant::now())
 }
 
 pub fn clear_login_failures(ip: IpAddr) {
@@ -202,12 +203,11 @@ mod tests {
         let other_ip = "198.51.100.25".parse::<IpAddr>().unwrap();
         let now = Instant::now();
         for _ in 0..10 {
-            assert!(!limiter.is_limited_at(ip, now));
-            limiter.record_failure_at(ip, now);
+            assert!(limiter.begin_attempt_at(ip, now));
         }
-        assert!(limiter.is_limited_at(ip, now));
-        assert!(!limiter.is_limited_at(other_ip, now));
-        assert!(!limiter.is_limited_at(ip, now + Duration::from_secs(15 * 60 + 1)));
+        assert!(!limiter.begin_attempt_at(ip, now));
+        assert!(limiter.begin_attempt_at(other_ip, now));
+        assert!(limiter.begin_attempt_at(ip, now + Duration::from_secs(15 * 60 + 1)));
     }
 
     #[test]
@@ -215,10 +215,10 @@ mod tests {
         let limiter = LoginRateLimiter::default();
         let ip = "198.51.100.24".parse::<IpAddr>().unwrap();
         let now = Instant::now();
-        for _ in 0..10 { limiter.record_failure_at(ip, now); }
-        assert!(limiter.is_limited_at(ip, now));
+        for _ in 0..10 { assert!(limiter.begin_attempt_at(ip, now)); }
+        assert!(!limiter.begin_attempt_at(ip, now));
         limiter.clear(ip);
-        assert!(!limiter.is_limited_at(ip, now));
+        assert!(limiter.begin_attempt_at(ip, now));
     }
 
     #[test]
