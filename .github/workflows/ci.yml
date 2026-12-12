@@ -60,6 +60,6 @@ jobs:
             exit 1
           fi
       - name: Audit Rust dependencies
-        run: cargo audit --locked --ignore RUSTSEC-2026-0459 --ignore RUSTSEC-2023-0071
+        run: cargo audit --ignore RUSTSEC-2026-0459 --ignore RUSTSEC-2023-0071
       - name: Build deployment Docker image
         run: docker build --tag lifeflow-api:ci .
