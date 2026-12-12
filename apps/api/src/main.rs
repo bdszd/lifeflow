@@ -3,6 +3,7 @@ mod common;
 mod error;
 mod infrastructure;
 mod modules;
+mod security;
 mod state;
 
 use std::{env, net::SocketAddr};
@@ -55,6 +56,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .allow_headers([CONTENT_TYPE]);
 
     let app = app::router(state::AppState::new(database))
+        .layer(axum::extract::DefaultBodyLimit::max(1_048_576))
+        .layer(axum::middleware::from_fn(security::guard))
         .layer(cors)
         .layer(axum::middleware::from_fn(modules::auth::middleware::require_same_origin))
         .layer(TraceLayer::new_for_http());
