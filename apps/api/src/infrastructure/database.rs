@@ -1,4 +1,5 @@
 use sqlx::{postgres::PgPoolOptions, PgPool};
+use std::time::Duration;
 
 /// Owns the PostgreSQL connection pool. Repositories receive this handle;
 /// HTTP handlers never receive a raw SQLx pool.
@@ -11,6 +12,7 @@ impl Database {
     pub async fn connect(database_url: &str, max_connections: u32) -> Result<Self, sqlx::Error> {
         let pool = PgPoolOptions::new()
             .max_connections(max_connections)
+            .acquire_timeout(Duration::from_secs(10))
             .connect(database_url)
             .await?;
         Ok(Self { pool })
