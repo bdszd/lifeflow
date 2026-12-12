@@ -4,8 +4,8 @@
 use crate::{
     infrastructure::database::Database,
     modules::{
-        activity::{model::CreateActivity, repository::ActivityRepository},
-        mark::{model::CreateMark, repository::MarkRepository},
+        activity::{model::{CreateActivity, UpdateActivity}, repository::ActivityRepository},
+        mark::{model::{CreateMark, UpdateMark}, repository::MarkRepository},
         project::{model::{CreateProject, CreateTag}, repository::ProjectRepository},
     },
 };
@@ -67,6 +67,27 @@ async fn project_activity_mark_repositories_round_trip() {
     assert_eq!(mark.project_id, project.id);
     assert_eq!(mark.activity_id, Some(activity.id));
 
+    // Prepare deleted records too: restoring them must remain blocked while
+    // their owning project is archived.
+    let deleted_activity = ActivityRepository::new(database.clone())
+        .create(CreateActivity {
+            project_id: Some(project.id),
+            title: "deleted activity".into(),
+            content: None,
+            start_at: None,
+            end_at: None,
+        }).await.unwrap().unwrap();
+    let deleted_mark = MarkRepository::new(database.clone())
+        .create(CreateMark {
+            project_id: project.id,
+            activity_id: None,
+            title: "deleted milestone".into(),
+            content: None,
+            marked_at: None,
+        }).await.unwrap().unwrap();
+    assert!(ActivityRepository::new(database.clone()).soft_delete(deleted_activity.id).await.unwrap().is_some());
+    assert!(MarkRepository::new(database.clone()).soft_delete(deleted_mark.id).await.unwrap().is_some());
+
     // Archiving changes management state, not historical data or associations.
     let archived = projects.set_archived(project.id, true).await.unwrap().unwrap();
     assert!(archived.archived_at.is_some());
@@ -77,20 +98,40 @@ async fn project_activity_mark_repositories_round_trip() {
             .list(Some(project.id), false, 100, 0).await.unwrap().len(),
         1
     );
-    assert!(ActivityRepository::new(database.clone()).create(CreateActivity {
+    let activities_repo = ActivityRepository::new(database.clone());
+    let marks_repo = MarkRepository::new(database.clone());
+    assert!(activities_repo.create(CreateActivity {
         project_id: Some(project.id),
         title: "must not be created in archived project".into(),
         content: None,
         start_at: None,
         end_at: None,
     }).await.unwrap().is_none());
+    assert!(activities_repo.update(activity.id, UpdateActivity {
+        title: "must not be editable while archived".into(),
+        content: None,
+        start_at: None,
+        end_at: None,
+    }).await.unwrap().is_none());
+    assert!(activities_repo.soft_delete(activity.id).await.unwrap().is_none());
+    assert!(activities_repo.restore(deleted_activity.id).await.unwrap().is_none());
+    assert!(marks_repo.update(mark.id, UpdateMark {
+        title: "must not be editable while archived".into(),
+        content: None,
+        marked_at: None,
+    }).await.unwrap().is_none());
+    assert!(marks_repo.soft_delete(mark.id).await.unwrap().is_none());
+    assert!(marks_repo.restore(deleted_mark.id).await.unwrap().is_none());
+
     let restored = projects.set_archived(project.id, false).await.unwrap().unwrap();
     assert!(restored.archived_at.is_none());
+    assert!(activities_repo.restore(deleted_activity.id).await.unwrap().is_some());
+    assert!(marks_repo.restore(deleted_mark.id).await.unwrap().is_some());
 
     // Project deletion sets the Activity's project_id to NULL, so remove
     // the Activity explicitly to keep the shared test database clean.
-    sqlx::query("DELETE FROM activities WHERE id = $1")
-        .bind(activity.id)
+    sqlx::query("DELETE FROM activities WHERE id = ANY($1)")
+        .bind(vec![activity.id, deleted_activity.id])
         .execute(database.pool())
         .await
         .unwrap();
