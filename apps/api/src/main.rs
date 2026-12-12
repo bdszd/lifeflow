@@ -47,6 +47,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     AuthRepository::new(database.clone()).cleanup_expired_sessions().await?;
 
+    // Prepare the dummy Argon2 hash at startup so the first unknown-user login
+    // does not pay an extra one-time hash-generation cost.
+    modules::auth::handlers::initialize_dummy_password_hash();
+
     let allowed_origin = env::var("CORS_ALLOWED_ORIGIN")
         .unwrap_or_else(|_| "http://127.0.0.1:5500".to_owned());
     let cors = CorsLayer::new()
