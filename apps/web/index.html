@@ -261,11 +261,13 @@
           loadApp();
         } catch (cause) {
           passwordInput.value = "";
-          error.textContent = cause.status === 429
-            ? "尝试次数过多，请 15 分钟后再试。"
-            : cause.status === 401
-              ? "账户或密码不正确。"
-              : cause.message || "登录失败，请检查网络后重试。";
+          error.textContent = cause.code === "login_rate_limited" && Number.isFinite(cause.retryAfterSeconds)
+            ? `登录尝试次数已达到限制，请约 ${Math.ceil(cause.retryAfterSeconds / 60)} 分钟后再试。`
+            : cause.status === 429
+              ? "登录验证服务暂时繁忙，请稍后重试。"
+              : cause.status === 401
+                ? "账户或密码不正确。"
+                : cause.message || "登录失败，请检查网络后重试。";
         } finally {
           submit.disabled = false;
           submit.textContent = "登录";
