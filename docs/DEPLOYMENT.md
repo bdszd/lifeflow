@@ -95,7 +95,30 @@ There is no public registration route. The single account is initialized from th
 
 For a personal trial, these free tiers are a reasonable starting point. They are not an always-on production guarantee.
 
-## 5. Session security
+## 5. Backup and recovery
+
+Neon's Free plan currently provides a point-in-time restore history window of up to 6 hours and allows one manual snapshot. It does not provide automated snapshot schedules on the Free plan. Check the current plan limits in the Neon Console before relying on a retention period.
+
+Before the first production migration, and before any later schema change that could affect existing data:
+
+1. Open the root `production` branch in Neon Console → **Backup & restore**.
+2. Create a manual snapshot and give it a clear name such as `before-first-deploy` or `before-migration-0009`.
+3. Confirm the snapshot appears in the snapshot list before proceeding.
+4. After the change, verify the application can read and write records.
+
+A snapshot is a recovery point, not an independent export. For records that become important, periodically export the database with PostgreSQL `pg_dump` and store the encrypted export somewhere separate from the Neon project. Do not store the only backup in the Render container or in the same database.
+
+If data is accidentally changed or deleted:
+
+1. Stop further writes if practical.
+2. In Neon **Backup & restore**, preview the target restore time or snapshot before applying it.
+3. Restore to a separate branch first when possible; inspect the recovered tables and records.
+4. Only switch production over after confirming the recovered data. Keep the automatically preserved old branch until the restored application has been checked.
+5. Verify Render's database connection and perform a small read/write test.
+
+Restoring a branch can change its branch ID and may require updating connection settings. Never run a restore or delete a backup branch merely as a test on the production branch.
+
+## 6. Session security
 
 The browser does not read or store the session token. The API sets a 30-day `lifeflow_session` cookie with `HttpOnly`, `SameSite=Lax`, and `Secure` enabled by default. Since the UI and API share one origin, browser requests are first-party and do not depend on third-party cookie support.
 
