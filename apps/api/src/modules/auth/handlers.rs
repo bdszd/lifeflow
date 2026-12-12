@@ -1,4 +1,10 @@
-use axum::{extract::State, http::{header::AUTHORIZATION, HeaderMap, StatusCode}, Json};
+use axum::{
+    body::Body,
+    extract::State,
+    http::{header::{COOKIE, SET_COOKIE}, HeaderMap, Response, StatusCode},
+    response::IntoResponse,
+    Json,
+};
 use argon2::{Argon2, PasswordHash, PasswordVerifier};
 use rand::{rngs::OsRng, RngCore};
 use sha2::{Digest, Sha256};
@@ -6,23 +12,50 @@ use sha2::{Digest, Sha256};
 use crate::{error::AppError, state::AppState};
 use super::{model::{LoginRequest, LoginResponse, SessionUser}, repository::AuthRepository};
 
+const SESSION_COOKIE: &str = "lifeflow_session";
+const SESSION_LIFETIME_DAYS: i64 = 30;
+
 fn token_hash(token: &str) -> String {
     let digest = Sha256::digest(token.as_bytes());
     digest.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+fn secure_cookie() -> bool {
+    std::env::var("COOKIE_SECURE")
+        .map(|value| !value.eq_ignore_ascii_case("false"))
+        .unwrap_or(true)
+}
+
+fn session_cookie(token: &str, max_age_seconds: i64) -> String {
+    let secure = if secure_cookie() { "; Secure" } else { "" };
+    format!(
+        "{SESSION_COOKIE}={token}; Path=/; Max-Age={max_age_seconds}; HttpOnly; SameSite=Lax{secure}"
+    )
+}
+
+pub fn session_token(headers: &HeaderMap) -> Option<&str> {
+    headers.get(COOKIE)?.to_str().ok()?.split(';').find_map(|part| {
+        let (name, value) = part.trim().split_once('=')?;
+        (name == SESSION_COOKIE && !value.is_empty()).then_some(value)
+    })
+}
+
+fn clear_session_cookie(response: &mut Response<Body>) {
+    if let Ok(value) = session_cookie("", 0).parse() {
+        response.headers_mut().insert(SET_COOKIE, value);
+    }
+}
+
 pub async fn login(
     State(state): State<AppState>,
     Json(input): Json<LoginRequest>,
-) -> Result<Json<LoginResponse>, AppError> {
+) -> Result<Response<Body>, AppError> {
     if input.username.trim().is_empty() || input.username.trim().len() > 64 || input.password.is_empty() || input.password.len() > 1024 {
         return Err(AppError::bad_request("invalid_credentials", "用户名或密码错误"));
     }
     let repo = AuthRepository::new(state.database);
     let username = input.username.trim();
 
-    // Count every attempt, including unknown usernames, before looking up the account.
-    // This prevents repeated guesses against the configured account from bypassing the limit.
     if !repo.register_login_attempt(username).await? {
         return Err(AppError::too_many_requests());
     }
@@ -41,28 +74,30 @@ pub async fn login(
     let mut bytes = [0u8; 32];
     OsRng.fill_bytes(&mut bytes);
     let access_token: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
-    let expires_at = repo.create_session(user_id, &token_hash(&access_token), 30).await?;
-    Ok(Json(LoginResponse { access_token, token_type: "Bearer", expires_at }))
+    let expires_at = repo.create_session(user_id, &token_hash(&access_token), SESSION_LIFETIME_DAYS).await?;
+
+    let mut response = Json(LoginResponse { expires_at }).into_response();
+    let cookie = session_cookie(&access_token, SESSION_LIFETIME_DAYS * 24 * 60 * 60);
+    response.headers_mut().insert(SET_COOKIE, cookie.parse().map_err(|_| AppError::unauthorized())?);
+    Ok(response)
 }
 
 pub async fn logout(
     State(state): State<AppState>,
     headers: HeaderMap,
-) -> Result<StatusCode, AppError> {
-    let token = bearer_token(&headers).ok_or_else(AppError::unauthorized)?;
+) -> Result<Response<Body>, AppError> {
+    let token = session_token(&headers).ok_or_else(AppError::unauthorized)?;
     AuthRepository::new(state.database).revoke_session(&token_hash(token)).await?;
-    Ok(StatusCode::NO_CONTENT)
-}
-
-pub fn bearer_token(headers: &HeaderMap) -> Option<&str> {
-    headers.get(AUTHORIZATION)?.to_str().ok()?.strip_prefix("Bearer ")
+    let mut response = StatusCode::NO_CONTENT.into_response();
+    clear_session_cookie(&mut response);
+    Ok(response)
 }
 
 pub async fn me(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<SessionUser>, AppError> {
-    let token = bearer_token(&headers).ok_or_else(AppError::unauthorized)?;
+    let token = session_token(&headers).ok_or_else(AppError::unauthorized)?;
     let repo = AuthRepository::new(state.database);
     let user = repo.find_user_for_session(&token_hash(token)).await?
         .ok_or_else(AppError::unauthorized)?;
@@ -73,11 +108,11 @@ pub async fn change_password(
     State(state): State<AppState>,
     headers: HeaderMap,
     Json(input): Json<super::model::ChangePasswordRequest>,
-) -> Result<StatusCode, AppError> {
+) -> Result<Response<Body>, AppError> {
     if input.new_password.len() < 12 || input.new_password.len() > 1024 {
         return Err(AppError::bad_request("invalid_password", "新密码长度必须为 12 到 1024 字节"));
     }
-    let token = bearer_token(&headers).ok_or_else(AppError::unauthorized)?;
+    let token = session_token(&headers).ok_or_else(AppError::unauthorized)?;
     let repo = AuthRepository::new(state.database);
     let current = repo.find_user_for_session(&token_hash(token)).await?
         .ok_or_else(AppError::unauthorized)?;
@@ -96,5 +131,7 @@ pub async fn change_password(
     let new_hash = Argon2::default().hash_password(input.new_password.as_bytes(), &salt)
         .map_err(|_| AppError::unauthorized())?.to_string();
     repo.change_password(user_id, &new_hash).await?;
-    Ok(StatusCode::NO_CONTENT)
+    let mut response = StatusCode::NO_CONTENT.into_response();
+    clear_session_cookie(&mut response);
+    Ok(response)
 }
