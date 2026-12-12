@@ -43,7 +43,7 @@ The API runs all SQL migrations automatically during startup using `DATABASE_URL
 | `LIFEFLOW_ADMIN_PASSWORD` | A unique password of at least 12 bytes |
 | `CORS_ALLOWED_ORIGIN` | The exact public origin of `lifeflow-web`, for example `https://lifeflow-web.onrender.com` |
 
-The CORS value must contain only scheme and hostname: no trailing slash and no path. If Render assigns a different static-site hostname, update the API environment value to match it exactly and redeploy the API.
+The CORS value must contain only scheme and hostname: no trailing slash and no path. If Render assigns a different static-site hostname, update the API environment value to match it exactly and redeploy the API. This same exact origin is also used for CSRF protection on state-changing requests. The Render frontend and API use different subdomains of `onrender.com`; they are cross-origin but same-site, so the `SameSite=Lax` session cookie can accompany credentialed API fetches.
 
 Do not put the database URL or password in chat, source files, or GitHub Actions.
 
@@ -85,4 +85,4 @@ For a personal trial, these free tiers are a reasonable starting point. They are
 
 All project, activity, mark, and authenticated account endpoints are protected by the API middleware. The health endpoint and login endpoint are intentionally public.
 
-The current browser client stores the bearer session token in `sessionStorage`. This is acceptable as an initial implementation for a private trial, but JavaScript running on the same origin can access it. Before treating the deployment as a hardened long-term private vault, migrate the session to an `HttpOnly`, `Secure`, `SameSite` cookie and add the corresponding CSRF protections. Do not reuse this password on other services.
+The browser client does not read or store the session token. The API sets a 30-day `lifeflow_session` cookie with `HttpOnly`, `SameSite=Lax`, and `Secure` enabled by default. Browser API requests use `credentials: include`; CORS allows credentials only for the exact `CORS_ALLOWED_ORIGIN`, and state-changing requests require that exact `Origin`. Keep `COOKIE_SECURE` unset in production (the default is secure); only set it to `false` for local plain-HTTP testing if your browser does not accept the Secure cookie on the local address. Do not reuse this password on other services.
