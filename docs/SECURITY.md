@@ -7,7 +7,7 @@ The HTTP protection entry point is `apps/api/src/security.rs`. It is installed o
 - Request body: 1 MiB maximum.
 - Concurrent in-flight requests: 64 per process; excess requests receive HTTP 503 rather than waiting in an unbounded queue.
 - Request execution timeout: 30 seconds.
-- Login attempts: the repository enforces 5 attempts per existing username per 15 minutes. Unknown usernames do not create rows in `auth_login_attempts`.
+- Login password verification: at most 2 concurrent Argon2 verifications per process. Excess login requests receive HTTP 429.
 
 The health endpoint is intentionally public for the hosting platform's health checks. It is exempt from the application concurrency limit so health probes remain available during application load; it does not perform a database query.
 
@@ -23,6 +23,6 @@ LifeFlow does not require a separately configured Cloudflare account, DNS zone, 
 
 ## Limits of this protection
 
-The concurrency semaphore is per process and resets on restart. It is a basic resource bound, not a distributed rate limiter. The per-username login limit helps slow repeated password guesses against a known account, but it is not an IP-based login limit and does not fully prevent credential-stuffing attempts distributed across usernames or addresses.
+The concurrency semaphores are per process and reset on restart. The login semaphore limits simultaneous Argon2 work; it does not cap sequential password guesses and is not a rate limiter. There is currently no per-IP or per-account login rate limit. This avoids allowing anyone who knows the account name to lock the owner out, but leaves repeated password guessing as a residual risk. The `auth_login_attempts` table created by migration `0006_login_rate_limits.sql` is currently unused; migrations are kept immutable, so any eventual removal should be a later migration rather than editing an already-applied migration.
 
 Render provides automatic edge DDoS protection, but application-level abuse such as credential stuffing and expensive API requests still requires application-level defenses. If stronger rate limiting becomes necessary, add it only after choosing a trustworthy client identity source or a provider-level/shared rate-limit mechanism.
