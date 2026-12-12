@@ -104,7 +104,6 @@ pub async fn login(
     OsRng.fill_bytes(&mut bytes);
     let access_token: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
     let expires_at = repo.create_session(user_id, &token_hash(&access_token), SESSION_LIFETIME_DAYS).await?;
-    crate::security::clear_login_failures(client_ip);
 
     // Startup cleanup alone is insufficient for a long-lived service. Opportunistically
     // remove expired and long-revoked sessions after successful logins as well.
