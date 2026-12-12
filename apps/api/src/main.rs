@@ -61,7 +61,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .layer(tower_http::timeout::TimeoutLayer::with_status_code(StatusCode::REQUEST_TIMEOUT, std::time::Duration::from_secs(30)))
         .layer(cors)
         .layer(axum::middleware::from_fn(modules::auth::middleware::require_same_origin))
-        .layer(TraceLayer::new_for_http());
+        .layer(TraceLayer::new_for_http())
+        .layer(axum::middleware::from_fn(security::security_headers));
 
     let addr: SocketAddr = if let Ok(bind_addr) = env::var("BIND_ADDR") {
         bind_addr.parse()?
