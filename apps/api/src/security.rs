@@ -205,7 +205,11 @@ mod tests {
         assert_eq!(headers["x-frame-options"], "DENY");
         assert_eq!(headers["referrer-policy"], "strict-origin-when-cross-origin");
         assert_eq!(headers["permissions-policy"], "camera=(), geolocation=(), microphone=()");
-        assert!(headers["content-security-policy"].to_str().unwrap().contains("frame-ancestors 'none'"));
+        let csp = headers["content-security-policy"].to_str().unwrap();
+        assert!(csp.contains("frame-ancestors 'none'"));
+        assert!(csp.contains("script-src 'self'"));
+        assert!(!csp.contains("script-src 'self' 'unsafe-inline'"));
+        assert!(csp.contains("style-src 'self' 'unsafe-inline'"));
         assert!(!headers.contains_key("strict-transport-security"));
     }
 
