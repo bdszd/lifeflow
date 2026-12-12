@@ -187,4 +187,18 @@ mod tests {
         headers.insert(COOKIE, HeaderValue::from_static("lifeflow_session="));
         assert_eq!(session_token(&headers), None);
     }
+
+    #[test]
+    fn dummy_hash_is_stable_and_uses_the_expected_argon2_format() {
+        use argon2::{Argon2, PasswordHash, PasswordVerifier};
+
+        let first = super::dummy_password_hash();
+        let second = super::dummy_password_hash();
+        assert_eq!(first, second);
+
+        let parsed = PasswordHash::new(first).expect("dummy hash must be valid");
+        assert!(Argon2::default()
+            .verify_password(b"not-the-dummy-password", &parsed)
+            .is_err());
+    }
 }
