@@ -7,7 +7,7 @@ mod security;
 mod state;
 
 use std::{env, net::SocketAddr};
-use axum::http::{header::CONTENT_TYPE, HeaderValue, Method};
+use axum::http::{header::CONTENT_TYPE, HeaderValue, Method, StatusCode};
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use infrastructure::database::Database;
 use modules::auth::repository::AuthRepository;
@@ -58,7 +58,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = app::router(state::AppState::new(database))
         .layer(axum::extract::DefaultBodyLimit::max(1_048_576))
         .layer(axum::middleware::from_fn(security::guard))
-        .layer(tower_http::timeout::TimeoutLayer::new(std::time::Duration::from_secs(30)))
+        .layer(tower_http::timeout::TimeoutLayer::with_status_code(StatusCode::REQUEST_TIMEOUT, std::time::Duration::from_secs(30)))
         .layer(cors)
         .layer(axum::middleware::from_fn(modules::auth::middleware::require_same_origin))
         .layer(TraceLayer::new_for_http());
