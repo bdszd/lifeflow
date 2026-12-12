@@ -25,3 +25,7 @@ LifeFlow does not require a separately configured Cloudflare account, DNS zone, 
 ## Limits of this protection
 
 The concurrency semaphores and IP failure buckets are per process and reset on restart. The login limiter is not distributed; if the service is later scaled to multiple instances, move rate-limit state to a shared store before scaling. The limiter also does not stop a distributed attacker who can spread attempts across many client IPs. Render's edge DDoS protection does not replace application-level controls for credential stuffing and API abuse. Migration `0008_remove_unused_login_attempts.sql` removes the obsolete username-lockout table while preserving migration history.
+
+## Content Security Policy
+
+The API applies a same-origin Content Security Policy. Scripts and stylesheet elements must load from the application origin; inline scripts and inline style elements are not allowed. The policy currently permits inline style attributes (style-src-attr 'unsafe-inline') because the timeline, floating menus, and tooltips calculate element positions and dimensions at runtime. This is narrower than allowing arbitrary inline style elements, but it is not a nonce-based strict style policy. Replace those dynamic style attributes with a constrained styling mechanism before removing this allowance.
