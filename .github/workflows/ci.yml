@@ -35,3 +35,5 @@ jobs:
         run: cargo test --workspace
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Build deployment Docker image
+        run: docker build --tag lifeflow-api:ci .
