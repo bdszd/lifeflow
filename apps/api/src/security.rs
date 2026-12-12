@@ -33,22 +33,13 @@ static RATE_LIMITS: OnceLock<Mutex<HashMap<(IpAddr, RateLimitKind), Bucket>>> = 
 static CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
 
 fn client_ip(request: &Request<Body>) -> IpAddr {
-    // Render's public edge is behind Cloudflare. Prefer Cloudflare's
-    // single-value visitor header; use Render's documented X-Forwarded-For
-    // client entry as a local/development fallback.
+    // Only trust the single-value header supplied by the Cloudflare edge.
+    // Do not trust a caller-controlled X-Forwarded-For chain.
     request
         .headers()
         .get("cf-connecting-ip")
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.trim().parse().ok())
-        .or_else(|| {
-            request
-                .headers()
-                .get("x-forwarded-for")
-                .and_then(|value| value.to_str().ok())
-                .and_then(|value| value.split(',').next())
-                .and_then(|value| value.trim().parse().ok())
-        })
         .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
 }
 
@@ -103,7 +94,11 @@ pub async fn guard(request: Request<Body>, next: Next) -> Result<Response, Statu
         }
     }
 
-    if path == "/health" {\n        return Ok(next.run(request).await);\n    }\n\n    let semaphore = CONCURRENCY
+    if path == "/health" {
+        return Ok(next.run(request).await);
+    }
+
+    let semaphore = CONCURRENCY
         .get_or_init(|| Arc::new(Semaphore::new(MAX_CONCURRENT_REQUESTS)))
         .clone();
     let _permit = semaphore.try_acquire_owned()
@@ -159,15 +154,6 @@ mod tests {
         assert_eq!(client_ip(&request), "203.0.113.7".parse::<IpAddr>().unwrap());
     }
     
-    #[test]
-    fn client_ip_falls_back_to_render_forwarded_for() {
-        use super::client_ip;
-        use axum::{body::Body, http::Request};
-        let request = Request::builder()
-            .header("x-forwarded-for", "203.0.113.9, 198.51.100.1")
-            .body(Body::empty())
-            .unwrap();
-        assert_eq!(client_ip(&request), "203.0.113.9".parse::<IpAddr>().unwrap());
-    }
+
 
 }
