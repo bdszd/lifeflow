@@ -48,7 +48,8 @@ async fn project_activity_mark_repositories_round_trip() {
             end_at: None,
         })
         .await
-        .unwrap();
+        .unwrap()
+        .expect("active project should accept an Activity");
 
     let mark = MarkRepository::new(database.clone())
         .create(CreateMark {
