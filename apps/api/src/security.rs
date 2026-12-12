@@ -47,7 +47,7 @@ impl LoginRateLimiter {
         Self::prune_expired(&mut failures, now);
         if !failures.contains_key(&ip) && failures.len() >= MAX_TRACKED_LOGIN_IPS {
             // Capacity pressure is temporary service contention, not an IP quota.
-            return Err(1);
+            return Err(0);
         }
         let attempts = failures.entry(ip).or_default();
         if attempts.len() >= MAX_LOGIN_ATTEMPTS_PER_IP {
