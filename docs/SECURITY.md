@@ -7,8 +7,8 @@ The HTTP protection entry point is `apps/api/src/security.rs`. It is installed o
 - Request body: 1 MiB maximum.
 - Concurrent in-flight requests: 64 per process; excess requests receive HTTP 503 rather than waiting in an unbounded queue.
 - Request execution timeout: 30 seconds.
-- Login password verification: at most 2 concurrent Argon2 verifications per process. Excess login requests receive HTTP 429.
-- Login attempts: 10 per client IP in a rolling 15-minute window. The in-memory map is bounded to 4,096 IPs and is per process.
+- Login password verification: at most 2 concurrent Argon2 verifications per process. Excess login requests receive HTTP 429 with code `service_busy`.
+- Login attempts: 10 per client IP in a rolling 15-minute window. The in-memory map is bounded to 4,096 IPs and is per process. Exceeding the IP quota returns HTTP 429 with code `login_rate_limited` and a `Retry-After` header containing the remaining seconds.
 
 The health endpoint is intentionally public for the hosting platform's health checks. It is exempt from the application concurrency limit so health probes remain available during application load; it does not perform a database query.
 
