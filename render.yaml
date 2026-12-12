@@ -10,6 +10,8 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false
+      - key: DATABASE_URL_DIRECT
+        sync: false
       - key: LIFEFLOW_ADMIN_USERNAME
         sync: false
       - key: LIFEFLOW_ADMIN_PASSWORD
