@@ -83,7 +83,7 @@ function showPage(page) {
   if (page === "review") { renderReview(); loadReviewDataFromApi(); }
   if (page === "trash") { renderTrash(); loadDeletedActivitiesFromApi(); }
   if (page === "tags") { renderTags(); loadTagsFromApi(); }
-  if (page === "archive") renderArchive();
+  if (page === "archive") { renderArchive(); loadProjectsFromApi(); }
   updateTrashCount();
 }
 
@@ -347,6 +347,8 @@ async function loadProjectsFromApi() {
         current_outline_version:old.current_outline_version||1,selected_outline_version:old.selected_outline_version||1};
     }));
     renderProjects();
+    if(currentPage==="archive")renderArchive();
+    if(currentPage==="review"||currentPage==="marks")renderReview();
   }catch(error){
     if(sequence!==projectListRequestSequence)return;
     console.error("读取项目失败：",error);
@@ -675,20 +677,13 @@ async function loadReviewDataFromApi(){
     const backendIds=new Set(projectRows.map(project=>project.id));
     const mergedProjects=projectRows.map(project=>{
       const old=metadata.get(project.id)||{};
-      return {...old,...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:old.tags||[]};
+      return {...old,...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:project.tags||[]};
     });
-    projects=[
-      ...previousProjects.filter(project=>!backendIds.has(project.id)),
-      ...mergedProjects
-    ];
-    activities=[
-      ...previousActivities.filter(activity=>!backendIds.has(activity.project_id)),
-      ...activityRows
-    ];
-    marks=[
-      ...previousMarks.filter(mark=>!backendIds.has(mark.project_id)),
-      ...markRows
-    ];
+    // The API is authoritative for durable records. Keep only UI-only project
+    // presentation metadata; never retain stale browser-side record copies.
+    projects.splice(0,projects.length,...mergedProjects);
+    activities=activityRows;
+    marks=markRows;
     backendProjectIds=backendIds;
     backendActivityIds=new Set(activityRows.map(activity=>activity.id));
     if(currentPage==="review")renderReview();
@@ -932,7 +927,17 @@ async function trashItem(type,id){
 }
 async function loadDeletedActivitiesFromApi(){
  try{
-  const [activityRows,markRows]=await Promise.all([window.LifeFlowApi.listDeletedActivities(),window.LifeFlowApi.listDeletedMarks()]);
+  const [activityRows,markRows,projectRows]=await Promise.all([
+    window.LifeFlowApi.listDeletedActivities(),
+    window.LifeFlowApi.listDeletedMarks(),
+    window.LifeFlowApi.listProjects(true)
+  ]);
+  const previous=new Map(projects.map(project=>[project.id,project]));
+  projects.splice(0,projects.length,...projectRows.map(project=>{
+    const old=previous.get(project.id)||{};
+    return {...old,...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:project.tags||[]};
+  }));
+  backendProjectIds=new Set(projectRows.map(project=>project.id));
   backendActivityTrash=activityRows;backendMarkTrash=markRows;renderTrash();
  }catch(error){console.error("读取后端回收站失败：",error);const box=$("#trash-list");if(box&&!trash.length)box.innerHTML=`<p class="empty-state">暂时无法读取后端回收站：${escapeHtml(error.message||"请检查 API 服务")}</p>`;}
 }
