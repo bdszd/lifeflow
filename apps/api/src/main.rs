@@ -12,6 +12,15 @@ use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use infrastructure::database::Database;
 use modules::auth::repository::AuthRepository;
 
+fn parse_require_separate_database_roles(value: Option<&str>) -> Result<bool, String> {
+    match value.map(str::trim) {
+        None | Some("") => Ok(false),
+        Some(value) if value.eq_ignore_ascii_case("true") => Ok(true),
+        Some(value) if value.eq_ignore_ascii_case("false") => Ok(false),
+        Some(_) => Err("REQUIRE_SEPARATE_DATABASE_ROLES must be either true or false".to_owned()),
+    }
+}
+
 fn validate_database_roles(
     migration_role: &str,
     runtime_role: &str,
@@ -35,10 +44,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     // Run migrations with the direct owner connection; use the pooled endpoint for app queries.
     let database_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set");
-    let direct_database_url = env::var("DATABASE_URL_DIRECT")
-        .unwrap_or_else(|_| database_url.clone());
-    let require_separate_roles = env::var("REQUIRE_SEPARATE_DATABASE_ROLES")
-        .is_ok_and(|value| value.eq_ignore_ascii_case("true"));
+    let require_separate_roles = parse_require_separate_database_roles(
+        env::var("REQUIRE_SEPARATE_DATABASE_ROLES").ok().as_deref(),
+    )
+    .map_err(std::io::Error::other)?;
+    let direct_database_url = match env::var("DATABASE_URL_DIRECT") {
+        Ok(value) => value,
+        Err(_) if !require_separate_roles => database_url.clone(),
+        Err(_) => {
+            return Err("DATABASE_URL_DIRECT must be set when REQUIRE_SEPARATE_DATABASE_ROLES=true".into());
+        }
+    };
 
     let migration_database = Database::connect(&direct_database_url, 2).await?;
     let database = if require_separate_roles {
@@ -113,7 +129,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
 #[cfg(test)]
 mod startup_config_tests {
-    use super::validate_database_roles;
+    use super::{parse_require_separate_database_roles, validate_database_roles};
+
+    #[test]
+    fn separate_database_roles_flag_is_parsed_strictly() {
+        assert_eq!(parse_require_separate_database_roles(None).unwrap(), false);
+        assert_eq!(parse_require_separate_database_roles(Some("true")).unwrap(), true);
+        assert_eq!(parse_require_separate_database_roles(Some("FALSE")).unwrap(), false);
+        assert!(parse_require_separate_database_roles(Some("treu")).is_err());
+    }
 
     #[test]
     fn production_rejects_identical_migration_and_runtime_roles() {
