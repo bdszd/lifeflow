@@ -32,7 +32,7 @@ The API is built with Rust, Axum, SQLx, and PostgreSQL.
 - `infrastructure/`: database connection and migrations.
 - `modules/{project,activity,mark,auth}/`: module-owned models, handlers, and repositories.
 
-LifeFlow supports one pre-provisioned account. There is no public registration or user-management flow. Protected API routes require a valid bearer session token; the health endpoint and login endpoint are public.
+LifeFlow supports one pre-provisioned account. There is no public registration or user-management flow. Protected API routes require a valid server-issued session cookie (`HttpOnly`, `SameSite=Lax`, and `Secure` by default); the health endpoint and login endpoint are public. State-changing browser requests must include the exact configured frontend `Origin`.
 
 ## Local development
 
