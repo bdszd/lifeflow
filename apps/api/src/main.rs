@@ -12,6 +12,19 @@ use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use infrastructure::database::Database;
 use modules::auth::repository::AuthRepository;
 
+fn validate_database_roles(
+    migration_role: &str,
+    runtime_role: &str,
+    require_separate_roles: bool,
+) -> Result<(), String> {
+    if require_separate_roles && migration_role == runtime_role {
+        return Err(format!(
+            "DATABASE_URL_DIRECT and DATABASE_URL must use different PostgreSQL roles when REQUIRE_SEPARATE_DATABASE_ROLES=true (both resolved to {runtime_role})"
+        ));
+    }
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     dotenvy::dotenv().ok();
@@ -34,11 +47,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let runtime_database = Database::connect(&database_url, 10).await?;
         let migration_role = migration_database.current_user().await?;
         let runtime_role = runtime_database.current_user().await?;
-        if migration_role == runtime_role {
-            return Err(format!(
-                "DATABASE_URL_DIRECT and DATABASE_URL must use different PostgreSQL roles when REQUIRE_SEPARATE_DATABASE_ROLES=true (both resolved to {runtime_role})"
-            ).into());
-        }
+        validate_database_roles(&migration_role, &runtime_role, true)
+            .map_err(std::io::Error::other)?;
         migration_database.migrate().await?;
         migration_database.close().await;
         runtime_database
@@ -98,4 +108,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     tracing::info!(%addr, "LifeFlow API listening");
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+
+#[cfg(test)]
+mod startup_config_tests {
+    use super::validate_database_roles;
+
+    #[test]
+    fn production_rejects_identical_migration_and_runtime_roles() {
+        let error = validate_database_roles("lifeflow_app", "lifeflow_app", true)
+            .expect_err("production must reject a shared database role");
+        assert!(error.contains("REQUIRE_SEPARATE_DATABASE_ROLES=true"));
+    }
+
+    #[test]
+    fn production_accepts_distinct_database_roles() {
+        assert!(validate_database_roles("neondb_owner", "lifeflow_app", true).is_ok());
+    }
+
+    #[test]
+    fn local_development_can_use_one_database_role() {
+        assert!(validate_database_roles("postgres", "postgres", false).is_ok());
+    }
 }
