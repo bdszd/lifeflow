@@ -10,7 +10,7 @@ No custom domain is required. Render assigns one HTTPS `onrender.com` address to
 
 ## 1. Neon database
 
-The Neon project `lifeflow` already exists in AWS Singapore. Its production branch is currently the empty branch named `production`. The API runs the seven checked-in SQL migrations automatically at startup; do not manually create the LifeFlow tables.
+The Neon project `lifeflow` already exists in AWS Singapore. Its production branch is currently the empty branch named `production`. The API runs the eight checked-in SQL migrations automatically at startup; do not manually create the LifeFlow tables.
 
 In the Neon Console, open the `production` branch and copy both connection strings:
 
@@ -51,7 +51,7 @@ Do not send database URLs or passwords in chat. Enter them only in Render's envi
 6. Sign out and confirm the private application content is hidden again.
 7. Check Render logs if startup or migration fails.
 
-There is no public registration route. The single account is initialized from the API environment variables on first startup.
+There is no public registration route. The single account is initialized from the API environment variables on first startup. On later restarts, the existing account is left unchanged: changing `LIFEFLOW_ADMIN_PASSWORD` in Render does not change the database password. Change the password through the authenticated password-change flow instead.
 
 ## 4. Free-tier behavior and data safety
 
