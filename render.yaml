@@ -18,3 +18,5 @@ services:
         sync: false
       - key: CORS_ALLOWED_ORIGIN
         value: https://lifeflow.onrender.com
+      - key: ENABLE_HSTS
+        value: "true"
