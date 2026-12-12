@@ -226,13 +226,14 @@
         logoutButton.disabled = true;
         try {
           await window.LifeFlowApi.logout();
-        } catch (cause) {
-          console.warn("退出请求失败。", cause);
-        } finally {
           shell.hidden = true;
           form.reset();
           error.textContent = "";
           showGate("已退出登录", "再次登录后继续使用 LifeFlow。", true);
+        } catch (cause) {
+          console.warn("退出请求失败，当前会话可能仍然有效。", cause);
+          alert("退出登录请求未完成，当前会话可能仍然有效。请检查网络后重试。");
+        } finally {
           logoutButton.disabled = false;
         }
       });
