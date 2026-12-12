@@ -15,4 +15,11 @@ services:
       - key: LIFEFLOW_ADMIN_PASSWORD
         sync: false
       - key: CORS_ALLOWED_ORIGIN
-        sync: false
+        value: https://lifeflow-web.onrender.com
+
+  - type: web
+    name: lifeflow-web
+    runtime: static
+    rootDir: apps/web
+    buildCommand: echo "Publishing LifeFlow static frontend"
+    staticPublishPath: .
