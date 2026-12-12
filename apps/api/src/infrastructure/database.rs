@@ -10,26 +10,50 @@ pub struct Database {
 
 impl Database {
     pub async fn connect(database_url: &str, max_connections: u32) -> Result<Self, sqlx::Error> {
-        let pool = PgPoolOptions::new()
-            .max_connections(max_connections)
-            .acquire_timeout(Duration::from_secs(10))
-            .after_connect(|connection, _metadata| {
-                Box::pin(async move {
-                    // Bound server-side query execution so a slow or blocked SQL
-                    // statement cannot occupy a pool connection indefinitely.
-                    sqlx::query("SET statement_timeout = '25s'")
-                        .execute(&mut *connection)
-                        .await?;
-                    // Fail quickly when a migration or write is blocked by a lock.
-                    sqlx::query("SET lock_timeout = '5s'")
-                        .execute(connection)
-                        .await?;
-                    Ok(())
+        const MAX_CONNECT_ATTEMPTS: u32 = 3;
+
+        for attempt in 1..=MAX_CONNECT_ATTEMPTS {
+            let result = PgPoolOptions::new()
+                .max_connections(max_connections)
+                .acquire_timeout(Duration::from_secs(10))
+                .after_connect(|connection, _metadata| {
+                    Box::pin(async move {
+                        // Bound server-side query execution so a slow or blocked SQL
+                        // statement cannot occupy a pool connection indefinitely.
+                        sqlx::query("SET statement_timeout = '25s'")
+                            .execute(&mut *connection)
+                            .await?;
+                        // Fail quickly when a migration or write is blocked by a lock.
+                        sqlx::query("SET lock_timeout = '5s'")
+                            .execute(connection)
+                            .await?;
+                        Ok(())
+                    })
                 })
-            })
-            .connect(database_url)
-            .await?;
-        Ok(Self { pool })
+                .connect(database_url)
+                .await;
+
+            match result {
+                Ok(pool) => return Ok(Self { pool }),
+                Err(error)
+                    if attempt < MAX_CONNECT_ATTEMPTS
+                        && is_retryable_connection_error(&error) =>
+                {
+                    let delay = Duration::from_secs(u64::from(attempt));
+                    tracing::warn!(
+                        attempt,
+                        max_attempts = MAX_CONNECT_ATTEMPTS,
+                        retry_in_seconds = delay.as_secs(),
+                        error = %error,
+                        "transient PostgreSQL connection failure; retrying"
+                    );
+                    tokio::time::sleep(delay).await;
+                }
+                Err(error) => return Err(error),
+            }
+        }
+
+        unreachable!("the final connection attempt always returns or exits the loop")
     }
 
     /// Returns the PostgreSQL role used by this pool without exposing connection details.
@@ -70,5 +94,42 @@ impl Database {
 
     pub(crate) fn pool(&self) -> &PgPool {
         &self.pool
+    }
+}
+
+fn is_retryable_connection_error(error: &sqlx::Error) -> bool {
+    match error {
+        sqlx::Error::Io(_) | sqlx::Error::PoolTimedOut => true,
+        sqlx::Error::Database(database_error) => database_error
+            .code()
+            .as_deref()
+            .is_some_and(is_retryable_sqlstate),
+        _ => false,
+    }
+}
+
+fn is_retryable_sqlstate(code: &str) -> bool {
+    // Class 08: connection exceptions. The remaining codes represent temporary
+    // server unavailability, a crash/shutdown in progress, or connection exhaustion.
+    code.starts_with("08")
+        || matches!(code, "57P01" | "57P02" | "57P03" | "53300")
+}
+
+#[cfg(test)]
+mod connection_retry_tests {
+    use super::is_retryable_sqlstate;
+
+    #[test]
+    fn retries_transient_postgres_connection_states() {
+        for code in ["08000", "08006", "57P01", "57P02", "57P03", "53300"] {
+            assert!(is_retryable_sqlstate(code), "{code} should be retried");
+        }
+    }
+
+    #[test]
+    fn does_not_retry_permanent_configuration_or_authentication_errors() {
+        for code in ["28P01", "3D000", "42601", "42P01"] {
+            assert!(!is_retryable_sqlstate(code), "{code} should not be retried");
+        }
     }
 }
