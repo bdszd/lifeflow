@@ -33,8 +33,9 @@ static RATE_LIMITS: OnceLock<Mutex<HashMap<(IpAddr, RateLimitKind), Bucket>>> = 
 static CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
 
 fn client_ip(request: &Request<Body>) -> Option<IpAddr> {
-    // Only trust the single-value header supplied by the Cloudflare edge.
-    // Do not trust a caller-controlled X-Forwarded-For chain.
+    // Render routes public web-service traffic through its managed edge.
+    // Cloudflare sets this single-value visitor-IP header; do not parse an
+    // arbitrary caller-supplied X-Forwarded-For chain.
     request
         .headers()
         .get("cf-connecting-ip")
@@ -143,7 +144,7 @@ mod tests {
     }
     
     #[test]
-    fn client_ip_rejects_missing_or_invalid_forwarding_header() {
+    fn client_ip_rejects_missing_or_invalid_visitor_ip_header() {
         use super::client_ip;
         use axum::{body::Body, http::Request};
 
@@ -158,7 +159,7 @@ mod tests {
     }
 
     #[test]
-    fn client_ip_uses_cloudflare_single_value_header() {
+    fn client_ip_uses_managed_edge_single_value_header() {
         use super::client_ip;
         use axum::{body::Body, http::{Request, HeaderValue}};
         let request = Request::builder()
