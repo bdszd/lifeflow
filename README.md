@@ -46,7 +46,7 @@ The personal deployment uses one **Render Singapore** Docker web service for bot
 - `render.yaml` defines the single Render web service.
 - `DATABASE_URL` is the Neon pooled connection string for normal application queries.
 - `DATABASE_URL_DIRECT` is the Neon direct connection string used for SQLx migrations, which require session-level PostgreSQL advisory locks.
-- `LIFEFLOW_ADMIN_USERNAME` and `LIFEFLOW_ADMIN_PASSWORD` initialize the single account. There is no registration endpoint.
+- `LIFEFLOW_ADMIN_USERNAME` and `LIFEFLOW_ADMIN_PASSWORD` initialize the single account on first startup. Later restarts do not overwrite the stored password; use the password-change flow to change it. There is no registration endpoint.
 - `CORS_ALLOWED_ORIGIN` must exactly match the deployed app origin, for example `https://lifeflow.onrender.com`.
 
 Never commit database URLs, passwords, or access tokens. Keep PostgreSQL access restricted; the API should connect using the provider's connection URLs.
