@@ -1,5 +1,5 @@
 use axum::{middleware, routing::get, Router};
-use tower_http::services::{ServeDir, ServeFile};
+use tower_http::services::ServeDir;
 use crate::{modules, modules::auth::middleware::require_auth, state::AppState};
 
 pub fn router(state: AppState) -> Router {
