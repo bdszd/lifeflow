@@ -97,8 +97,8 @@ pub fn try_login_verification_permit() -> Result<tokio::sync::OwnedSemaphorePerm
 /// Add browser-facing security headers to every response.
 ///
 /// The current static frontend still has inline bootstrap JavaScript and styles.
-/// Once those are externalized, this policy can be tightened by removing
-/// unsafe-inline from script-src and style-src.
+/// Inline scripts and style elements are externalized. Inline style attributes
+/// remain allowed only for runtime positioning and sizing; see docs/SECURITY.md.
 fn apply_security_headers(headers: &mut HeaderMap, enable_hsts: bool) {
     headers.insert("x-content-type-options", HeaderValue::from_static("nosniff"));
     headers.insert("x-frame-options", HeaderValue::from_static("DENY"));
