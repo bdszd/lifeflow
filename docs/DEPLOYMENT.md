@@ -28,8 +28,10 @@ Use separate Neon roles for the two connections:
 
 Create a login role such as `lifeflow_app` in the Neon SQL Editor, using a newly generated password that you enter only in the SQL Editor:
 
+The current Neon production database owner is `neondb_owner`. Use that role as the migration owner for the `ALTER DEFAULT PRIVILEGES` statements below, and keep it only in `DATABASE_URL_DIRECT`. The application role must remain a separate login role with no elevated role attributes or ownership.
+
 ```sql
-CREATE ROLE lifeflow_app LOGIN PASSWORD '<GENERATE_A_UNIQUE_PASSWORD_AND_REPLACE_THIS>';
+CREATE ROLE lifeflow_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '<GENERATE_A_UNIQUE_PASSWORD_AND_REPLACE_THIS>';
 GRANT CONNECT ON DATABASE <YOUR_DATABASE_NAME> TO lifeflow_app;
 GRANT USAGE ON SCHEMA public TO lifeflow_app;
 ```
@@ -43,7 +45,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE <MIGRATION_OWNER_ROLE> IN SCHEMA public
 GRANT USAGE, SELECT ON SEQUENCES TO lifeflow_app;
 ```
 
-These defaults apply to tables and sequences subsequently created by that exact migration role. The API runs migrations through `DATABASE_URL_DIRECT`, then uses `DATABASE_URL` for normal queries and initial-account creation. The new application tables will therefore receive the required data privileges as the migrations create them.
+These defaults apply to tables and sequences subsequently created by that exact migration role (`neondb_owner` in the current production branch). The API runs migrations through `DATABASE_URL_DIRECT`, then uses `DATABASE_URL` for normal queries and initial-account creation. The new application tables will therefore receive the required data privileges as the migrations create them.
 
 The default table privileges also initially match SQLx's `_sqlx_migrations` bookkeeping table. After the first successful API startup has created that table, connect as the migration/owner role and run this once to keep migration metadata private from the application role:
 
