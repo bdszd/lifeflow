@@ -2,7 +2,7 @@
 
 This guide deploys the private, single-account LifeFlow instance with:
 
-- **Render Singapore** — Rust API web service and static frontend.
+- **Render Singapore** — Rust API web service; Render serves the static frontend through its CDN.
 - **Neon Singapore** — PostgreSQL database.
 - **GitHub** — source repository and automatic deploy trigger.
 
@@ -29,7 +29,7 @@ The API runs all SQL migrations automatically during startup using `DATABASE_URL
 2. In Render, choose **New → Blueprint** and select the `bdszd/lifeflow` repository.
 3. Render reads the root `render.yaml` and proposes two services:
    - `lifeflow-api` — Docker web service in Singapore.
-   - `lifeflow-web` — static site.
+   - `lifeflow-web` — static site served by Render's global CDN (static sites do not run in a selected server region).
 4. Review the service settings and create the services. Keep the API on the Free plan for initial testing.
 5. When prompted, supply the API environment values below.
 
