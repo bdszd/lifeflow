@@ -101,7 +101,7 @@ pub async fn login(
         return Err(AppError::unauthorized());
     };
     if !is_active || !password_valid {
-        crate::security::record_login_failure(client_ip);
+        login_attempt.record_failure();
         return Err(AppError::unauthorized());
     }
     let mut bytes = [0u8; 32];
