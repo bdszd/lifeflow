@@ -119,7 +119,24 @@ mod tests {
         for _ in 0..3 {
             assert!(!rate_limit_exceeded(ip, RateLimitKind::General, 3, now));
         }
-        assert!(rate_limit_exceeded(ip, 3, now));
+        assert!(rate_limit_exceeded(ip, RateLimitKind::General, 3, now));
         assert!(!rate_limit_exceeded(ip, RateLimitKind::General, 3, now + WINDOW + Duration::from_secs(1)));
+    }    
+    #[test]
+    fn login_and_general_budgets_are_independent() {
+        let ip: IpAddr = "192.0.2.11".parse().unwrap();
+        let now = Instant::now();
+        let buckets = RATE_LIMITS.get_or_init(|| Mutex::new(HashMap::new()));
+        let mut buckets = buckets.lock().unwrap();
+        buckets.remove(&(ip, RateLimitKind::General));
+        buckets.remove(&(ip, RateLimitKind::Login));
+        drop(buckets);
+
+        for _ in 0..3 {
+            assert!(!rate_limit_exceeded(ip, RateLimitKind::General, 3, now));
+        }
+        assert!(!rate_limit_exceeded(ip, RateLimitKind::Login, 1, now));
+        assert!(rate_limit_exceeded(ip, RateLimitKind::General, 3, now));
     }
+
 }
