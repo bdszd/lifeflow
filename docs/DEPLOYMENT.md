@@ -6,6 +6,8 @@ This guide deploys the private, single-account LifeFlow instance with:
 - **Neon Singapore** — PostgreSQL database.
 - **GitHub** — source repository and automatic deploy trigger.
 
+The Render service is explicitly pinned to the protected `main` branch. Pull-request checks validate changes but do not deploy the PR branch. After a PR is merged into `main`, Render's `checksPass` policy automatically deploys that branch revision only after its GitHub checks pass. This is automatic deployment, not a separate manual approval step.
+
 No custom domain is required. Render assigns one HTTPS `onrender.com` address to the combined application. Keeping the frontend and API on the same origin is deliberate: the HttpOnly session cookie remains first-party and is not blocked as a third-party cookie.
 
 ## 1. Neon database
