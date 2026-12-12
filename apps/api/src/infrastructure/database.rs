@@ -17,19 +17,9 @@ impl Database {
     }
 
     pub async fn migrate(&self) -> Result<(), sqlx::migrate::MigrateError> {
-        // Multiple application/test tasks may start against the same empty database.
-        // Serialize schema migration so two processes cannot create the same table.
-        let mut lock_tx = self.pool.begin().await
-            .map_err(sqlx::migrate::MigrateError::Execute)?;
-        sqlx::query("SELECT pg_advisory_xact_lock(72819462031)")
-            .execute(&mut *lock_tx)
-            .await
-            .map_err(sqlx::migrate::MigrateError::Execute)?;
-
-        let migration_result = sqlx::migrate!("../../migrations").run(&self.pool).await;
-        lock_tx.commit().await
-            .map_err(sqlx::migrate::MigrateError::Execute)?;
-        migration_result
+        // SQLx's PostgreSQL migrator acquires its own session-level advisory lock.
+        // Use the direct database connection so that lock remains bound to one session.
+        sqlx::migrate!("../../migrations").run(&self.pool).await
     }
 
     pub(crate) fn pool(&self) -> &PgPool {
