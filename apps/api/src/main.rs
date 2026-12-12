@@ -91,6 +91,26 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     AuthRepository::new(database.clone()).cleanup_expired_sessions().await?;
 
+    // Keep expired and long-revoked sessions from accumulating when nobody logs in.
+    // The cleanup is idempotent, so multiple API instances may run it safely.
+    let cleanup_database = database.clone();
+    tokio::spawn(async move {
+        const SESSION_CLEANUP_INTERVAL: std::time::Duration =
+            std::time::Duration::from_secs(6 * 60 * 60);
+        loop {
+            tokio::time::sleep(SESSION_CLEANUP_INTERVAL).await;
+            match AuthRepository::new(cleanup_database.clone()).cleanup_expired_sessions().await {
+                Ok(deleted) if deleted > 0 => {
+                    tracing::info!(deleted, "expired sessions cleaned up");
+                }
+                Ok(_) => {}
+                Err(error) => {
+                    tracing::warn!(?error, "periodic session cleanup failed");
+                }
+            }
+        }
+    });
+
     // Prepare the dummy Argon2 hash at startup so the first unknown-user login
     // does not pay an extra one-time hash-generation cost.
     modules::auth::handlers::initialize_dummy_password_hash();
@@ -133,9 +153,9 @@ mod startup_config_tests {
 
     #[test]
     fn separate_database_roles_flag_is_parsed_strictly() {
-        assert_eq!(parse_require_separate_database_roles(None).unwrap(), false);
-        assert_eq!(parse_require_separate_database_roles(Some("true")).unwrap(), true);
-        assert_eq!(parse_require_separate_database_roles(Some("FALSE")).unwrap(), false);
+        assert!(!parse_require_separate_database_roles(None).unwrap());
+        assert!(parse_require_separate_database_roles(Some("true")).unwrap());
+        assert!(!parse_require_separate_database_roles(Some("FALSE")).unwrap());
         assert!(parse_require_separate_database_roles(Some("treu")).is_err());
     }
 
