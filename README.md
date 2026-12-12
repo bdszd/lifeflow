@@ -46,7 +46,7 @@ Migrations run automatically at API startup. The server binds to `127.0.0.1:8080
 
 ## Deployment
 
-The planned personal deployment uses **Render in Singapore** for the Rust API and static frontend, with **Neon PostgreSQL in Singapore**.
+The planned personal deployment uses **Render in Singapore** for the Rust API, **Render's global CDN** for the static frontend, and **Neon PostgreSQL in Singapore**.
 
 - `Dockerfile` builds the Rust API.
 - `render.yaml` defines the API web service and frontend static site in Singapore.
