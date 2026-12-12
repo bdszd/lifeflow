@@ -11,7 +11,7 @@ The HTTP protection entry point is `apps/api/src/security.rs`. It is installed o
 - Request execution timeout: 30 seconds.
 - The login repository also retains its per-existing-username limit of 5 attempts per 15 minutes. Unknown usernames do not create rows in `auth_login_attempts`.
 
-The health endpoint is intentionally public for the hosting platform's health checks. It is also covered by the general request guard and concurrency limit; it does not perform a database query.
+The health endpoint is intentionally public for the hosting platform's health checks. It is exempt from application rate and concurrency limits so health probes remain available during application load; it does not perform a database query.
 
 ## Client IP and deployment assumptions
 
