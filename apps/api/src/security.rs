@@ -14,9 +14,9 @@ use axum::{
 use tokio::sync::Semaphore;
 
 const WINDOW: Duration = Duration::from_secs(60);
-const GENERAL_REQUESTS_PER_MINUTE: u32 = 120;
+const GENERAL_REQUESTS_PER_MINUTE: u32 = 240;
 const LOGIN_REQUESTS_PER_MINUTE: u32 = 10;
-const HEALTH_REQUESTS_PER_MINUTE: u32 = 60;
+const HEALTH_REQUESTS_PER_MINUTE: u32 = 120;
 const MAX_TRACKED_CLIENTS: usize = 20_000;
 const MAX_CONCURRENT_REQUESTS: usize = 64;
 const MAX_REQUEST_BODY_BYTES: u64 = 1_048_576;
@@ -31,21 +31,14 @@ static RATE_LIMITS: OnceLock<Mutex<HashMap<IpAddr, Bucket>>> = OnceLock::new();
 static CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
 
 fn client_ip(request: &Request<Body>) -> IpAddr {
-    // The service is deployed behind Render's proxy. Only use forwarding
-    // headers in that deployment; do not expose the container directly.
+    // Render routes inbound traffic through Cloudflare. Use its single-client
+    // address header rather than the leftmost X-Forwarded-For value, which
+    // can contain caller-supplied entries.
     request
         .headers()
-        .get("x-forwarded-for")
+        .get("cf-connecting-ip")
         .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split(',').next())
         .and_then(|value| value.trim().parse().ok())
-        .or_else(|| {
-            request
-                .headers()
-                .get("x-real-ip")
-                .and_then(|value| value.to_str().ok())
-                .and_then(|value| value.parse().ok())
-        })
         .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
 }
 
