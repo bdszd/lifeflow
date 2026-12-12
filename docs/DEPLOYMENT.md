@@ -13,13 +13,15 @@ No custom domain is required for the first deployment. Render assigns HTTPS `onr
 1. Create a Neon account and a new project named `lifeflow`.
 2. Select the **AWS Singapore** region (`ap-southeast-1`) when creating the project. A project's region cannot be changed later; create it in Singapore from the start.
 3. Keep the default PostgreSQL database and role, unless you have a reason to change them.
-4. Open the connection details and copy the **pooled** connection string. It should:
-   - use the Neon hostname ending in `-pooler`;
-   - begin with `postgresql://`;
-   - include `sslmode=require`.
-5. Treat this connection string as a password. Store it only in Render's environment settings, never in GitHub or in a committed file.
+4. Open the connection details and copy **both** connection strings:
+   - **Pooled** URL: hostname contains `-pooler`; use this as `DATABASE_URL` for normal API queries.
+   - **Direct** URL: hostname does not contain `-pooler`; use this as `DATABASE_URL_DIRECT` for schema migrations.
+   - Both should begin with `postgresql://` and include `sslmode=require`.
+5. Treat both URLs as passwords. Store them only in Render's environment settings, never in GitHub or in a committed file.
 
-The API runs all SQL migrations automatically during startup. Do not manually create the LifeFlow tables.
+The distinction matters: SQLx migrations use PostgreSQL advisory locks. The API runs migrations using the direct connection, then opens its normal connection pool using the pooled URL.
+
+The API runs all SQL migrations automatically during startup using `DATABASE_URL_DIRECT`. Normal application queries use `DATABASE_URL`. Do not manually create the LifeFlow tables.
 
 ## 2. Create the Render services
 
@@ -36,6 +38,7 @@ The API runs all SQL migrations automatically during startup. Do not manually cr
 | Key | Value |
 | --- | --- |
 | `DATABASE_URL` | The Neon pooled connection string copied in step 1 |
+| `DATABASE_URL_DIRECT` | The Neon direct (non-pooler) connection string copied in step 1 |
 | `LIFEFLOW_ADMIN_USERNAME` | The one username you want to use |
 | `LIFEFLOW_ADMIN_PASSWORD` | A unique password of at least 12 bytes |
 | `CORS_ALLOWED_ORIGIN` | The exact public origin of `lifeflow-web`, for example `https://lifeflow-web.onrender.com` |
