@@ -41,7 +41,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn protected_api_rejects_missing_and_invalid_tokens() {
+    async fn protected_api_rejects_missing_and_invalid_session_cookies() {
         let Some(app) = test_router().await else {
             eprintln!("skipping HTTP auth test: TEST_DATABASE_URL is not set or unavailable");
             return;
@@ -55,7 +55,7 @@ mod tests {
         let invalid = app.oneshot(
             Request::builder()
                 .uri("/api/projects")
-                .header("authorization", "Bearer definitely-not-a-valid-token")
+                .header("cookie", "lifeflow_session=definitely-not-a-valid-token")
                 .body(Body::empty()).unwrap()
         ).await.unwrap();
         assert_eq!(invalid.status(), StatusCode::UNAUTHORIZED);
