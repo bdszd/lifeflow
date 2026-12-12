@@ -16,6 +16,18 @@ impl Database {
         Ok(Self { pool })
     }
 
+    /// Returns the PostgreSQL role used by this pool without exposing connection details.
+    pub async fn current_user(&self) -> Result<String, sqlx::Error> {
+        sqlx::query_scalar("SELECT current_user")
+            .fetch_one(&self.pool)
+            .await
+    }
+
+    /// Closes the pool and waits for its connections to be returned.
+    pub async fn close(&self) {
+        self.pool.close().await;
+    }
+
     pub async fn migrate(&self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         // SQLx's PostgreSQL migrator acquires its own session-level advisory lock.
         // Use the direct database connection so that lock remains bound to one session.
