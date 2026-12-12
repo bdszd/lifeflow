@@ -135,3 +135,30 @@ pub async fn change_password(
     clear_session_cookie(&mut response);
     Ok(response)
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::session_token;
+    use axum::http::{header::COOKIE, HeaderMap, HeaderValue};
+
+    #[test]
+    fn session_cookie_is_extracted_without_exposing_bearer_tokens() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            COOKIE,
+            HeaderValue::from_static("theme=light; lifeflow_session=abc123; other=value"),
+        );
+        assert_eq!(session_token(&headers), Some("abc123"));
+    }
+
+    #[test]
+    fn missing_or_empty_session_cookie_is_rejected() {
+        let headers = HeaderMap::new();
+        assert_eq!(session_token(&headers), None);
+
+        let mut headers = HeaderMap::new();
+        headers.insert(COOKIE, HeaderValue::from_static("lifeflow_session="));
+        assert_eq!(session_token(&headers), None);
+    }
+}
