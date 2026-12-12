@@ -113,7 +113,7 @@ fn apply_security_headers(headers: &mut HeaderMap, enable_hsts: bool) {
     headers.insert(
         "content-security-policy",
         HeaderValue::from_static(
-            "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
+            "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
         ),
     );
 
@@ -209,7 +209,10 @@ mod tests {
         assert!(csp.contains("frame-ancestors 'none'"));
         assert!(csp.contains("script-src 'self'"));
         assert!(!csp.contains("script-src 'self' 'unsafe-inline'"));
-        assert!(csp.contains("style-src 'self' 'unsafe-inline'"));
+        assert!(csp.contains("style-src 'self'"));
+        assert!(csp.contains("style-src-elem 'self'"));
+        assert!(csp.contains("style-src-attr 'unsafe-inline'"));
+        assert!(!csp.contains("style-src 'self' 'unsafe-inline'"));
         assert!(!headers.contains_key("strict-transport-security"));
     }
 
