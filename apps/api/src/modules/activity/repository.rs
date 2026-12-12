@@ -18,7 +18,7 @@ impl ActivityRepository {
              WHERE ($1::uuid IS NULL OR project_id = $1)
                AND ($2::timestamptz IS NULL OR start_at >= $2)
                AND ($3::timestamptz IS NULL OR start_at < $3)
-               AND (($4::boolean = TRUE AND deleted_at IS NOT NULL) OR ($4::boolean = FALSE AND deleted_at IS NULL))
+               AND ($4::boolean = TRUE OR deleted_at IS NULL)
              ORDER BY COALESCE(start_at,created_at) DESC
              LIMIT $5 OFFSET $6"
         ).bind(project_id).bind(from).bind(to).bind(include_deleted).bind(limit).bind(offset)

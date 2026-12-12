@@ -26,7 +26,7 @@ impl MarkRepository {
             "SELECT id, project_id, activity_id, title, content, marked_at, created_at, updated_at, deleted_at
              FROM marks
              WHERE ($1::uuid IS NULL OR project_id = $1)
-               AND (($2::boolean = TRUE AND deleted_at IS NOT NULL) OR ($2::boolean = FALSE AND deleted_at IS NULL))
+               AND ($2::boolean = TRUE OR deleted_at IS NULL)
              ORDER BY COALESCE(marked_at, created_at) DESC
              LIMIT $3 OFFSET $4",
         )

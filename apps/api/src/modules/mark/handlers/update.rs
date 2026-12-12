@@ -14,8 +14,8 @@ pub async fn update(
     Json(mut input): Json<UpdateMark>,
 ) -> Result<Json<ApiResponse<Mark>>, AppError> {
     let title = input.title.trim();
-    if title.is_empty() {
-        return Err(AppError::bad_request("invalid_title", "mark title must not be empty"));
+    if title.is_empty() || title.chars().count() > 300 {
+        return Err(AppError::bad_request("invalid_title", "mark title must contain 1 to 300 characters"));
     }
     input.title = title.to_owned();
 

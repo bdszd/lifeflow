@@ -2,7 +2,16 @@ name: CI
 
 on:
   push:
+    branches:
+      - main
   pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   rust:
@@ -24,16 +33,35 @@ jobs:
     env:
       TEST_DATABASE_URL: postgres://lifeflow:lifeflow@localhost:5432/lifeflow_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # pinned action revision
         with:
+          toolchain: 1.100.1
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Format source for validation
         run: cargo fmt --all
       - name: Run tests
-        run: cargo test --workspace
+        run: cargo test --locked --workspace -- --test-threads=1
       - name: Run Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+      # The lockfile contains SQLx's optional MySQL/SQLite macro-support crates,
+      # but this service enables PostgreSQL only. Verify the flagged crates are not
+      # in the active Linux dependency graph before ignoring their lockfile advisories.
+      - name: Verify unused database drivers are not compiled
+        shell: bash
+        run: |
+          if cargo tree --locked -i rsa 2>&1 | grep -q '^rsa v'; then
+            echo "rsa unexpectedly appears in the active dependency graph"
+            exit 1
+          fi
+          if cargo tree --locked -i libsqlite3-sys 2>&1 | grep -q '^libsqlite3-sys v'; then
+            echo "libsqlite3-sys unexpectedly appears in the active dependency graph"
+            exit 1
+          fi
+      - name: Audit Rust dependencies
+        run: cargo audit --ignore RUSTSEC-2026-0459 --ignore RUSTSEC-2023-0071
       - name: Build deployment Docker image
         run: docker build --tag lifeflow-api:ci .

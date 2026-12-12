@@ -11,6 +11,21 @@ pub struct AuthRepository {
 
 impl AuthRepository {
     pub async fn create_initial_user(&self, username: &str, password: &str) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+        // Avoid an expensive Argon2 hash on every restart once the single account exists.
+        let existing_username: Option<String> =
+            sqlx::query_scalar("SELECT username FROM users LIMIT 1")
+                .fetch_optional(self.database.pool())
+                .await?;
+        if let Some(existing_username) = existing_username {
+            if existing_username == username {
+                return Ok(());
+            }
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::AlreadyExists,
+                "a different LifeFlow account already exists; configured username does not match",
+            ).into());
+        }
+
         let salt = SaltString::generate(&mut OsRng);
         let password_hash = Argon2::default().hash_password(password.as_bytes(), &salt)
             .map_err(|error| std::io::Error::other(error.to_string()))?
@@ -32,23 +47,6 @@ impl AuthRepository {
     }
 
     pub fn new(database: Database) -> Self { Self { database } }
-
-    pub async fn register_login_attempt(&self, username: &str) -> Result<bool, sqlx::Error> {
-        let allowed: bool = sqlx::query_scalar(
-            "INSERT INTO auth_login_attempts (username, window_started_at, attempts) VALUES ($1, NOW(), 1) \
-             ON CONFLICT (username) DO UPDATE SET \
-             attempts = CASE WHEN auth_login_attempts.window_started_at < NOW() - INTERVAL '15 minutes' THEN 1 ELSE auth_login_attempts.attempts + 1 END, \
-             window_started_at = CASE WHEN auth_login_attempts.window_started_at < NOW() - INTERVAL '15 minutes' THEN NOW() ELSE auth_login_attempts.window_started_at END \
-             RETURNING attempts <= 5"
-        ).bind(username).fetch_one(self.database.pool()).await?;
-        Ok(allowed)
-    }
-
-    pub async fn clear_login_attempts(&self, username: &str) -> Result<(), sqlx::Error> {
-        sqlx::query("DELETE FROM auth_login_attempts WHERE username = $1")
-            .bind(username).execute(self.database.pool()).await?;
-        Ok(())
-    }
 
     pub async fn find_user(&self, username: &str) -> Result<Option<(Uuid, String, bool)>, sqlx::Error> {
         let row = sqlx::query("SELECT id, password_hash, is_active FROM users WHERE username = $1")
