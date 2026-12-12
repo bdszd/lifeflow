@@ -8,7 +8,7 @@ The HTTP protection entry point is `apps/api/src/security.rs`. It is installed o
 - Concurrent in-flight requests: 64 per process; excess requests receive HTTP 503 rather than waiting in an unbounded queue.
 - Request execution timeout: 30 seconds.
 - Login password verification: at most 2 concurrent Argon2 verifications per process. Excess login requests receive HTTP 429.
-- Login failures: 10 per client IP in a rolling 15-minute window; successful login clears that IP's bucket. The in-memory map is bounded to 4,096 IPs and is per process.
+- Login attempts: 10 per client IP in a rolling 15-minute window. The in-memory map is bounded to 4,096 IPs and is per process.
 
 The health endpoint is intentionally public for the hosting platform's health checks. It is exempt from the application concurrency limit so health probes remain available during application load; it does not perform a database query.
 
@@ -16,7 +16,7 @@ The health endpoint is intentionally public for the hosting platform's health ch
 
 Render states that all inbound traffic to public web services passes through Cloudflare. Its deployment guidance identifies `CF-Connecting-IP` as the client address header: Cloudflare overwrites caller-supplied values and sends the header to the Render origin. The application therefore uses only this single-value header for IP-based login limiting. It deliberately ignores `X-Forwarded-For`, whose leftmost value may be supplied by the caller and spoofed.
 
-Login failures are limited to 10 attempts per client IP in a rolling 15-minute window. A successful login clears that IP's failure bucket. Unknown or malformed `CF-Connecting-IP` values share a fallback bucket rather than bypassing the limit. The in-memory limiter is bounded to 4,096 active IP buckets and is per process; it resets on restart and is not shared across multiple instances. The current Render Blueprint runs one service instance, so this is an appropriate first-stage control, not a distributed rate limiter.
+Login attempts are limited to 10 per client IP in a rolling 15-minute window. Both successful and unsuccessful attempts count, so parallel requests cannot race around the limit. Unknown or malformed `CF-Connecting-IP` values share a fallback bucket rather than bypassing the limit. The in-memory limiter is bounded to 4,096 active IP buckets and is per process; it resets on restart and is not shared across multiple instances. The current Render Blueprint runs one service instance, so this is an appropriate first-stage control, not a distributed rate limiter.
 
 The limiter counts failed credentials only and does not lock by username. This avoids allowing someone who knows the account name to deny the owner access. The existing two-per-process Argon2 semaphore remains as a separate CPU-concurrency control.
 
