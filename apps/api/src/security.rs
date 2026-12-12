@@ -16,7 +16,6 @@ use tokio::sync::Semaphore;
 const WINDOW: Duration = Duration::from_secs(60);
 const GENERAL_REQUESTS_PER_MINUTE: u32 = 240;
 const LOGIN_REQUESTS_PER_MINUTE: u32 = 10;
-const HEALTH_REQUESTS_PER_MINUTE: u32 = 120;
 const MAX_TRACKED_CLIENTS: usize = 20_000;
 const MAX_CONCURRENT_REQUESTS: usize = 64;
 const MAX_REQUEST_BODY_BYTES: u64 = 1_048_576;
@@ -81,13 +80,15 @@ pub async fn guard(request: Request<Body>, next: Next) -> Result<Response, Statu
     }
 
     let path = request.uri().path();
-    let limit = match path {
-        "/health" => HEALTH_REQUESTS_PER_MINUTE,
-        "/api/auth/login" => LOGIN_REQUESTS_PER_MINUTE,
-        _ => GENERAL_REQUESTS_PER_MINUTE,
-    };
-    if rate_limit_exceeded(client_ip(&request), limit, Instant::now()) {
-        return Err(StatusCode::TOO_MANY_REQUESTS);
+    if path != "/health" {
+        let limit = if path == "/api/auth/login" {
+            LOGIN_REQUESTS_PER_MINUTE
+        } else {
+            GENERAL_REQUESTS_PER_MINUTE
+        };
+        if rate_limit_exceeded(client_ip(&request), limit, Instant::now()) {
+            return Err(StatusCode::TOO_MANY_REQUESTS);
+        }
     }
 
     let semaphore = CONCURRENCY
