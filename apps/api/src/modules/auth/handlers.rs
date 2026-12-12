@@ -8,12 +8,29 @@ use axum::{
 use argon2::{Argon2, PasswordHash, PasswordVerifier};
 use rand::{rngs::OsRng, RngCore};
 use sha2::{Digest, Sha256};
+use std::sync::OnceLock;
 
 use crate::{error::AppError, state::AppState};
 use super::{model::{LoginRequest, LoginResponse, SessionUser}, repository::AuthRepository};
 
 const SESSION_COOKIE: &str = "lifeflow_session";
 const SESSION_LIFETIME_DAYS: i64 = 30;
+
+fn dummy_password_hash() -> &'static str {
+    static DUMMY_HASH: OnceLock<String> = OnceLock::new();
+    DUMMY_HASH.get_or_init(|| {
+        use argon2::{password_hash::{rand_core::OsRng, SaltString}, PasswordHasher};
+        let salt = SaltString::generate(&mut OsRng);
+        Argon2::default()
+            .hash_password(b"lifeflow-invalid-account-dummy-password", &salt)
+            .expect("Argon2 must be available to initialize the dummy login hash")
+            .to_string()
+    })
+}
+
+pub fn initialize_dummy_password_hash() {
+    let _ = dummy_password_hash();
+}
 
 fn token_hash(token: &str) -> String {
     let digest = Sha256::digest(token.as_bytes());
@@ -59,14 +76,20 @@ pub async fn login(
         .map_err(|_| AppError::too_many_requests())?;
     let repo = AuthRepository::new(state.database);
     let username = input.username.trim();
-    let Some((user_id, password_hash, is_active)) = repo.find_user(username).await? else {
+    let user = repo.find_user(username).await?;
+    let password_hash = user
+        .as_ref()
+        .map(|(_, password_hash, _)| password_hash.as_str())
+        .unwrap_or_else(|| dummy_password_hash());
+    // Always perform one Argon2 verification, including for unknown or inactive
+    // accounts, so username existence is not exposed by a cheap early return.
+    let password_valid = PasswordHash::new(password_hash)
+        .ok()
+        .is_some_and(|parsed| Argon2::default().verify_password(input.password.as_bytes(), &parsed).is_ok());
+    let Some((user_id, _, is_active)) = user else {
         return Err(AppError::unauthorized());
     };
-    if !is_active {
-        return Err(AppError::unauthorized());
-    }
-    let parsed = PasswordHash::new(&password_hash).map_err(|_| AppError::unauthorized())?;
-    if Argon2::default().verify_password(input.password.as_bytes(), &parsed).is_err() {
+    if !is_active || !password_valid {
         return Err(AppError::unauthorized());
     }
     let mut bytes = [0u8; 32];
@@ -113,6 +136,8 @@ pub async fn change_password(
     if input.new_password.len() < 12 || input.new_password.len() > 1024 {
         return Err(AppError::bad_request("invalid_password", "新密码长度必须为 12 到 1024 字节"));
     }
+    let _login_permit = crate::security::try_login_verification_permit()
+        .map_err(|_| AppError::too_many_requests())?;
     let token = session_token(&headers).ok_or_else(AppError::unauthorized)?;
     let repo = AuthRepository::new(state.database);
     let current = repo.find_user_for_session(&token_hash(token)).await?
