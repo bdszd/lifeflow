@@ -67,6 +67,26 @@ async fn project_activity_mark_repositories_round_trip() {
     assert_eq!(mark.project_id, project.id);
     assert_eq!(mark.activity_id, Some(activity.id));
 
+    // Archiving changes management state, not historical data or associations.
+    let archived = projects.set_archived(project.id, true).await.unwrap().unwrap();
+    assert!(archived.archived_at.is_some());
+    assert!(ActivityRepository::new(database.clone())
+        .get(activity.id).await.unwrap().is_some());
+    assert_eq!(
+        MarkRepository::new(database.clone())
+            .list(Some(project.id), false, 100, 0).await.unwrap().len(),
+        1
+    );
+    assert!(ActivityRepository::new(database.clone()).create(CreateActivity {
+        project_id: Some(project.id),
+        title: "must not be created in archived project".into(),
+        content: None,
+        start_at: None,
+        end_at: None,
+    }).await.unwrap().is_none());
+    let restored = projects.set_archived(project.id, false).await.unwrap().unwrap();
+    assert!(restored.archived_at.is_none());
+
     // Project deletion sets the Activity's project_id to NULL, so remove
     // the Activity explicitly to keep the shared test database clean.
     sqlx::query("DELETE FROM activities WHERE id = $1")
