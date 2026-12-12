@@ -6,7 +6,7 @@ use crate::{
     modules::{
         activity::{model::CreateActivity, repository::ActivityRepository},
         mark::{model::CreateMark, repository::MarkRepository},
-        project::{model::CreateProject, repository::ProjectRepository},
+        project::{model::{CreateProject, CreateTag}, repository::ProjectRepository},
     },
 };
 use chrono::Utc;
@@ -23,14 +23,21 @@ async fn project_activity_mark_repositories_round_trip() {
     database.migrate().await.unwrap();
 
     let suffix = Uuid::new_v4();
-    let project = ProjectRepository::new(database.clone())
+    let projects = ProjectRepository::new(database.clone());
+    let tag = projects.create_tag(CreateTag { name: format!("repository-test-tag-{suffix}") }).await.unwrap();
+    let project = projects
         .create(CreateProject {
             name: format!("repository-test-{suffix}"),
             description: None,
             outline: None,
+            tags: vec![tag.id],
         })
         .await
         .unwrap();
+
+    assert_eq!(project.tags, vec![tag.id]);
+    let fetched = projects.get(project.id).await.unwrap().unwrap();
+    assert_eq!(fetched.tags, vec![tag.id]);
 
     let activity = ActivityRepository::new(database.clone())
         .create(CreateActivity {
@@ -72,6 +79,7 @@ async fn project_activity_mark_repositories_round_trip() {
         .execute(database.pool())
         .await
         .unwrap();
+    projects.delete_tag(tag.id).await.unwrap();
 }
 
 
