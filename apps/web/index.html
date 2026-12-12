@@ -187,7 +187,7 @@
     </div>
   </section>
   <script src="./config.js?v=20261212-api-config"></script>
-  <script src="./api.js?v=20261212-api-config"></script>
+  <script src="./api.js?v=20261212-cookie-session"></script>
   <script>
     (() => {
       const gate = document.getElementById("auth-gate");
@@ -212,7 +212,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261212-login";
+        script.src = "./app.js?v=20261212-cookie-session";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
@@ -227,8 +227,7 @@
         try {
           await window.LifeFlowApi.logout();
         } catch (cause) {
-          console.warn("退出请求失败，本地凭证仍会清除。", cause);
-          window.LifeFlowApi.clearAccessToken();
+          console.warn("退出请求失败。", cause);
         } finally {
           shell.hidden = true;
           form.reset();
