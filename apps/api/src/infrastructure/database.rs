@@ -13,6 +13,20 @@ impl Database {
         let pool = PgPoolOptions::new()
             .max_connections(max_connections)
             .acquire_timeout(Duration::from_secs(10))
+            .after_connect(|connection, _metadata| {
+                Box::pin(async move {
+                    // Bound server-side query execution so a slow or blocked SQL
+                    // statement cannot occupy a pool connection indefinitely.
+                    sqlx::query("SET statement_timeout = '25s'")
+                        .execute(connection)
+                        .await?;
+                    // Fail quickly when a migration or write is blocked by a lock.
+                    sqlx::query("SET lock_timeout = '5s'")
+                        .execute(connection)
+                        .await?;
+                    Ok(())
+                })
+            })
             .connect(database_url)
             .await?;
         Ok(Self { pool })
