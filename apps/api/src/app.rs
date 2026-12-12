@@ -1,4 +1,5 @@
 use axum::{middleware, routing::get, Router};
+use tower_http::services::{ServeDir, ServeFile};
 use crate::{modules, modules::auth::middleware::require_auth, state::AppState};
 
 pub fn router(state: AppState) -> Router {
@@ -17,6 +18,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/health", get(health))
         .nest("/api/auth", modules::auth::public_routes())
         .merge(protected)
+        .fallback_service(
+            ServeDir::new("/app/web")
+                .not_found_service(ServeFile::new("/app/web/index.html")),
+        )
         .with_state(state)
 }
 
