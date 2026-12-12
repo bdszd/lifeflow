@@ -15,7 +15,7 @@ The health endpoint is intentionally public for the hosting platform's health ch
 
 ## Client IP and deployment assumptions
 
-The IP limiter reads `CF-Connecting-IP`, which Cloudflare sets to the visitor address when proxying requests to an origin. This is appropriate for the current Render-hosted deployment, which is served through Cloudflare. Do not expose the application container directly or put another untrusted proxy in front of Render without revisiting this trust boundary. If the deployment provider or proxy chain changes, verify the header behavior before relying on it for security decisions.
+The IP limiter reads `CF-Connecting-IP`. Render documents that inbound traffic to public web services passes through Cloudflare and Render's load balancers; Cloudflare documents that it sets this single-value header to the visitor IP when traffic reaches an origin through its edge. The limiter fails closed with HTTP 503 if the header is missing or invalid. Do not move the service behind an additional proxy, enable a Worker path that rewrites visitor-IP headers, or change providers without revisiting this trust boundary. The Render service must remain reachable through Render's managed edge; do not expose the application process through a separate direct route. `CF-Ray` can be used to correlate requests with Cloudflare when investigating incidents.
 
 ## Limits of this protection
 
