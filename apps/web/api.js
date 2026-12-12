@@ -1,7 +1,7 @@
 (() => {
   const configuredBase = (window.LIFEFLOW_API_BASE || "").trim();
   const isLocalDevelopment = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-  const baseUrl = (configuredBase || (isLocalDevelopment ? `http://${window.location.hostname}:8080` : "")).replace(/\/$/, "");
+  const baseUrl = (configuredBase || (isLocalDevelopment ? `http://${window.location.hostname}:8080` : window.location.origin)).replace(/\/$/, "");
   const notifyAuthRequired = () => window.dispatchEvent(new CustomEvent("lifeflow:auth-required"));
 
   async function request(path, options = {}) {
