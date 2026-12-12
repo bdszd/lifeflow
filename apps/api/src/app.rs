@@ -87,6 +87,26 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn logout_clears_cookie_without_a_valid_session() {
+        let app = test_router().await;
+        let response = app.oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/auth/logout")
+                .body(Body::empty())
+                .unwrap()
+        ).await.unwrap();
+
+        assert_eq!(response.status(), StatusCode::NO_CONTENT);
+        let cookie = response.headers().get("set-cookie")
+            .expect("logout must always clear the session cookie")
+            .to_str().unwrap();
+        assert!(cookie.contains("lifeflow_session="));
+        assert!(cookie.contains("Max-Age=0"));
+        assert!(cookie.contains("HttpOnly"));
+    }
+
+    #[tokio::test]
     async fn health_endpoint_remains_public() {
         let app = test_router().await;
         let response = app.oneshot(
