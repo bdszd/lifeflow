@@ -20,13 +20,16 @@ const MAX_TRACKED_CLIENTS: usize = 20_000;
 const MAX_CONCURRENT_REQUESTS: usize = 64;
 const MAX_REQUEST_BODY_BYTES: u64 = 1_048_576;
 
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+enum RateLimitKind { General, Login }
+
 #[derive(Clone, Copy)]
 struct Bucket {
     window_started: Instant,
     requests: u32,
 }
 
-static RATE_LIMITS: OnceLock<Mutex<HashMap<IpAddr, Bucket>>> = OnceLock::new();
+static RATE_LIMITS: OnceLock<Mutex<HashMap<(IpAddr, RateLimitKind), Bucket>>> = OnceLock::new();
 static CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
 
 fn client_ip(request: &Request<Body>) -> IpAddr {
@@ -41,13 +44,14 @@ fn client_ip(request: &Request<Body>) -> IpAddr {
         .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
 }
 
-fn rate_limit_exceeded(ip: IpAddr, limit: u32, now: Instant) -> bool {
+fn rate_limit_exceeded(ip: IpAddr, kind: RateLimitKind, limit: u32, now: Instant) -> bool {
     let buckets = RATE_LIMITS.get_or_init(|| Mutex::new(HashMap::new()));
     let Ok(mut buckets) = buckets.lock() else {
         return true;
     };
 
-    if let Some(bucket) = buckets.get_mut(&ip) {
+    let key = (ip, kind);
+    if let Some(bucket) = buckets.get_mut(&key) {
         if now.duration_since(bucket.window_started) >= WINDOW {
             bucket.window_started = now;
             bucket.requests = 1;
@@ -64,7 +68,7 @@ fn rate_limit_exceeded(ip: IpAddr, limit: u32, now: Instant) -> bool {
         return true;
     }
 
-    buckets.insert(ip, Bucket { window_started: now, requests: 1 });
+    buckets.insert(key, Bucket { window_started: now, requests: 1 });
     false
 }
 
@@ -81,12 +85,12 @@ pub async fn guard(request: Request<Body>, next: Next) -> Result<Response, Statu
 
     let path = request.uri().path();
     if path != "/health" {
-        let limit = if path == "/api/auth/login" {
-            LOGIN_REQUESTS_PER_MINUTE
+        let (kind, limit) = if path == "/api/auth/login" {
+            (RateLimitKind::Login, LOGIN_REQUESTS_PER_MINUTE)
         } else {
-            GENERAL_REQUESTS_PER_MINUTE
+            (RateLimitKind::General, GENERAL_REQUESTS_PER_MINUTE)
         };
-        if rate_limit_exceeded(client_ip(&request), limit, Instant::now()) {
+        if rate_limit_exceeded(client_ip(&request), kind, limit, Instant::now()) {
             return Err(StatusCode::TOO_MANY_REQUESTS);
         }
     }
@@ -102,7 +106,7 @@ pub async fn guard(request: Request<Body>, next: Next) -> Result<Response, Statu
 
 #[cfg(test)]
 mod tests {
-    use super::{rate_limit_exceeded, RATE_LIMITS, WINDOW};
+    use super::{rate_limit_exceeded, RateLimitKind, RATE_LIMITS, WINDOW};
     use std::{collections::HashMap, net::IpAddr, sync::Mutex, time::{Duration, Instant}};
 
     #[test]
@@ -110,12 +114,12 @@ mod tests {
         let ip: IpAddr = "192.0.2.10".parse().unwrap();
         let now = Instant::now();
         let buckets = RATE_LIMITS.get_or_init(|| Mutex::new(HashMap::new()));
-        buckets.lock().unwrap().remove(&ip);
+        buckets.lock().unwrap().remove(&(ip, RateLimitKind::General));
 
         for _ in 0..3 {
-            assert!(!rate_limit_exceeded(ip, 3, now));
+            assert!(!rate_limit_exceeded(ip, RateLimitKind::General, 3, now));
         }
         assert!(rate_limit_exceeded(ip, 3, now));
-        assert!(!rate_limit_exceeded(ip, 3, now + WINDOW + Duration::from_secs(1)));
+        assert!(!rate_limit_exceeded(ip, RateLimitKind::General, 3, now + WINDOW + Duration::from_secs(1)));
     }
 }
