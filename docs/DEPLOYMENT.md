@@ -91,7 +91,7 @@ Do not send database URLs or passwords in chat. Enter them only in Render's envi
 6. Sign out and confirm the private application content is hidden again.
 7. Check Render logs if startup or migration fails.
 
-There is no public registration route. The single account is initialized from the API environment variables on first startup. On later restarts, the existing account is left unchanged: changing `LIFEFLOW_ADMIN_PASSWORD` in Render does not change the database password. Change the password through the authenticated password-change flow instead.
+There is no public registration route. The single account is initialized from the API environment variables on first startup. `LIFEFLOW_ADMIN_USERNAME` and `LIFEFLOW_ADMIN_PASSWORD` must remain configured because the API validates them at every startup. On later restarts, the existing account is left unchanged: changing `LIFEFLOW_ADMIN_PASSWORD` in Render does not change the database password. Change the password through the authenticated password-change flow instead; keep the environment variable set to a non-empty value so the service can start.
 
 ## 4. Free-tier behavior and data safety
 
