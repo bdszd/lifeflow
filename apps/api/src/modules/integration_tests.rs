@@ -194,3 +194,56 @@ async fn auth_repository_session_lifecycle() {
         .await
         .unwrap();
 }
+
+#[tokio::test]
+async fn migration_bookkeeping_table_is_revoked_from_runtime_role() {
+    let Ok(database_url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("skipping migration privilege test: TEST_DATABASE_URL is not set");
+        return;
+    };
+
+    let database = Database::connect(&database_url, 2).await.unwrap();
+    database.migrate().await.unwrap();
+
+    // CI's disposable PostgreSQL service runs this test as its database
+    // superuser. Never run this test against a shared or production database.
+    sqlx::query("DROP ROLE IF EXISTS lifeflow_app")
+        .execute(database.pool())
+        .await
+        .unwrap();
+    sqlx::query("CREATE ROLE lifeflow_app NOLOGIN")
+        .execute(database.pool())
+        .await
+        .unwrap();
+
+    sqlx::query("GRANT ALL PRIVILEGES ON TABLE public._sqlx_migrations TO lifeflow_app")
+        .execute(database.pool())
+        .await
+        .unwrap();
+
+    // A second migration pass exercises the same post-migration privilege
+    // cleanup used during API startup, even when no migrations are pending.
+    database.migrate().await.unwrap();
+
+    let can_read: bool = sqlx::query_scalar(
+        "SELECT has_table_privilege('lifeflow_app', 'public._sqlx_migrations', 'SELECT')",
+    )
+    .fetch_one(database.pool())
+    .await
+    .unwrap();
+    let can_write: bool = sqlx::query_scalar(
+        "SELECT has_table_privilege('lifeflow_app', 'public._sqlx_migrations', 'INSERT')",
+    )
+    .fetch_one(database.pool())
+    .await
+    .unwrap();
+
+    sqlx::query("DROP ROLE lifeflow_app")
+        .execute(database.pool())
+        .await
+        .unwrap();
+
+    assert!(!can_read, "runtime role must not read SQLx migration metadata");
+    assert!(!can_write, "runtime role must not modify SQLx migration metadata");
+}
+
