@@ -42,14 +42,17 @@ impl LoginRateLimiter {
         });
     }
 
-    fn begin_attempt_at(&self, ip: IpAddr, now: Instant) -> Result<(), u64> {
+    fn check_allowed_at(&self, ip: IpAddr, now: Instant) -> Result<(), u64> {
         let mut failures = self.failures.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         Self::prune_expired(&mut failures, now);
-        if !failures.contains_key(&ip) && failures.len() >= MAX_TRACKED_LOGIN_IPS {
+        let Some(attempts) = failures.get(&ip) else {
             // Capacity pressure is temporary service contention, not an IP quota.
-            return Err(0);
-        }
-        let attempts = failures.entry(ip).or_default();
+            return if failures.len() >= MAX_TRACKED_LOGIN_IPS {
+                Err(0)
+            } else {
+                Ok(())
+            };
+        };
         if attempts.len() >= MAX_LOGIN_ATTEMPTS_PER_IP {
             let retry_after = attempts
                 .front()
@@ -59,8 +62,16 @@ impl LoginRateLimiter {
                 .ceil() as u64;
             return Err(retry_after);
         }
-        attempts.push_back(now);
         Ok(())
+    }
+
+    fn record_failure_at(&self, ip: IpAddr, now: Instant) {
+        let mut failures = self.failures.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        Self::prune_expired(&mut failures, now);
+        if !failures.contains_key(&ip) && failures.len() >= MAX_TRACKED_LOGIN_IPS {
+            return;
+        }
+        failures.entry(ip).or_default().push_back(now);
     }
 
 }
@@ -80,8 +91,12 @@ pub fn login_client_ip(headers: &HeaderMap) -> IpAddr {
         .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
 }
 
-pub fn begin_login_attempt(ip: IpAddr) -> Result<(), u64> {
-    login_rate_limiter().begin_attempt_at(ip, Instant::now())
+pub fn check_login_allowed(ip: IpAddr) -> Result<(), u64> {
+    login_rate_limiter().check_allowed_at(ip, Instant::now())
+}
+
+pub fn record_login_failure(ip: IpAddr) {
+    login_rate_limiter().record_failure_at(ip, Instant::now());
 }
 
 /// Bound concurrent password-hash verifications separately from ordinary API work.
@@ -188,12 +203,17 @@ mod tests {
         let ip = "198.51.100.24".parse::<IpAddr>().unwrap();
         let other_ip = "198.51.100.25".parse::<IpAddr>().unwrap();
         let now = Instant::now();
-        for _ in 0..10 {
-            assert!(limiter.begin_attempt_at(ip, now).is_ok());
+        // Merely checking an attempt (including a successful login) does not
+        // consume the failed-credential quota.
+        for _ in 0..20 {
+            assert!(limiter.check_allowed_at(ip, now).is_ok());
         }
-        assert_eq!(limiter.begin_attempt_at(ip, now), Err(900));
-        assert!(limiter.begin_attempt_at(other_ip, now).is_ok());
-        assert!(limiter.begin_attempt_at(ip, now + Duration::from_secs(15 * 60 + 1)).is_ok());
+        for _ in 0..10 {
+            limiter.record_failure_at(ip, now);
+        }
+        assert_eq!(limiter.check_allowed_at(ip, now), Err(900));
+        assert!(limiter.check_allowed_at(other_ip, now).is_ok());
+        assert!(limiter.check_allowed_at(ip, now + Duration::from_secs(15 * 60 + 1)).is_ok());
     }
 
     #[test]
