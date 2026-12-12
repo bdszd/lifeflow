@@ -19,6 +19,38 @@ In the Neon Console, open the `production` branch and copy both connection strin
 
 Both should use SSL. Treat both strings as passwords; never put them in GitHub, source files, or chat.
 
+Use separate Neon roles for the two connections:
+
+- The **migration/owner role** is used only by `DATABASE_URL_DIRECT` and owns the schema. It needs permission to create and alter schema objects.
+- The **application role** is used by `DATABASE_URL` and must not own the schema or have DDL privileges. It needs only data access to the application tables.
+
+Create a login role such as `lifeflow_app` in the Neon SQL Editor, using a newly generated password that you enter only in the SQL Editor:
+
+```sql
+CREATE ROLE lifeflow_app LOGIN PASSWORD '<GENERATE_A_UNIQUE_PASSWORD_AND_REPLACE_THIS>';
+GRANT CONNECT ON DATABASE <YOUR_DATABASE_NAME> TO lifeflow_app;
+GRANT USAGE ON SCHEMA public TO lifeflow_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
+    public.projects,
+    public.activities,
+    public.marks,
+    public.project_outline_versions,
+    public.users,
+    public.auth_sessions,
+    public.tags,
+    public.project_tags
+TO lifeflow_app;
+```
+
+Then, while connected as the migration/owner role, grant the same data privileges on future application tables by running:
+
+```sql
+ALTER DEFAULT PRIVILEGES FOR ROLE <MIGRATION_OWNER_ROLE> IN SCHEMA public
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO lifeflow_app;
+```
+
+Replace the database and migration-role placeholders with the actual names shown by Neon. Do not grant the application role ownership, `CREATE`, or privileges on `_sqlx_migrations`. Keep `DATABASE_URL_DIRECT` on the owner role and `DATABASE_URL` on the restricted application role. This separates routine API access from schema-changing permissions.
+
 The API uses the direct connection for SQLx migrations and the pooled connection for normal application queries.
 
 ## 2. Create the Render service
