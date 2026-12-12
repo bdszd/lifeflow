@@ -28,7 +28,7 @@ Render also sets `REQUIRE_SEPARATE_DATABASE_ROLES=true`. Before applying any mig
 Use separate Neon roles for the two connections:
 
 - The **migration/owner role** is used only by `DATABASE_URL_DIRECT` and owns the schema. It needs permission to create and alter schema objects.
-- The **application role** is used by `DATABASE_URL` and must not own the schema or have DDL privileges. It needs only data access to the application tables.
+- The **application role** is used by `DATABASE_URL` and must not own the schema or have DDL privileges. It needs only data access to the application tables. Its PostgreSQL role defaults also set `statement_timeout` to 25 seconds and `lock_timeout` to 5 seconds; these are applied when PostgreSQL creates backend sessions for that role, rather than by issuing session-level `SET` through the transaction pooler.
 
 Create a login role such as `lifeflow_app` in the Neon SQL Editor, using a newly generated password that you enter only in the SQL Editor:
 
@@ -38,6 +38,11 @@ The current Neon production database owner is `neondb_owner`. Use that role as t
 CREATE ROLE lifeflow_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '<GENERATE_A_UNIQUE_PASSWORD_AND_REPLACE_THIS>';
 GRANT CONNECT ON DATABASE <YOUR_DATABASE_NAME> TO lifeflow_app;
 GRANT USAGE ON SCHEMA public TO lifeflow_app;
+
+-- Apply database-side limits to every backend session created for the runtime role.
+-- Role defaults are applied at login, avoiding session-level SET from the transaction pooler.
+ALTER ROLE lifeflow_app SET statement_timeout = '25s';
+ALTER ROLE lifeflow_app SET lock_timeout = '5s';
 ```
 
 **Important: configure default privileges before the first application startup.** The production branch is currently empty, so the application tables do not exist yet. Do not run table-specific `GRANT` statements against an empty schema. While connected as the migration/owner role (the role used by `DATABASE_URL_DIRECT`), run:
@@ -60,7 +65,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO lifeflow_
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO lifeflow_app;
 ```
 
-Replace the database and migration-role placeholders with the actual names shown by Neon. Do not grant the application role ownership, `CREATE`, or privileges on `_sqlx_migrations`. Keep `DATABASE_URL_DIRECT` on the owner role and `DATABASE_URL` on the restricted application role. This separates routine API access from schema-changing permissions.
+Replace the database and migration-role placeholders with the actual names shown by Neon. Do not grant the application role ownership, `CREATE`, or privileges on `_sqlx_migrations`. Keep `DATABASE_URL_DIRECT` on the owner role and `DATABASE_URL` on the restricted application role. This separates routine API access from schema-changing permissions. After configuring the role defaults, verify them through the pooled `DATABASE_URL` connection with `SHOW statement_timeout;` and `SHOW lock_timeout;`; expected values are `25s` and `5s`. If existing pooled backend connections predate the change, recycle the API/pooler connections before verifying.
 
 
 ## 2. Create the Render service
