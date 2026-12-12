@@ -1,12 +1,12 @@
 use axum::{
     extract::State,
-    http::{header::AUTHORIZATION, Request, StatusCode},
+    http::{Method, Request, StatusCode},
     middleware::Next,
     response::Response,
 };
 use sha2::{Digest, Sha256};
 
-use crate::{modules::auth::repository::AuthRepository, state::AppState};
+use crate::{modules::auth::{handlers::session_token, repository::AuthRepository}, state::AppState};
 
 fn hash_token(token: &str) -> String {
     let digest = Sha256::digest(token.as_bytes());
@@ -18,12 +18,7 @@ pub async fn require_auth(
     request: Request<axum::body::Body>,
     next: Next,
 ) -> Result<Response, StatusCode> {
-    let token = request.headers()
-        .get(AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.strip_prefix("Bearer "))
-        .filter(|value| !value.is_empty())
-        .ok_or(StatusCode::UNAUTHORIZED)?;
+    let token = session_token(request.headers()).ok_or(StatusCode::UNAUTHORIZED)?;
 
     let valid = AuthRepository::new(state.database)
         .is_session_valid(&hash_token(token))
@@ -35,6 +30,31 @@ pub async fn require_auth(
 
     if !valid {
         return Err(StatusCode::UNAUTHORIZED);
+    }
+
+    Ok(next.run(request).await)
+}
+
+/// Cookie-authenticated writes must originate from the one configured frontend origin.
+/// This also protects the public login endpoint against cross-site login CSRF.
+pub async fn require_same_origin(
+    request: Request<axum::body::Body>,
+    next: Next,
+) -> Result<Response, StatusCode> {
+    let method = request.method();
+    if matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS) {
+        return Ok(next.run(request).await);
+    }
+
+    let expected = std::env::var("CORS_ALLOWED_ORIGIN")
+        .unwrap_or_else(|_| "http://127.0.0.1:5500".to_owned());
+    let origin = request.headers()
+        .get(axum::http::header::ORIGIN)
+        .and_then(|value| value.to_str().ok())
+        .ok_or(StatusCode::FORBIDDEN)?;
+
+    if origin != expected {
+        return Err(StatusCode::FORBIDDEN);
     }
 
     Ok(next.run(request).await)
