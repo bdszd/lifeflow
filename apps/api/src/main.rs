@@ -20,15 +20,33 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             .unwrap_or_else(|_| "lifeflow_api=info,tower_http=info".into())
     ).init();
 
-    // Run SQLx migrations over the direct endpoint; use the pooled endpoint for app queries.
+    // Run migrations with the direct owner connection; use the pooled endpoint for app queries.
     let database_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set");
     let direct_database_url = env::var("DATABASE_URL_DIRECT")
         .unwrap_or_else(|_| database_url.clone());
-    let migration_database = Database::connect(&direct_database_url, 2).await?;
-    migration_database.migrate().await?;
-    drop(migration_database);
+    let require_separate_roles = env::var("REQUIRE_SEPARATE_DATABASE_ROLES")
+        .is_ok_and(|value| value.eq_ignore_ascii_case("true"));
 
-    let database = Database::connect(&database_url, 10).await?;
+    let migration_database = Database::connect(&direct_database_url, 2).await?;
+    let database = if require_separate_roles {
+        // Check role identity before running any migration. A misconfigured production
+        // deployment must not silently run schema changes as the runtime application role.
+        let runtime_database = Database::connect(&database_url, 10).await?;
+        let migration_role = migration_database.current_user().await?;
+        let runtime_role = runtime_database.current_user().await?;
+        if migration_role == runtime_role {
+            return Err(format!(
+                "DATABASE_URL_DIRECT and DATABASE_URL must use different PostgreSQL roles when REQUIRE_SEPARATE_DATABASE_ROLES=true (both resolved to {runtime_role})"
+            ).into());
+        }
+        migration_database.migrate().await?;
+        migration_database.close().await;
+        runtime_database
+    } else {
+        migration_database.migrate().await?;
+        migration_database.close().await;
+        Database::connect(&database_url, 10).await?
+    };
 
     let admin_username = env::var("LIFEFLOW_ADMIN_USERNAME")
         .expect("LIFEFLOW_ADMIN_USERNAME must be set");
