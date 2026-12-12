@@ -42,18 +42,25 @@ impl LoginRateLimiter {
         });
     }
 
-    fn begin_attempt_at(&self, ip: IpAddr, now: Instant) -> bool {
+    fn begin_attempt_at(&self, ip: IpAddr, now: Instant) -> Result<(), u64> {
         let mut failures = self.failures.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         Self::prune_expired(&mut failures, now);
         if !failures.contains_key(&ip) && failures.len() >= MAX_TRACKED_LOGIN_IPS {
-            return false;
+            // Capacity pressure is temporary service contention, not an IP quota.
+            return Err(1);
         }
         let attempts = failures.entry(ip).or_default();
         if attempts.len() >= MAX_LOGIN_ATTEMPTS_PER_IP {
-            return false;
+            let retry_after = attempts
+                .front()
+                .map(|oldest| LOGIN_ATTEMPT_WINDOW.saturating_sub(now.saturating_duration_since(*oldest)))
+                .unwrap_or(Duration::from_secs(1))
+                .as_secs()
+                .max(1);
+            return Err(retry_after);
         }
         attempts.push_back(now);
-        true
+        Ok(())
     }
 
 }
@@ -73,7 +80,7 @@ pub fn login_client_ip(headers: &HeaderMap) -> IpAddr {
         .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
 }
 
-pub fn begin_login_attempt(ip: IpAddr) -> bool {
+pub fn begin_login_attempt(ip: IpAddr) -> Result<(), u64> {
     login_rate_limiter().begin_attempt_at(ip, Instant::now())
 }
 
@@ -182,11 +189,11 @@ mod tests {
         let other_ip = "198.51.100.25".parse::<IpAddr>().unwrap();
         let now = Instant::now();
         for _ in 0..10 {
-            assert!(limiter.begin_attempt_at(ip, now));
+            assert!(limiter.begin_attempt_at(ip, now).is_ok());
         }
-        assert!(!limiter.begin_attempt_at(ip, now));
-        assert!(limiter.begin_attempt_at(other_ip, now));
-        assert!(limiter.begin_attempt_at(ip, now + Duration::from_secs(15 * 60 + 1)));
+        assert_eq!(limiter.begin_attempt_at(ip, now), Err(900));
+        assert!(limiter.begin_attempt_at(other_ip, now).is_ok());
+        assert!(limiter.begin_attempt_at(ip, now + Duration::from_secs(15 * 60 + 1)).is_ok());
     }
 
     #[test]
