@@ -1104,8 +1104,8 @@ function openDialog(type, projectId = null, activityId = null) {
   const submitButton = $("#record-form").querySelector('button[type="submit"]');
   submitButton.disabled = isActivity && availableProjects.length === 0;
   $("#record-form-hint").textContent = isActivity
-    ? (availableProjects.length ? "活动将保存到后端数据库。" : "后端还没有可用项目；先接入项目页并创建项目后，才能记录活动。")
-    : "当前模块暂时保存在此浏览器。";
+    ? (availableProjects.length ? "活动将保存到后端数据库。" : "后端还没有可用项目；先创建项目后，才能记录活动。")
+    : isMark ? "重要节点将保存到后端数据库。" : "项目及其标签将保存到后端数据库。";
   $("#record-form-hint").classList.remove("form-hint-error");
   if (projectId) $("#record-project").value = projectId;
   $("#record-activity").innerHTML = '<option value="">不关联具体活动</option>' + activities.filter(a => !projectId || a.project_id === projectId).map(a => `<option value="${a.id}">${escapeHtml(a.title)}</option>`).join("");
