@@ -34,14 +34,17 @@ impl AuthRepository {
     pub fn new(database: Database) -> Self { Self { database } }
 
     pub async fn register_login_attempt(&self, username: &str) -> Result<bool, sqlx::Error> {
-        let allowed: bool = sqlx::query_scalar(
-            "INSERT INTO auth_login_attempts (username, window_started_at, attempts) VALUES ($1, NOW(), 1) \
+        // Only create limiter rows for real accounts. Arbitrary usernames must
+        // not be able to grow this table without bound.
+        let allowed: Option<bool> = sqlx::query_scalar(
+            "INSERT INTO auth_login_attempts (username, window_started_at, attempts) \
+             SELECT username, NOW(), 1 FROM users WHERE username = $1 \
              ON CONFLICT (username) DO UPDATE SET \
              attempts = CASE WHEN auth_login_attempts.window_started_at < NOW() - INTERVAL '15 minutes' THEN 1 ELSE auth_login_attempts.attempts + 1 END, \
              window_started_at = CASE WHEN auth_login_attempts.window_started_at < NOW() - INTERVAL '15 minutes' THEN NOW() ELSE auth_login_attempts.window_started_at END \
              RETURNING attempts <= 5"
-        ).bind(username).fetch_one(self.database.pool()).await?;
-        Ok(allowed)
+        ).bind(username).fetch_optional(self.database.pool()).await?;
+        Ok(allowed.unwrap_or(true))
     }
 
     pub async fn clear_login_attempts(&self, username: &str) -> Result<(), sqlx::Error> {
