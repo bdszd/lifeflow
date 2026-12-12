@@ -13,25 +13,40 @@ impl Database {
         const MAX_CONNECT_ATTEMPTS: u32 = 3;
 
         for attempt in 1..=MAX_CONNECT_ATTEMPTS {
-            let result = PgPoolOptions::new()
-                .max_connections(max_connections)
-                .acquire_timeout(Duration::from_secs(10))
-                .after_connect(|connection, _metadata| {
-                    Box::pin(async move {
-                        // Bound server-side query execution so a slow or blocked SQL
-                        // statement cannot occupy a pool connection indefinitely.
-                        sqlx::query("SET statement_timeout = '25s'")
-                            .execute(&mut *connection)
-                            .await?;
-                        // Fail quickly when a migration or write is blocked by a lock.
-                        sqlx::query("SET lock_timeout = '5s'")
-                            .execute(connection)
-                            .await?;
-                        Ok(())
+            let result = async {
+                let pool = PgPoolOptions::new()
+                    .max_connections(max_connections)
+                    .acquire_timeout(Duration::from_secs(10))
+                    .after_connect(|connection, _metadata| {
+                        Box::pin(async move {
+                            // Bound server-side query execution so a slow or blocked SQL
+                            // statement cannot occupy a pool connection indefinitely.
+                            sqlx::query("SET statement_timeout = '25s'")
+                                .execute(&mut *connection)
+                                .await?;
+                            // Fail quickly when a migration or write is blocked by a lock.
+                            sqlx::query("SET lock_timeout = '5s'")
+                                .execute(connection)
+                                .await?;
+                            Ok(())
+                        })
                     })
-                })
-                .connect(database_url)
-                .await;
+                    .connect(database_url)
+                    .await?;
+
+                // Pool creation may be lazy. Probe the database so this method only
+                // returns after a real connection has been acquired and initialized.
+                if let Err(error) = sqlx::query_scalar::<_, i32>("SELECT 1")
+                    .fetch_one(&pool)
+                    .await
+                {
+                    pool.close().await;
+                    return Err(error);
+                }
+
+                Ok(pool)
+            }
+            .await;
 
             match result {
                 Ok(pool) => return Ok(Self { pool }),
