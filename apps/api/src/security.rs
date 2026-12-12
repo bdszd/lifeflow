@@ -143,6 +143,21 @@ mod tests {
     }
     
     #[test]
+    fn client_ip_rejects_missing_or_invalid_forwarding_header() {
+        use super::client_ip;
+        use axum::{body::Body, http::Request};
+
+        let missing = Request::builder().body(Body::empty()).unwrap();
+        assert_eq!(client_ip(&missing), None);
+
+        let invalid = Request::builder()
+            .header("cf-connecting-ip", "not-an-ip")
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(client_ip(&invalid), None);
+    }
+
+    #[test]
     fn client_ip_uses_cloudflare_single_value_header() {
         use super::client_ip;
         use axum::{body::Body, http::{Request, HeaderValue}};
