@@ -18,7 +18,7 @@ impl Database {
                     // Bound server-side query execution so a slow or blocked SQL
                     // statement cannot occupy a pool connection indefinitely.
                     sqlx::query("SET statement_timeout = '25s'")
-                        .execute(connection)
+                        .execute(&mut *connection)
                         .await?;
                     // Fail quickly when a migration or write is blocked by a lock.
                     sqlx::query("SET lock_timeout = '5s'")
