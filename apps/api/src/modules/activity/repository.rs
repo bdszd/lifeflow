@@ -32,13 +32,18 @@ impl ActivityRepository {
         ).bind(id).fetch_optional(self.database.pool()).await
     }
 
-    pub async fn create(&self, input: CreateActivity) -> Result<Activity, sqlx::Error> {
+    pub async fn create(&self, input: CreateActivity) -> Result<Option<Activity>, sqlx::Error> {
         sqlx::query_as::<_, Activity>(
             "INSERT INTO activities(project_id,title,content,start_at,end_at)
-             VALUES($1,$2,$3,$4,$5)
+             SELECT $1,$2,$3,$4,$5
+             WHERE $1::uuid IS NULL
+                OR EXISTS (
+                    SELECT 1 FROM projects p
+                    WHERE p.id=$1 AND p.archived_at IS NULL
+                )
              RETURNING id,project_id,title,content,start_at,end_at,created_at,updated_at,deleted_at"
         ).bind(input.project_id).bind(input.title).bind(input.content)
-         .bind(input.start_at).bind(input.end_at).fetch_one(self.database.pool()).await
+         .bind(input.start_at).bind(input.end_at).fetch_optional(self.database.pool()).await
     }
 
     pub async fn update(&self, id: Uuid, input: UpdateActivity) -> Result<Option<Activity>, sqlx::Error> {
