@@ -68,13 +68,18 @@ fn clear_session_cookie(response: &mut Response<Body>) {
 
 pub async fn login(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(input): Json<LoginRequest>,
 ) -> Result<Response<Body>, AppError> {
     if input.username.trim().is_empty() || input.username.trim().len() > 64 || input.password.is_empty() || input.password.len() > 1024 {
         return Err(AppError::bad_request("invalid_credentials", "用户名或密码错误"));
     }
-    // Never hard-lock the account by username: anyone who knows the username
-    // could otherwise deny the owner access. Bound concurrent Argon2 work instead.
+    // Use Render's managed-ingress client IP header; never trust X-Forwarded-For.
+    // Limit failed credentials without locking the account by username.
+    let client_ip = crate::security::login_client_ip(&headers);
+    if crate::security::is_login_rate_limited(client_ip) {
+        return Err(AppError::too_many_requests());
+    }
     let _login_permit = crate::security::try_login_verification_permit()
         .map_err(|_| AppError::too_many_requests())?;
     let repo = AuthRepository::new(state.database);
@@ -90,15 +95,18 @@ pub async fn login(
         .ok()
         .is_some_and(|parsed| Argon2::default().verify_password(input.password.as_bytes(), &parsed).is_ok());
     let Some((user_id, _, is_active)) = user else {
+        crate::security::record_login_failure(client_ip);
         return Err(AppError::unauthorized());
     };
     if !is_active || !password_valid {
+        crate::security::record_login_failure(client_ip);
         return Err(AppError::unauthorized());
     }
     let mut bytes = [0u8; 32];
     OsRng.fill_bytes(&mut bytes);
     let access_token: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
     let expires_at = repo.create_session(user_id, &token_hash(&access_token), SESSION_LIFETIME_DAYS).await?;
+    crate::security::clear_login_failures(client_ip);
 
     // Startup cleanup alone is insufficient for a long-lived service. Opportunistically
     // remove expired and long-revoked sessions after successful logins as well.
