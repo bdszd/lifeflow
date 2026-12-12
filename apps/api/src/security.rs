@@ -1,4 +1,9 @@
-use std::sync::{Arc, OnceLock};
+use std::{
+    collections::{HashMap, VecDeque},
+    net::{IpAddr, Ipv4Addr},
+    sync::{Arc, Mutex, OnceLock},
+    time::{Duration, Instant},
+};
 
 use axum::{
     body::Body,
@@ -11,9 +16,86 @@ use tokio::sync::Semaphore;
 const MAX_CONCURRENT_REQUESTS: usize = 64;
 const MAX_CONCURRENT_LOGIN_VERIFICATIONS: usize = 2;
 const MAX_REQUEST_BODY_BYTES: u64 = 1_048_576;
+const LOGIN_FAILURE_WINDOW: Duration = Duration::from_secs(15 * 60);
+const MAX_LOGIN_FAILURES_PER_IP: usize = 10;
+const MAX_TRACKED_LOGIN_IPS: usize = 4096;
 
 static CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
 static LOGIN_CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
+static LOGIN_FAILURES: OnceLock<LoginRateLimiter> = OnceLock::new();
+
+#[derive(Default)]
+struct LoginRateLimiter {
+    failures: Mutex<HashMap<IpAddr, VecDeque<Instant>>>,
+}
+
+impl LoginRateLimiter {
+    fn prune_expired(failures: &mut HashMap<IpAddr, VecDeque<Instant>>, now: Instant) {
+        failures.retain(|_, attempts| {
+            while attempts
+                .front()
+                .is_some_and(|attempt| now.saturating_duration_since(*attempt) >= LOGIN_FAILURE_WINDOW)
+            {
+                attempts.pop_front();
+            }
+            !attempts.is_empty()
+        });
+    }
+
+    fn is_limited_at(&self, ip: IpAddr, now: Instant) -> bool {
+        let mut failures = self.failures.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        Self::prune_expired(&mut failures, now);
+        if !failures.contains_key(&ip) && failures.len() >= MAX_TRACKED_LOGIN_IPS {
+            return true;
+        }
+        failures
+            .get(&ip)
+            .is_some_and(|attempts| attempts.len() >= MAX_LOGIN_FAILURES_PER_IP)
+    }
+
+    fn record_failure_at(&self, ip: IpAddr, now: Instant) {
+        let mut failures = self.failures.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        Self::prune_expired(&mut failures, now);
+        if !failures.contains_key(&ip) && failures.len() >= MAX_TRACKED_LOGIN_IPS {
+            return;
+        }
+        failures.entry(ip).or_default().push_back(now);
+    }
+
+    fn clear(&self, ip: IpAddr) {
+        self.failures
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .remove(&ip);
+    }
+}
+
+fn login_rate_limiter() -> &'static LoginRateLimiter {
+    LOGIN_FAILURES.get_or_init(LoginRateLimiter::default)
+}
+
+/// Render routes public traffic through Cloudflare, which overwrites CF-Connecting-IP.
+/// Ignore X-Forwarded-For because callers can supply values that remain in its chain.
+/// A missing or malformed trusted header shares a fallback bucket instead of bypassing limits.
+pub fn login_client_ip(headers: &HeaderMap) -> IpAddr {
+    headers
+        .get("cf-connecting-ip")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.trim().parse::<IpAddr>().ok())
+        .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
+}
+
+pub fn is_login_rate_limited(ip: IpAddr) -> bool {
+    login_rate_limiter().is_limited_at(ip, Instant::now())
+}
+
+pub fn record_login_failure(ip: IpAddr) {
+    login_rate_limiter().record_failure_at(ip, Instant::now());
+}
+
+pub fn clear_login_failures(ip: IpAddr) {
+    login_rate_limiter().clear(ip);
+}
 
 /// Bound concurrent password-hash verifications separately from ordinary API work.
 /// This protects CPU capacity; it is not a per-user or per-IP request rate limit.
@@ -92,8 +174,52 @@ pub async fn guard(request: Request<Body>, next: Next) -> Result<Response, Statu
 
 #[cfg(test)]
 mod tests {
-    use super::apply_security_headers;
+    use super::{apply_security_headers, login_client_ip, LoginRateLimiter};
     use axum::http::HeaderMap;
+    use std::{net::{IpAddr, Ipv4Addr}, time::{Duration, Instant}};
+
+    #[test]
+    fn render_client_ip_uses_cloudflare_header_and_ignores_forwarded_chain() {
+        let mut headers = HeaderMap::new();
+        headers.insert("x-forwarded-for", "203.0.113.99".parse().unwrap());
+        headers.insert("cf-connecting-ip", "198.51.100.24".parse().unwrap());
+        assert_eq!(login_client_ip(&headers), "198.51.100.24".parse::<IpAddr>().unwrap());
+    }
+
+    #[test]
+    fn missing_or_malformed_client_ip_uses_shared_fallback_bucket() {
+        let headers = HeaderMap::new();
+        assert_eq!(login_client_ip(&headers), IpAddr::V4(Ipv4Addr::UNSPECIFIED));
+        let mut malformed = HeaderMap::new();
+        malformed.insert("cf-connecting-ip", "not-an-ip".parse().unwrap());
+        assert_eq!(login_client_ip(&malformed), IpAddr::V4(Ipv4Addr::UNSPECIFIED));
+    }
+
+    #[test]
+    fn login_failures_are_limited_per_ip_and_expire_after_window() {
+        let limiter = LoginRateLimiter::default();
+        let ip = "198.51.100.24".parse::<IpAddr>().unwrap();
+        let other_ip = "198.51.100.25".parse::<IpAddr>().unwrap();
+        let now = Instant::now();
+        for _ in 0..10 {
+            assert!(!limiter.is_limited_at(ip, now));
+            limiter.record_failure_at(ip, now);
+        }
+        assert!(limiter.is_limited_at(ip, now));
+        assert!(!limiter.is_limited_at(other_ip, now));
+        assert!(!limiter.is_limited_at(ip, now + Duration::from_secs(15 * 60 + 1)));
+    }
+
+    #[test]
+    fn successful_login_can_clear_one_ip_bucket() {
+        let limiter = LoginRateLimiter::default();
+        let ip = "198.51.100.24".parse::<IpAddr>().unwrap();
+        let now = Instant::now();
+        for _ in 0..10 { limiter.record_failure_at(ip, now); }
+        assert!(limiter.is_limited_at(ip, now));
+        limiter.clear(ip);
+        assert!(!limiter.is_limited_at(ip, now));
+    }
 
     #[test]
     fn baseline_security_headers_are_present() {
