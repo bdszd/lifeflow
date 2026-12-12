@@ -14,7 +14,7 @@ pub async fn create(
     State(state): State<AppState>,
     Json(input): Json<CreateActivity>,
 ) -> Result<(StatusCode, Json<ApiResponse<Activity>>), AppError> {
-    let title = input.title.trim();
+    let title = input.title.trim().to_owned();
     if title.is_empty() || title.chars().count() > 300 {
         return Err(AppError::bad_request(
             "invalid_title",
@@ -22,7 +22,7 @@ pub async fn create(
         ));
     }
     let mut input = input;
-    input.title = title.to_owned();
+    input.title = title;
 
     if !validate_time_range(input.start_at.as_ref(), input.end_at.as_ref()) {
         return Err(AppError::bad_request(
