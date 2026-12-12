@@ -34,6 +34,32 @@ fn validate_database_roles(
     Ok(())
 }
 
+#[cfg(unix)]
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        tokio::signal::ctrl_c()
+            .await
+            .expect("failed to install Ctrl-C signal handler");
+    };
+    let terminate = async {
+        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+            .expect("failed to install SIGTERM signal handler")
+            .recv()
+            .await;
+    };
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = terminate => {},
+    }
+}
+
+#[cfg(not(unix))]
+async fn shutdown_signal() {
+    tokio::signal::ctrl_c()
+        .await
+        .expect("failed to install Ctrl-C signal handler");
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     dotenvy::dotenv().ok();
@@ -94,18 +120,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // Keep expired and long-revoked sessions from accumulating when nobody logs in.
     // The cleanup is idempotent, so multiple API instances may run it safely.
     let cleanup_database = database.clone();
-    tokio::spawn(async move {
+    let (shutdown_tx, mut shutdown_rx) = tokio::sync::watch::channel(false);
+    let cleanup_task = tokio::spawn(async move {
         const SESSION_CLEANUP_INTERVAL: std::time::Duration =
             std::time::Duration::from_secs(6 * 60 * 60);
         loop {
-            tokio::time::sleep(SESSION_CLEANUP_INTERVAL).await;
-            match AuthRepository::new(cleanup_database.clone()).cleanup_expired_sessions().await {
-                Ok(deleted) if deleted > 0 => {
-                    tracing::info!(deleted, "expired sessions cleaned up");
+            tokio::select! {
+                _ = tokio::time::sleep(SESSION_CLEANUP_INTERVAL) => {
+                    match AuthRepository::new(cleanup_database.clone()).cleanup_expired_sessions().await {
+                        Ok(deleted) if deleted > 0 => {
+                            tracing::info!(deleted, "expired sessions cleaned up");
+                        }
+                        Ok(_) => {}
+                        Err(error) => {
+                            tracing::warn!(?error, "periodic session cleanup failed");
+                        }
+                    }
                 }
-                Ok(_) => {}
-                Err(error) => {
-                    tracing::warn!(?error, "periodic session cleanup failed");
+                changed = shutdown_rx.changed() => {
+                    if changed.is_err() || *shutdown_rx.borrow() {
+                        break;
+                    }
                 }
             }
         }
@@ -142,7 +177,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
     tracing::info!(%addr, "LifeFlow API listening");
-    axum::serve(listener, app).await?;
+    let server_result = axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await;
+
+    // Stop background database work before closing the shared pool.
+    let _ = shutdown_tx.send(true);
+    if let Err(error) = cleanup_task.await {
+        tracing::warn!(?error, "session cleanup task did not exit cleanly");
+    }
+    database.close().await;
+
+    server_result?;
     Ok(())
 }
 
