@@ -19,4 +19,6 @@ COPY --from=builder /app/target/release/lifeflow-api /usr/local/bin/lifeflow-api
 COPY --from=builder /app/apps/web /app/web
 
 ENV RUST_LOG=lifeflow_api=info,tower_http=info
+# The service only needs read access to its bundled binary and static assets.
+USER 10001:10001
 CMD ["lifeflow-api"]
