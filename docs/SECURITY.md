@@ -18,7 +18,7 @@ Render states that all inbound traffic to public web services passes through Clo
 
 Login attempts are limited to 10 per client IP in a rolling 15-minute window. Both successful and unsuccessful attempts count, so parallel requests cannot race around the limit. Unknown or malformed `CF-Connecting-IP` values share a fallback bucket rather than bypassing the limit. The in-memory limiter is bounded to 4,096 active IP buckets and is per process; it resets on restart and is not shared across multiple instances. The current Render Blueprint runs one service instance, so this is an appropriate first-stage control, not a distributed rate limiter.
 
-The limiter counts failed credentials only and does not lock by username. This avoids allowing someone who knows the account name to deny the owner access. The existing two-per-process Argon2 semaphore remains as a separate CPU-concurrency control.
+The limiter is keyed by client IP, not username, so knowing the account name alone cannot be used to lock the owner out. The existing two-per-process Argon2 semaphore remains as a separate CPU-concurrency control.
 
 LifeFlow does not require a separately configured Cloudflare account, DNS zone, Tunnel, proxy, or paid Cloudflare service; this trust decision relies on Render's managed public-web-service ingress.
 
