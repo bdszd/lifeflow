@@ -9,9 +9,21 @@ use axum::{
 use tokio::sync::Semaphore;
 
 const MAX_CONCURRENT_REQUESTS: usize = 64;
+const MAX_CONCURRENT_LOGIN_VERIFICATIONS: usize = 2;
 const MAX_REQUEST_BODY_BYTES: u64 = 1_048_576;
 
 static CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
+static LOGIN_CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
+
+/// Bound concurrent password-hash verifications separately from ordinary API work.
+/// This protects CPU capacity; it is not a per-user or per-IP request rate limit.
+pub fn try_login_verification_permit() -> Result<tokio::sync::OwnedSemaphorePermit, ()> {
+    LOGIN_CONCURRENCY
+        .get_or_init(|| Arc::new(Semaphore::new(MAX_CONCURRENT_LOGIN_VERIFICATIONS)))
+        .clone()
+        .try_acquire_owned()
+        .map_err(|_| ())
+}
 
 /// Add browser-facing security headers to every response.
 ///
