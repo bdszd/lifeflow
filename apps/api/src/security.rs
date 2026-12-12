@@ -1,6 +1,6 @@
 use std::{
     collections::HashMap,
-    net::{IpAddr, Ipv4Addr},
+    net::IpAddr,
     sync::{Arc, Mutex, OnceLock},
     time::{Duration, Instant},
 };
@@ -32,7 +32,7 @@ struct Bucket {
 static RATE_LIMITS: OnceLock<Mutex<HashMap<(IpAddr, RateLimitKind), Bucket>>> = OnceLock::new();
 static CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
 
-fn client_ip(request: &Request<Body>) -> IpAddr {
+fn client_ip(request: &Request<Body>) -> Option<IpAddr> {
     // Only trust the single-value header supplied by the Cloudflare edge.
     // Do not trust a caller-controlled X-Forwarded-For chain.
     request
@@ -40,7 +40,6 @@ fn client_ip(request: &Request<Body>) -> IpAddr {
         .get("cf-connecting-ip")
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.trim().parse().ok())
-        .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
 }
 
 fn rate_limit_exceeded(ip: IpAddr, kind: RateLimitKind, limit: u32, now: Instant) -> bool {
@@ -89,7 +88,8 @@ pub async fn guard(request: Request<Body>, next: Next) -> Result<Response, Statu
         } else {
             (RateLimitKind::General, GENERAL_REQUESTS_PER_MINUTE)
         };
-        if rate_limit_exceeded(client_ip(&request), kind, limit, Instant::now()) {
+        let ip = client_ip(&request).ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+        if rate_limit_exceeded(ip, kind, limit, Instant::now()) {
             return Err(StatusCode::TOO_MANY_REQUESTS);
         }
     }
@@ -151,7 +151,7 @@ mod tests {
             .header("x-forwarded-for", "198.51.100.9, 203.0.113.8")
             .body(Body::empty())
             .unwrap();
-        assert_eq!(client_ip(&request), "203.0.113.7".parse::<IpAddr>().unwrap());
+        assert_eq!(client_ip(&request), Some("203.0.113.7".parse::<IpAddr>().unwrap()));
     }
     
 
