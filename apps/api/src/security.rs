@@ -198,7 +198,7 @@ pub async fn guard(request: Request<Body>, next: Next) -> Result<Response, Statu
 
 #[cfg(test)]
 mod tests {
-    use super::{apply_security_headers, login_client_ip, LoginRateLimiter};
+    use super::{apply_security_headers, login_client_ip, LoginRateLimiter, MAX_LOGIN_ATTEMPTS_PER_IP};
     use axum::http::HeaderMap;
     use std::{net::{IpAddr, Ipv4Addr}, time::{Duration, Instant}};
 
