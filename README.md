@@ -10,22 +10,16 @@ A lightweight personal record system for projects, activities, and meaningful mi
 
 ## Frontend
 
-The static frontend lives in `apps/web/` and is deployed as a Render Static Site.
+The frontend lives in `apps/web/` and is bundled into the API Docker image. In deployment, the browser loads the UI and API from the same HTTPS origin. This avoids cross-site cookie restrictions and keeps the private session cookie first-party.
 
-The API base URL is configured in `apps/web/config.js` before `api.js` loads:
-
-```js
-window.LIFEFLOW_API_BASE = "https://your-lifeflow-api.onrender.com";
-```
-
-Leave it empty during local-only development if the frontend is opened from `localhost` or `127.0.0.1`; the client then uses `http://127.0.0.1:8080`. A hosted frontend with an empty API URL fails closed.
+For local development, serve `apps/web/` with a local static server and run the API on `127.0.0.1:8080`.
 
 ## Backend
 
 The API is built with Rust, Axum, SQLx, and PostgreSQL.
 
 - `main.rs`: process startup and configuration.
-- `app.rs`: HTTP route composition.
+- `app.rs`: HTTP route composition and same-origin frontend serving.
 - `state.rs`: shared application state.
 - `error.rs`: common API errors.
 - `common/`: shared response and pagination types.
@@ -40,21 +34,20 @@ LifeFlow supports one pre-provisioned account. There is no public registration o
 2. Copy `.env.example` to `.env` and set `DATABASE_URL`, `LIFEFLOW_ADMIN_USERNAME`, and `LIFEFLOW_ADMIN_PASSWORD`.
 3. For local PostgreSQL, `DATABASE_URL_DIRECT` may be left empty; the API falls back to `DATABASE_URL` for migrations.
 4. Run `cargo run -p lifeflow-api`.
-5. Serve `apps/web/` using a local static server.
+5. Serve `apps/web/` using a local static server. Set `CORS_ALLOWED_ORIGIN` to that server's exact origin. The frontend uses the local API URL when opened from localhost or 127.0.0.1.
 
 Migrations run automatically at API startup. The server binds to `127.0.0.1:8080` by default; managed platforms provide `PORT` and the server binds to `0.0.0.0:$PORT`.
 
 ## Deployment
 
-The planned personal deployment uses **Render in Singapore** for the Rust API, **Render's global CDN** for the static frontend, and **Neon PostgreSQL in Singapore**.
+The personal deployment uses one **Render Singapore** Docker web service for both the Rust API and frontend, with **Neon PostgreSQL in Singapore**. Serving both from one origin is intentional: it makes the HttpOnly session cookie first-party and avoids cross-site cookie blocking.
 
-- `Dockerfile` builds the Rust API.
-- `render.yaml` defines the API web service and frontend static site in Singapore.
+- `Dockerfile` builds the Rust API and copies `apps/web/` into the runtime image.
+- `render.yaml` defines the single Render web service.
 - `DATABASE_URL` is the Neon pooled connection string for normal application queries.
 - `DATABASE_URL_DIRECT` is the Neon direct connection string used for SQLx migrations, which require session-level PostgreSQL advisory locks.
 - `LIFEFLOW_ADMIN_USERNAME` and `LIFEFLOW_ADMIN_PASSWORD` initialize the single account. There is no registration endpoint.
-- `CORS_ALLOWED_ORIGIN` must exactly match the deployed frontend origin.
-- After Render assigns the API's public URL, set it in `apps/web/config.js`.
+- `CORS_ALLOWED_ORIGIN` must exactly match the deployed app origin, for example `https://lifeflow.onrender.com`.
 
 Never commit database URLs, passwords, or access tokens. Keep PostgreSQL access restricted; the API should connect using the provider's connection URLs.
 
