@@ -53,7 +53,10 @@ fn session_cookie(token: &str, max_age_seconds: i64) -> String {
 pub fn session_token(headers: &HeaderMap) -> Option<&str> {
     headers.get(COOKIE)?.to_str().ok()?.split(';').find_map(|part| {
         let (name, value) = part.trim().split_once('=')?;
-        (name == SESSION_COOKIE && !value.is_empty()).then_some(value)
+        (name == SESSION_COOKIE
+            && value.len() == 64
+            && value.bytes().all(|byte| byte.is_ascii_hexdigit()))
+        .then_some(value)
     })
 }
 
@@ -133,6 +136,9 @@ pub async fn change_password(
     headers: HeaderMap,
     Json(input): Json<super::model::ChangePasswordRequest>,
 ) -> Result<Response<Body>, AppError> {
+    if input.current_password.is_empty() || input.current_password.len() > 1024 {
+        return Err(AppError::bad_request("invalid_current_password", "当前密码长度必须为 1 到 1024 字节"));
+    }
     if input.new_password.len() < 12 || input.new_password.len() > 1024 {
         return Err(AppError::bad_request("invalid_password", "新密码长度必须为 12 到 1024 字节"));
     }
@@ -179,13 +185,32 @@ mod tests {
     }
 
     #[test]
-    fn missing_or_empty_session_cookie_is_rejected() {
+    fn missing_or_malformed_session_cookie_is_rejected() {
         let headers = HeaderMap::new();
         assert_eq!(session_token(&headers), None);
 
+        for cookie in [
+            "lifeflow_session=",
+            "lifeflow_session=abc123",
+            "lifeflow_session=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        ] {
+            let mut headers = HeaderMap::new();
+            headers.insert(COOKIE, HeaderValue::from_str(cookie).unwrap());
+            assert_eq!(session_token(&headers), None);
+        }
+    }
+
+    #[test]
+    fn session_cookie_accepts_only_64_hexadecimal_characters() {
         let mut headers = HeaderMap::new();
-        headers.insert(COOKIE, HeaderValue::from_static("lifeflow_session="));
-        assert_eq!(session_token(&headers), None);
+        headers.insert(
+            COOKIE,
+            HeaderValue::from_static("lifeflow_session=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
+        );
+        assert_eq!(
+            session_token(&headers),
+            Some("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+        );
     }
 
     #[test]
