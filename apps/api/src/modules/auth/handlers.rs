@@ -28,6 +28,7 @@ fn dummy_password_hash() -> &'static str {
     })
 }
 
+#[cfg(not(test))]
 pub fn initialize_dummy_password_hash() {
     let _ = dummy_password_hash();
 }
