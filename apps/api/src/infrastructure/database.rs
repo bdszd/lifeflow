@@ -34,8 +34,9 @@ impl Database {
                     .connect(database_url)
                     .await?;
 
-                // Pool creation may be lazy. Probe the database so this method only
-                // returns after a real connection has been acquired and initialized.
+                // PoolOptions::connect() opens at least one real connection.
+                // This probe additionally verifies that a query succeeds after the
+                // per-connection session settings have been applied.
                 if let Err(error) = sqlx::query_scalar::<_, i32>("SELECT 1")
                     .fetch_one(&pool)
                     .await
