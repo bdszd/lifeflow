@@ -21,6 +21,8 @@ In the Neon Console, open the `production` branch and copy both connection strin
 
 Both should use SSL. Treat both strings as passwords; never put them in GitHub, source files, or chat.
 
+Every PostgreSQL connection is configured with a 25-second `statement_timeout` and a 5-second `lock_timeout`. This bounds ordinary query execution and prevents requests or startup migrations from waiting indefinitely on database locks. If a future migration legitimately needs a longer lock window, review and change these limits deliberately rather than removing them globally.
+
 Render also sets `REQUIRE_SEPARATE_DATABASE_ROLES=true`. Before applying any migration, the API opens both connections and checks PostgreSQL's `current_user` value. Startup stops before migrations if both URLs resolve to the same database role. This prevents a missing or misconfigured runtime/migration role split from silently applying schema changes with the application account. Local development keeps this check disabled by default so a single local PostgreSQL role remains supported.
 
 Use separate Neon roles for the two connections:
