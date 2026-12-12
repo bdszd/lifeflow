@@ -16,13 +16,13 @@ use tokio::sync::Semaphore;
 const MAX_CONCURRENT_REQUESTS: usize = 64;
 const MAX_CONCURRENT_LOGIN_VERIFICATIONS: usize = 2;
 const MAX_REQUEST_BODY_BYTES: u64 = 1_048_576;
-const LOGIN_FAILURE_WINDOW: Duration = Duration::from_secs(15 * 60);
-const MAX_LOGIN_FAILURES_PER_IP: usize = 10;
+const LOGIN_ATTEMPT_WINDOW: Duration = Duration::from_secs(15 * 60);
+const MAX_LOGIN_ATTEMPTS_PER_IP: usize = 10;
 const MAX_TRACKED_LOGIN_IPS: usize = 4096;
 
 static CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
 static LOGIN_CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
-static LOGIN_FAILURES: OnceLock<LoginRateLimiter> = OnceLock::new();
+static LOGIN_ATTEMPTS: OnceLock<LoginRateLimiter> = OnceLock::new();
 
 #[derive(Default)]
 struct LoginRateLimiter {
@@ -34,7 +34,7 @@ impl LoginRateLimiter {
         failures.retain(|_, attempts| {
             while attempts
                 .front()
-                .is_some_and(|attempt| now.saturating_duration_since(*attempt) >= LOGIN_FAILURE_WINDOW)
+                .is_some_and(|attempt| now.saturating_duration_since(*attempt) >= LOGIN_ATTEMPT_WINDOW)
             {
                 attempts.pop_front();
             }
@@ -49,23 +49,17 @@ impl LoginRateLimiter {
             return false;
         }
         let attempts = failures.entry(ip).or_default();
-        if attempts.len() >= MAX_LOGIN_FAILURES_PER_IP {
+        if attempts.len() >= MAX_LOGIN_ATTEMPTS_PER_IP {
             return false;
         }
         attempts.push_back(now);
         true
     }
 
-    fn clear(&self, ip: IpAddr) {
-        self.failures
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .remove(&ip);
-    }
 }
 
 fn login_rate_limiter() -> &'static LoginRateLimiter {
-    LOGIN_FAILURES.get_or_init(LoginRateLimiter::default)
+    LOGIN_ATTEMPTS.get_or_init(LoginRateLimiter::default)
 }
 
 /// Render routes public traffic through Cloudflare, which overwrites CF-Connecting-IP.
@@ -81,10 +75,6 @@ pub fn login_client_ip(headers: &HeaderMap) -> IpAddr {
 
 pub fn begin_login_attempt(ip: IpAddr) -> bool {
     login_rate_limiter().begin_attempt_at(ip, Instant::now())
-}
-
-pub fn clear_login_failures(ip: IpAddr) {
-    login_rate_limiter().clear(ip);
 }
 
 /// Bound concurrent password-hash verifications separately from ordinary API work.
@@ -186,7 +176,7 @@ mod tests {
     }
 
     #[test]
-    fn login_failures_are_limited_per_ip_and_expire_after_window() {
+    fn login_attempts_are_limited_per_ip_and_expire_after_window() {
         let limiter = LoginRateLimiter::default();
         let ip = "198.51.100.24".parse::<IpAddr>().unwrap();
         let other_ip = "198.51.100.25".parse::<IpAddr>().unwrap();
@@ -197,17 +187,6 @@ mod tests {
         assert!(!limiter.begin_attempt_at(ip, now));
         assert!(limiter.begin_attempt_at(other_ip, now));
         assert!(limiter.begin_attempt_at(ip, now + Duration::from_secs(15 * 60 + 1)));
-    }
-
-    #[test]
-    fn successful_login_can_clear_one_ip_bucket() {
-        let limiter = LoginRateLimiter::default();
-        let ip = "198.51.100.24".parse::<IpAddr>().unwrap();
-        let now = Instant::now();
-        for _ in 0..10 { assert!(limiter.begin_attempt_at(ip, now)); }
-        assert!(!limiter.begin_attempt_at(ip, now));
-        limiter.clear(ip);
-        assert!(limiter.begin_attempt_at(ip, now));
     }
 
     #[test]
