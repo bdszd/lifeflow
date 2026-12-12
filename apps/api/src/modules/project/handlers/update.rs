@@ -14,8 +14,8 @@ pub async fn update(
     Json(mut input): Json<UpdateProject>,
 ) -> Result<Json<ApiResponse<Project>>, AppError> {
     let name = input.name.trim();
-    if name.is_empty() {
-        return Err(AppError::bad_request("invalid_name", "project name must not be empty"));
+    if name.is_empty() || name.chars().count() > 200 {
+        return Err(AppError::bad_request("invalid_name", "project name must contain 1 to 200 characters"));
     }
     input.name = name.to_owned();
     let row = ProjectRepository::new(state.database)
