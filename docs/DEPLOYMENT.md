@@ -47,13 +47,7 @@ GRANT USAGE, SELECT ON SEQUENCES TO lifeflow_app;
 
 These defaults apply to tables and sequences subsequently created by that exact migration role (`neondb_owner` in the current production branch). The API runs migrations through `DATABASE_URL_DIRECT`, then uses `DATABASE_URL` for normal queries and initial-account creation. The new application tables will therefore receive the required data privileges as the migrations create them.
 
-The default table privileges also initially match SQLx's `_sqlx_migrations` bookkeeping table. After the first successful API startup has created that table, connect as the migration/owner role and run this once to keep migration metadata private from the application role:
-
-```sql
-REVOKE ALL PRIVILEGES ON TABLE public._sqlx_migrations FROM lifeflow_app;
-```
-
-Future migrations use `DATABASE_URL_DIRECT`, so the application role does not need access to this table.
+The default table privileges also initially match SQLx's `_sqlx_migrations` bookkeeping table. The API automatically revokes all privileges on this table from `lifeflow_app` immediately after applying migrations and before opening the application connection pool. This cleanup is conditional: local development environments without the separate `lifeflow_app` role continue to work. Future migrations use `DATABASE_URL_DIRECT`, so the application role never needs access to migration metadata.
 
 If you later connect this application role to a database that already has LifeFlow tables, also grant privileges on those existing tables and sequences:
 
