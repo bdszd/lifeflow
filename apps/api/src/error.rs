@@ -63,10 +63,10 @@ impl IntoResponse for AppError {
         let mut response = (status, Json(ApiErrorBody {
             error: ApiErrorDetail { code, message }
         })).into_response();
-        if let Some(seconds) = retry_after {
-            if let Ok(value) = HeaderValue::from_str(&seconds.to_string()) {
-                response.headers_mut().insert(RETRY_AFTER, value);
-            }
+        if let Some(seconds) = retry_after
+            && let Ok(value) = HeaderValue::from_str(&seconds.to_string())
+        {
+            response.headers_mut().insert(RETRY_AFTER, value);
         }
         response
     }
