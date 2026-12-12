@@ -55,8 +55,8 @@ impl LoginRateLimiter {
                 .front()
                 .map(|oldest| LOGIN_ATTEMPT_WINDOW.saturating_sub(now.saturating_duration_since(*oldest)))
                 .unwrap_or(Duration::from_secs(1))
-                .as_secs()
-                .max(1);
+                .as_secs_f64()
+                .ceil() as u64;
             return Err(retry_after);
         }
         attempts.push_back(now);
