@@ -14,6 +14,8 @@ services:
         sync: false
       - key: DATABASE_URL_DIRECT
         sync: false
+      - key: REQUIRE_SEPARATE_DATABASE_ROLES
+        value: "true"
       - key: LIFEFLOW_ADMIN_USERNAME
         sync: false
       - key: LIFEFLOW_ADMIN_PASSWORD
