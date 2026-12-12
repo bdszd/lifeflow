@@ -16,7 +16,7 @@ impl Database {
         Ok(Self { pool })
     }
 
-    pub async fn migrate(&self) -> Result<(), sqlx::migrate::MigrateError> {
+    pub async fn migrate(&self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         // SQLx's PostgreSQL migrator acquires its own session-level advisory lock.
         // Use the direct database connection so that lock remains bound to one session.
         sqlx::migrate!("../../migrations").run(&self.pool).await?;
@@ -29,11 +29,11 @@ impl Database {
                 IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'lifeflow_app') THEN
                     EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public._sqlx_migrations FROM lifeflow_app';
                 END IF;
-             END $lifeflow$",
+             END; $lifeflow$;",
         )
         .execute(&self.pool)
         .await
-        .map_err(sqlx::migrate::MigrateError::Execute)?;
+        ?;
 
         Ok(())
     }
