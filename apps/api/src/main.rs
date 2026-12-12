@@ -58,6 +58,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = app::router(state::AppState::new(database))
         .layer(axum::extract::DefaultBodyLimit::max(1_048_576))
         .layer(axum::middleware::from_fn(security::guard))
+        .layer(tower_http::timeout::TimeoutLayer::new(std::time::Duration::from_secs(30)))
         .layer(cors)
         .layer(axum::middleware::from_fn(modules::auth::middleware::require_same_origin))
         .layer(TraceLayer::new_for_http());
