@@ -42,17 +42,6 @@ impl LoginRateLimiter {
         });
     }
 
-    fn is_limited_at(&self, ip: IpAddr, now: Instant) -> bool {
-        let mut failures = self.failures.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        Self::prune_expired(&mut failures, now);
-        if !failures.contains_key(&ip) && failures.len() >= MAX_TRACKED_LOGIN_IPS {
-            return true;
-        }
-        failures
-            .get(&ip)
-            .is_some_and(|attempts| attempts.len() >= MAX_LOGIN_FAILURES_PER_IP)
-    }
-
     fn begin_attempt_at(&self, ip: IpAddr, now: Instant) -> bool {
         let mut failures = self.failures.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         Self::prune_expired(&mut failures, now);
