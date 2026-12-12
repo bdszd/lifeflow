@@ -40,13 +40,16 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     public.tags,
     public.project_tags
 TO lifeflow_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO lifeflow_app;
 ```
 
-Then, while connected as the migration/owner role, grant the same data privileges on future application tables by running:
+Then, while connected as the migration/owner role, grant the same data privileges on future application tables and sequences:
 
 ```sql
 ALTER DEFAULT PRIVILEGES FOR ROLE <MIGRATION_OWNER_ROLE> IN SCHEMA public
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO lifeflow_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE <MIGRATION_OWNER_ROLE> IN SCHEMA public
+GRANT USAGE, SELECT ON SEQUENCES TO lifeflow_app;
 ```
 
 Replace the database and migration-role placeholders with the actual names shown by Neon. Do not grant the application role ownership, `CREATE`, or privileges on `_sqlx_migrations`. Keep `DATABASE_URL_DIRECT` on the owner role and `DATABASE_URL` on the restricted application role. This separates routine API access from schema-changing permissions.
