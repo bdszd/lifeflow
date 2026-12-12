@@ -86,8 +86,11 @@ pub async fn logout(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Response<Body>, AppError> {
-    let token = session_token(&headers).ok_or_else(AppError::unauthorized)?;
-    AuthRepository::new(state.database).revoke_session(&token_hash(token)).await?;
+    if let Some(token) = session_token(&headers) {
+        AuthRepository::new(state.database)
+            .revoke_session(&token_hash(token))
+            .await?;
+    }
     let mut response = StatusCode::NO_CONTENT.into_response();
     clear_session_cookie(&mut response);
     Ok(response)
