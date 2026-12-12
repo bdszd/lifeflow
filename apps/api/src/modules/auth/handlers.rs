@@ -77,8 +77,8 @@ pub async fn login(
     // Use Render's managed-ingress client IP header; never trust X-Forwarded-For.
     // Limit failed credentials without locking the account by username.
     let client_ip = crate::security::login_client_ip(&headers);
-    crate::security::begin_login_attempt(client_ip)
-         .map_err(|retry_after| {
+    crate::security::check_login_allowed(client_ip)
+        .map_err(|retry_after| {
             if retry_after == 0 { AppError::too_many_requests() }
             else { AppError::rate_limited(retry_after) }
         })?;
@@ -97,10 +97,12 @@ pub async fn login(
         .ok()
         .is_some_and(|parsed| Argon2::default().verify_password(input.password.as_bytes(), &parsed).is_ok());
     let Some((user_id, _, is_active)) = user else {
+        crate::security::record_login_failure(client_ip);
         return Err(AppError::unauthorized());
     };
     if !is_active || !password_valid {
-            return Err(AppError::unauthorized());
+        crate::security::record_login_failure(client_ip);
+        return Err(AppError::unauthorized());
     }
     let mut bytes = [0u8; 32];
     OsRng.fill_bytes(&mut bytes);
