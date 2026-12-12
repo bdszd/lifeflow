@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: lifeflow-api
+    name: lifeflow
     runtime: docker
     plan: free
     region: singapore
@@ -17,11 +17,4 @@ services:
       - key: LIFEFLOW_ADMIN_PASSWORD
         sync: false
       - key: CORS_ALLOWED_ORIGIN
-        value: https://lifeflow-web.onrender.com
-
-  - type: web
-    name: lifeflow-web
-    runtime: static
-    rootDir: apps/web
-    buildCommand: echo "Publishing LifeFlow static frontend"
-    staticPublishPath: .
+        value: https://lifeflow.onrender.com
