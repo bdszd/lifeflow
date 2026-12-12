@@ -77,9 +77,8 @@ pub async fn login(
     // Use Render's managed-ingress client IP header; never trust X-Forwarded-For.
     // Limit failed credentials without locking the account by username.
     let client_ip = crate::security::login_client_ip(&headers);
-    if !crate::security::begin_login_attempt(client_ip) {
-        return Err(AppError::too_many_requests());
-    }
+    crate::security::begin_login_attempt(client_ip)
+        .map_err(AppError::rate_limited)?;
     let _login_permit = crate::security::try_login_verification_permit()
         .map_err(|_| AppError::too_many_requests())?;
     let repo = AuthRepository::new(state.database);
