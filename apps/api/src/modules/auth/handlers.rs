@@ -28,7 +28,6 @@ fn dummy_password_hash() -> &'static str {
     })
 }
 
-#[cfg(not(test))]
 pub fn initialize_dummy_password_hash() {
     let _ = dummy_password_hash();
 }
@@ -193,6 +192,7 @@ mod tests {
     fn dummy_hash_is_stable_and_uses_the_expected_argon2_format() {
         use argon2::{Argon2, PasswordHash, PasswordVerifier};
 
+        super::initialize_dummy_password_hash();
         let first = super::dummy_password_hash();
         let second = super::dummy_password_hash();
         assert_eq!(first, second);
