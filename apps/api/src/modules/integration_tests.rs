@@ -196,54 +196,141 @@ async fn auth_repository_session_lifecycle() {
 }
 
 #[tokio::test]
-async fn migration_bookkeeping_table_is_revoked_from_runtime_role() {
+async fn runtime_role_has_only_application_data_privileges() {
     let Ok(database_url) = std::env::var("TEST_DATABASE_URL") else {
-        eprintln!("skipping migration privilege test: TEST_DATABASE_URL is not set");
+        eprintln!("skipping database privilege test: TEST_DATABASE_URL is not set");
         return;
     };
 
     let database = Database::connect(&database_url, 2).await.unwrap();
     database.migrate().await.unwrap();
 
-    // CI's disposable PostgreSQL service runs this test as its database
-    // superuser. Never run this test against a shared or production database.
+    // CI uses a disposable PostgreSQL service and runs this test serially.
+    // Never run it against a shared or production database.
     sqlx::query("DROP ROLE IF EXISTS lifeflow_app")
         .execute(database.pool())
         .await
         .unwrap();
-    sqlx::query("CREATE ROLE lifeflow_app NOLOGIN")
-        .execute(database.pool())
-        .await
-        .unwrap();
+    sqlx::query(
+        "CREATE ROLE lifeflow_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS",
+    )
+    .execute(database.pool())
+    .await
+    .unwrap();
 
+    // Match the grants configured for the runtime role in DEPLOYMENT.md.
+    sqlx::query(
+        "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO lifeflow_app",
+    )
+    .execute(database.pool())
+    .await
+    .unwrap();
+    sqlx::query(
+        "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO lifeflow_app",
+    )
+    .execute(database.pool())
+    .await
+    .unwrap();
+
+    // Simulate an overly broad default grant, then exercise startup cleanup.
     sqlx::query("GRANT ALL PRIVILEGES ON TABLE public._sqlx_migrations TO lifeflow_app")
         .execute(database.pool())
         .await
         .unwrap();
-
-    // A second migration pass exercises the same post-migration privilege
-    // cleanup used during API startup, even when no migrations are pending.
     database.migrate().await.unwrap();
 
-    let can_read: bool = sqlx::query_scalar(
-        "SELECT has_table_privilege('lifeflow_app', 'public._sqlx_migrations', 'SELECT')",
+    let privileges: (bool, bool, bool, bool, bool, bool, bool, bool, bool) =
+        sqlx::query_as(
+            "SELECT
+                has_table_privilege('lifeflow_app', 'public.projects', 'SELECT'),
+                has_table_privilege('lifeflow_app', 'public.projects', 'INSERT'),
+                has_table_privilege('lifeflow_app', 'public.projects', 'UPDATE'),
+                has_table_privilege('lifeflow_app', 'public.projects', 'DELETE'),
+                has_table_privilege('lifeflow_app', 'public.projects', 'TRUNCATE'),
+                has_schema_privilege('lifeflow_app', 'public', 'USAGE'),
+                has_schema_privilege('lifeflow_app', 'public', 'CREATE'),
+                has_table_privilege('lifeflow_app', 'public._sqlx_migrations', 'SELECT'),
+                has_table_privilege('lifeflow_app', 'public._sqlx_migrations', 'INSERT')",
+        )
+        .fetch_one(database.pool())
+        .await
+        .unwrap();
+
+    let role_attributes: (bool, bool, bool, bool, bool) = sqlx::query_as(
+        "SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls
+         FROM pg_roles WHERE rolname = 'lifeflow_app'",
     )
     .fetch_one(database.pool())
     .await
     .unwrap();
-    let can_write: bool = sqlx::query_scalar(
-        "SELECT has_table_privilege('lifeflow_app', 'public._sqlx_migrations', 'INSERT')",
+
+    // Exercise actual application CRUD under SET ROLE, not only ACL metadata.
+    let mut connection = database.pool().acquire().await.unwrap();
+    sqlx::query("SET ROLE lifeflow_app")
+        .execute(&mut *connection)
+        .await
+        .unwrap();
+
+    let project_id: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO projects (name) VALUES ('runtime-role-privilege-test') RETURNING id",
     )
-    .fetch_one(database.pool())
+    .fetch_one(&mut *connection)
     .await
     .unwrap();
+    let selected_name: String =
+        sqlx::query_scalar("SELECT name FROM projects WHERE id = $1")
+            .bind(project_id)
+            .fetch_one(&mut *connection)
+            .await
+            .unwrap();
+    assert_eq!(selected_name, "runtime-role-privilege-test");
+
+    sqlx::query("UPDATE projects SET name = 'runtime-role-updated' WHERE id = $1")
+        .bind(project_id)
+        .execute(&mut *connection)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM projects WHERE id = $1")
+        .bind(project_id)
+        .execute(&mut *connection)
+        .await
+        .unwrap();
+
+    let create_table = sqlx::query(
+        "CREATE TABLE public.runtime_role_must_not_create_objects (id INTEGER)",
+    )
+    .execute(&mut *connection)
+    .await;
+    assert!(create_table.is_err(), "runtime role must not create schema objects");
+
+    let truncate = sqlx::query("TRUNCATE TABLE public.projects")
+        .execute(&mut *connection)
+        .await;
+    assert!(truncate.is_err(), "runtime role must not truncate application tables");
+
+    sqlx::query("RESET ROLE")
+        .execute(&mut *connection)
+        .await
+        .unwrap();
+    drop(connection);
 
     sqlx::query("DROP ROLE lifeflow_app")
         .execute(database.pool())
         .await
         .unwrap();
 
-    assert!(!can_read, "runtime role must not read SQLx migration metadata");
-    assert!(!can_write, "runtime role must not modify SQLx migration metadata");
+    assert!(privileges.0, "runtime role must read application data");
+    assert!(privileges.1, "runtime role must insert application data");
+    assert!(privileges.2, "runtime role must update application data");
+    assert!(privileges.3, "runtime role must delete application data");
+    assert!(!privileges.4, "runtime role must not truncate application tables");
+    assert!(privileges.5, "runtime role needs schema USAGE");
+    assert!(!privileges.6, "runtime role must not create schema objects");
+    assert!(!privileges.7, "runtime role must not read SQLx migration metadata");
+    assert!(!privileges.8, "runtime role must not modify SQLx migration metadata");
+    assert_eq!(
+        role_attributes,
+        (false, false, false, false, false),
+        "runtime role must not have elevated PostgreSQL role attributes"
+    );
 }
-
