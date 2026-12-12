@@ -25,55 +25,80 @@ static LOGIN_CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
 static LOGIN_ATTEMPTS: OnceLock<LoginRateLimiter> = OnceLock::new();
 
 #[derive(Default)]
+struct LoginIpState {
+    failures: VecDeque<Instant>,
+    in_flight: usize,
+}
+
+#[derive(Default)]
 struct LoginRateLimiter {
-    failures: Mutex<HashMap<IpAddr, VecDeque<Instant>>>,
+    failures: Mutex<HashMap<IpAddr, LoginIpState>>,
+}
+
+/// Reserves one failed-login slot while credentials are being checked.
+/// Dropping it releases the reservation; recording a failure consumes it.
+pub struct LoginAttemptPermit {
+    ip: IpAddr,
+    completed: bool,
 }
 
 impl LoginRateLimiter {
-    fn prune_expired(failures: &mut HashMap<IpAddr, VecDeque<Instant>>, now: Instant) {
-        failures.retain(|_, attempts| {
-            while attempts
-                .front()
-                .is_some_and(|attempt| now.saturating_duration_since(*attempt) >= LOGIN_ATTEMPT_WINDOW)
-            {
-                attempts.pop_front();
+    fn prune_expired(failures: &mut HashMap<IpAddr, LoginIpState>, now: Instant) {
+        failures.retain(|_, state| {
+            while state.failures.front().is_some_and(|attempt| {
+                now.saturating_duration_since(*attempt) >= LOGIN_ATTEMPT_WINDOW
+            }) {
+                state.failures.pop_front();
             }
-            !attempts.is_empty()
+            !state.failures.is_empty() || state.in_flight > 0
         });
     }
 
-    fn check_allowed_at(&self, ip: IpAddr, now: Instant) -> Result<(), u64> {
-        let mut failures = self.failures.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        Self::prune_expired(&mut failures, now);
-        let Some(attempts) = failures.get(&ip) else {
-            // Capacity pressure is temporary service contention, not an IP quota.
-            return if failures.len() >= MAX_TRACKED_LOGIN_IPS {
-                Err(0)
-            } else {
-                Ok(())
-            };
-        };
-        if attempts.len() >= MAX_LOGIN_ATTEMPTS_PER_IP {
-            let retry_after = attempts
-                .front()
-                .map(|oldest| LOGIN_ATTEMPT_WINDOW.saturating_sub(now.saturating_duration_since(*oldest)))
-                .unwrap_or(Duration::from_secs(1))
-                .as_secs_f64()
-                .ceil() as u64;
-            return Err(retry_after);
-        }
-        Ok(())
-    }
-
-    fn record_failure_at(&self, ip: IpAddr, now: Instant) {
+    fn reserve_at(&self, ip: IpAddr, now: Instant) -> Result<(), u64> {
         let mut failures = self.failures.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         Self::prune_expired(&mut failures, now);
         if !failures.contains_key(&ip) && failures.len() >= MAX_TRACKED_LOGIN_IPS {
-            return;
+            // Capacity pressure is temporary service contention, not an IP quota.
+            return Err(0);
         }
-        failures.entry(ip).or_default().push_back(now);
+        let state = failures.entry(ip).or_default();
+        if state.failures.len() + state.in_flight >= MAX_LOGIN_ATTEMPTS_PER_IP {
+            let retry_after = state.failures.front()
+                .map(|oldest| LOGIN_ATTEMPT_WINDOW.saturating_sub(now.saturating_duration_since(*oldest)))
+                .unwrap_or(Duration::from_secs(1))
+                .as_secs_f64().ceil() as u64;
+            return Err(retry_after);
+        }
+        state.in_flight += 1;
+        Ok(())
     }
 
+    fn finish_at(&self, ip: IpAddr, failure: bool, now: Instant) {
+        let mut failures = self.failures.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(state) = failures.get_mut(&ip) {
+            state.in_flight = state.in_flight.saturating_sub(1);
+            if failure {
+                state.failures.push_back(now);
+            }
+        }
+        Self::prune_expired(&mut failures, now);
+    }
+
+}
+
+impl LoginAttemptPermit {
+    pub fn record_failure(mut self) {
+        login_rate_limiter().finish_at(self.ip, true, Instant::now());
+        self.completed = true;
+    }
+}
+
+impl Drop for LoginAttemptPermit {
+    fn drop(&mut self) {
+        if !self.completed {
+            login_rate_limiter().finish_at(self.ip, false, Instant::now());
+        }
+    }
 }
 
 fn login_rate_limiter() -> &'static LoginRateLimiter {
@@ -91,12 +116,9 @@ pub fn login_client_ip(headers: &HeaderMap) -> IpAddr {
         .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
 }
 
-pub fn check_login_allowed(ip: IpAddr) -> Result<(), u64> {
-    login_rate_limiter().check_allowed_at(ip, Instant::now())
-}
-
-pub fn record_login_failure(ip: IpAddr) {
-    login_rate_limiter().record_failure_at(ip, Instant::now());
+pub fn reserve_login_attempt(ip: IpAddr) -> Result<LoginAttemptPermit, u64> {
+    login_rate_limiter().reserve_at(ip, Instant::now())?;
+    Ok(LoginAttemptPermit { ip, completed: false })
 }
 
 /// Bound concurrent password-hash verifications separately from ordinary API work.
@@ -203,17 +225,18 @@ mod tests {
         let ip = "198.51.100.24".parse::<IpAddr>().unwrap();
         let other_ip = "198.51.100.25".parse::<IpAddr>().unwrap();
         let now = Instant::now();
-        // Merely checking an attempt (including a successful login) does not
-        // consume the failed-credential quota.
-        for _ in 0..20 {
-            assert!(limiter.check_allowed_at(ip, now).is_ok());
+        // Reservations count immediately, so concurrent verifications cannot
+        // collectively exceed the per-IP failure quota.
+        for _ in 0..MAX_LOGIN_ATTEMPTS_PER_IP {
+            limiter.reserve_at(ip, now).unwrap();
         }
-        for _ in 0..10 {
-            limiter.record_failure_at(ip, now);
+        assert_eq!(limiter.reserve_at(ip, now), Err(1));
+        for _ in 0..MAX_LOGIN_ATTEMPTS_PER_IP {
+            limiter.finish_at(ip, true, now);
         }
-        assert_eq!(limiter.check_allowed_at(ip, now), Err(900));
-        assert!(limiter.check_allowed_at(other_ip, now).is_ok());
-        assert!(limiter.check_allowed_at(ip, now + Duration::from_secs(15 * 60 + 1)).is_ok());
+        assert_eq!(limiter.reserve_at(ip, now), Err(900));
+        assert!(limiter.reserve_at(other_ip, now).is_ok());
+        assert!(limiter.reserve_at(ip, now + Duration::from_secs(15 * 60 + 1)).is_ok());
     }
 
     #[test]
