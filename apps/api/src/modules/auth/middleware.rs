@@ -42,7 +42,7 @@ pub async fn require_same_origin(
     next: Next,
 ) -> Result<Response, StatusCode> {
     let method = request.method();
-    if matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS) {
+    if method == Method::GET || method == Method::HEAD || method == Method::OPTIONS {
         return Ok(next.run(request).await);
     }
 
