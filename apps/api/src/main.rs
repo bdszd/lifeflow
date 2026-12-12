@@ -82,7 +82,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         }
     };
 
-    let migration_database = Database::connect(&direct_database_url, 2).await?;
+    let migration_database = Database::connect_direct(&direct_database_url, 2).await?;
     let database = if require_separate_roles {
         // Check role identity before running any migration. A misconfigured production
         // deployment must not silently run schema changes as the runtime application role.
