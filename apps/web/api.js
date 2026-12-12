@@ -33,6 +33,9 @@
     if (!response.ok) {
       const error = new Error(payload?.error?.message || `API 请求失败（HTTP ${response.status}）`);
       error.status = response.status;
+      const retryAfter = response.headers.get("Retry-After");
+      if (retryAfter && /^\\d+$/.test(retryAfter)) error.retryAfterSeconds = Number(retryAfter);
+      error.code = payload?.error?.code;
       throw error;
     }
     return payload;
