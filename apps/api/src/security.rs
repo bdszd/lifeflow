@@ -33,14 +33,13 @@ static RATE_LIMITS: OnceLock<Mutex<HashMap<(IpAddr, RateLimitKind), Bucket>>> = 
 static CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
 
 fn client_ip(request: &Request<Body>) -> IpAddr {
-    // Render documents X-Forwarded-For as the client-IP source. Cloudflare
-    // appends the connecting proxy to an existing chain, so use the rightmost
-    // valid address rather than a caller-controlled leftmost entry.
+    // Cloudflare supplies this single-value header to the Render origin.
+    // Do not parse a caller-controlled X-Forwarded-For chain for security limits.
     request
         .headers()
-        .get("x-forwarded-for")
+        .get("cf-connecting-ip")
         .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split(',').rev().find_map(|part| part.trim().parse().ok()))
+        .and_then(|value| value.trim().parse().ok())
         .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
 }
 
@@ -137,6 +136,18 @@ mod tests {
         }
         assert!(!rate_limit_exceeded(ip, RateLimitKind::Login, 1, now));
         assert!(rate_limit_exceeded(ip, RateLimitKind::General, 3, now));
+    }
+    
+    #[test]
+    fn client_ip_uses_cloudflare_single_value_header() {
+        use super::client_ip;
+        use axum::{body::Body, http::{Request, HeaderValue}};
+        let request = Request::builder()
+            .header("cf-connecting-ip", HeaderValue::from_static("203.0.113.7"))
+            .header("x-forwarded-for", "198.51.100.9, 203.0.113.8")
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(client_ip(&request), "203.0.113.7".parse::<IpAddr>().unwrap());
     }
 
 }
