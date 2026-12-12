@@ -33,14 +33,14 @@ static RATE_LIMITS: OnceLock<Mutex<HashMap<(IpAddr, RateLimitKind), Bucket>>> = 
 static CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
 
 fn client_ip(request: &Request<Body>) -> IpAddr {
-    // Render routes inbound traffic through Cloudflare. Use its single-client
-    // address header rather than the leftmost X-Forwarded-For value, which
-    // can contain caller-supplied entries.
+    // Render documents X-Forwarded-For as the client-IP source. Cloudflare
+    // appends the connecting proxy to an existing chain, so use the rightmost
+    // valid address rather than a caller-controlled leftmost entry.
     request
         .headers()
-        .get("cf-connecting-ip")
+        .get("x-forwarded-for")
         .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.trim().parse().ok())
+        .and_then(|value| value.split(',').rev().find_map(|part| part.trim().parse().ok()))
         .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
 }
 
@@ -95,7 +95,7 @@ pub async fn guard(request: Request<Body>, next: Next) -> Result<Response, Statu
         }
     }
 
-    let semaphore = CONCURRENCY
+    if path == "/health" {\n        return Ok(next.run(request).await);\n    }\n\n    let semaphore = CONCURRENCY
         .get_or_init(|| Arc::new(Semaphore::new(MAX_CONCURRENT_REQUESTS)))
         .clone();
     let _permit = semaphore.try_acquire_owned()
