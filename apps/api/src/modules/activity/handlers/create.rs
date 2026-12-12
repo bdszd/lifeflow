@@ -30,7 +30,11 @@ pub async fn create(
 
     let row = ActivityRepository::new(state.database)
         .create(input)
-        .await?;
+        .await?
+        .ok_or_else(|| AppError::not_found(
+            "project_not_found_or_archived",
+            "project was not found or is archived",
+        ))?;
 
     Ok((StatusCode::CREATED, Json(ApiResponse::new(row))))
 }
