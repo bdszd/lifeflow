@@ -1,6 +1,6 @@
 use std::{
     collections::HashMap,
-    net::IpAddr,
+    net::{IpAddr, Ipv4Addr},
     sync::{Arc, Mutex, OnceLock},
     time::{Duration, Instant},
 };
@@ -16,8 +16,10 @@ use tokio::sync::Semaphore;
 const WINDOW: Duration = Duration::from_secs(60);
 const GENERAL_REQUESTS_PER_MINUTE: u32 = 120;
 const LOGIN_REQUESTS_PER_MINUTE: u32 = 10;
+const HEALTH_REQUESTS_PER_MINUTE: u32 = 60;
 const MAX_TRACKED_CLIENTS: usize = 20_000;
 const MAX_CONCURRENT_REQUESTS: usize = 64;
+const MAX_REQUEST_BODY_BYTES: u64 = 1_048_576;
 
 #[derive(Clone, Copy)]
 struct Bucket {
@@ -28,9 +30,9 @@ struct Bucket {
 static RATE_LIMITS: OnceLock<Mutex<HashMap<IpAddr, Bucket>>> = OnceLock::new();
 static CONCURRENCY: OnceLock<Arc<Semaphore>> = OnceLock::new();
 
-fn client_ip(request: &Request<Body>) -> Option<IpAddr> {
-    // This header must only be trusted when the application is behind a proxy
-    // that overwrites it. Render supplies X-Forwarded-For at its edge.
+fn client_ip(request: &Request<Body>) -> IpAddr {
+    // The service is deployed behind Render's proxy. Only use forwarding
+    // headers in that deployment; do not expose the container directly.
     request
         .headers()
         .get("x-forwarded-for")
@@ -44,12 +46,12 @@ fn client_ip(request: &Request<Body>) -> Option<IpAddr> {
                 .and_then(|value| value.to_str().ok())
                 .and_then(|value| value.parse().ok())
         })
+        .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
 }
 
 fn rate_limit_exceeded(ip: IpAddr, limit: u32, now: Instant) -> bool {
     let buckets = RATE_LIMITS.get_or_init(|| Mutex::new(HashMap::new()));
     let Ok(mut buckets) = buckets.lock() else {
-        // Fail closed if the limiter's state cannot be accessed.
         return true;
     };
 
@@ -70,35 +72,35 @@ fn rate_limit_exceeded(ip: IpAddr, limit: u32, now: Instant) -> bool {
         return true;
     }
 
-    buckets.insert(
-        ip,
-        Bucket {
-            window_started: now,
-            requests: 1,
-        },
-    );
+    buckets.insert(ip, Bucket { window_started: now, requests: 1 });
     false
 }
 
 pub async fn guard(request: Request<Body>, next: Next) -> Result<Response, StatusCode> {
+    if request
+        .headers()
+        .get(axum::http::header::CONTENT_LENGTH)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.parse::<u64>().ok())
+        .is_some_and(|length| length > MAX_REQUEST_BODY_BYTES)
+    {
+        return Err(StatusCode::PAYLOAD_TOO_LARGE);
+    }
+
     let path = request.uri().path();
-    if path != "/health" {
-        let ip = client_ip(&request).ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-        let limit = if path == "/api/auth/login" {
-            LOGIN_REQUESTS_PER_MINUTE
-        } else {
-            GENERAL_REQUESTS_PER_MINUTE
-        };
-        if rate_limit_exceeded(ip, limit, Instant::now()) {
-            return Err(StatusCode::TOO_MANY_REQUESTS);
-        }
+    let limit = match path {
+        "/health" => HEALTH_REQUESTS_PER_MINUTE,
+        "/api/auth/login" => LOGIN_REQUESTS_PER_MINUTE,
+        _ => GENERAL_REQUESTS_PER_MINUTE,
+    };
+    if rate_limit_exceeded(client_ip(&request), limit, Instant::now()) {
+        return Err(StatusCode::TOO_MANY_REQUESTS);
     }
 
     let semaphore = CONCURRENCY
         .get_or_init(|| Arc::new(Semaphore::new(MAX_CONCURRENT_REQUESTS)))
         .clone();
-    let _permit = semaphore
-        .try_acquire_owned()
+    let _permit = semaphore.try_acquire_owned()
         .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
 
     Ok(next.run(request).await)
@@ -106,11 +108,11 @@ pub async fn guard(request: Request<Body>, next: Next) -> Result<Response, Statu
 
 #[cfg(test)]
 mod tests {
-    use super::{rate_limit_exceeded, Bucket, MAX_TRACKED_CLIENTS, RATE_LIMITS, WINDOW};
+    use super::{rate_limit_exceeded, RATE_LIMITS, WINDOW};
     use std::{collections::HashMap, net::IpAddr, sync::Mutex, time::{Duration, Instant}};
 
     #[test]
-    fn rate_limit_blocks_after_the_configured_number_of_requests() {
+    fn rate_limit_blocks_after_the_configured_number_of_requests_and_resets() {
         let ip: IpAddr = "192.0.2.10".parse().unwrap();
         let now = Instant::now();
         let buckets = RATE_LIMITS.get_or_init(|| Mutex::new(HashMap::new()));
@@ -121,14 +123,5 @@ mod tests {
         }
         assert!(rate_limit_exceeded(ip, 3, now));
         assert!(!rate_limit_exceeded(ip, 3, now + WINDOW + Duration::from_secs(1)));
-    }
-
-    #[test]
-    fn limiter_rejects_when_tracking_capacity_is_exhausted() {
-        assert_eq!(MAX_TRACKED_CLIENTS, 20_000);
-        let _example = Bucket {
-            window_started: Instant::now(),
-            requests: 1,
-        };
     }
 }
