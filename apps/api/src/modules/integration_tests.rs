@@ -314,6 +314,11 @@ async fn runtime_role_has_only_application_data_privileges() {
         .unwrap();
     drop(connection);
 
+    // Remove the grants created above before dropping the disposable test role.
+    sqlx::query("DROP OWNED BY lifeflow_app")
+        .execute(database.pool())
+        .await
+        .unwrap();
     sqlx::query("DROP ROLE lifeflow_app")
         .execute(database.pool())
         .await
