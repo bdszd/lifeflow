@@ -19,7 +19,7 @@ pub fn build_router(state: AppState) -> Router {
         .nest("/api/auth", modules::auth::public_routes())
         .merge(protected)
         .fallback_service(
-            ServeDir::new("/app/web")
+            ServeDir::new("/app/web").append_index_html_on_directories(true)
                 .not_found_service(ServeFile::new("/app/web/index.html")),
         )
         .with_state(state)
