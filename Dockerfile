@@ -6,6 +6,7 @@ COPY Cargo.toml ./
 COPY apps/api/Cargo.toml ./apps/api/Cargo.toml
 COPY apps/api/src ./apps/api/src
 COPY migrations ./migrations
+COPY apps/web ./apps/web
 
 RUN cargo build --release -p lifeflow-api
 
@@ -15,6 +16,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/target/release/lifeflow-api /usr/local/bin/lifeflow-api
+COPY --from=builder /app/apps/web /app/web
 
 ENV RUST_LOG=lifeflow_api=info,tower_http=info
 CMD ["lifeflow-api"]
