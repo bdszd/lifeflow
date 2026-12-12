@@ -6,7 +6,7 @@ mod modules;
 mod state;
 
 use std::{env, net::SocketAddr};
-use axum::http::{header::{AUTHORIZATION, CONTENT_TYPE}, HeaderValue, Method};
+use axum::http::{header::CONTENT_TYPE, HeaderValue, Method};
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use infrastructure::database::Database;
 use modules::auth::repository::AuthRepository;
@@ -19,9 +19,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .unwrap_or_else(|_| "lifeflow_api=info,tower_http=info".into())
     ).init();
 
-    // Neon transaction-pooler connections are suitable for normal queries, but
-    // SQLx migrations acquire a session-level advisory lock. Run migrations over
-    // the direct endpoint, then use the pooled endpoint for the application pool.
+    // Run SQLx migrations over the direct endpoint; use the pooled endpoint for app queries.
     let database_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set");
     let direct_database_url = env::var("DATABASE_URL_DIRECT")
         .unwrap_or_else(|_| database_url.clone());
@@ -31,7 +29,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let database = Database::connect(&database_url, 10).await?;
 
-    // Bootstrap the single allowed account. The password is never stored in source control.
     let admin_username = env::var("LIFEFLOW_ADMIN_USERNAME")
         .expect("LIFEFLOW_ADMIN_USERNAME must be set");
     let admin_password = env::var("LIFEFLOW_ADMIN_PASSWORD")
@@ -47,22 +44,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .await
         .map_err(|error| std::io::Error::other(error.to_string()))?;
 
-    // Remove expired and long-revoked sessions during startup.
     AuthRepository::new(database.clone()).cleanup_expired_sessions().await?;
 
     let allowed_origin = env::var("CORS_ALLOWED_ORIGIN")
         .unwrap_or_else(|_| "http://127.0.0.1:5500".to_owned());
     let cors = CorsLayer::new()
         .allow_origin(allowed_origin.parse::<HeaderValue>()?)
+        .allow_credentials(true)
         .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE, Method::OPTIONS])
-        .allow_headers([AUTHORIZATION, CONTENT_TYPE]);
+        .allow_headers([CONTENT_TYPE]);
 
     let app = app::router(state::AppState::new(database))
         .layer(cors)
+        .layer(axum::middleware::from_fn(modules::auth::middleware::require_same_origin))
         .layer(TraceLayer::new_for_http());
 
-    // BIND_ADDR is an explicit override for local or custom deployments.
-    // Managed platforms usually provide PORT and require binding on 0.0.0.0.
     let addr: SocketAddr = if let Ok(bind_addr) = env::var("BIND_ADDR") {
         bind_addr.parse()?
     } else if let Ok(port) = env::var("PORT") {
