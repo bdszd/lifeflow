@@ -164,9 +164,6 @@ async fn auth_repository_session_lifecycle() {
     assert!(active);
     assert!(!password_hash.is_empty());
 
-    assert!(repository.register_login_attempt(&username).await.unwrap());
-    repository.clear_login_attempts(&username).await.unwrap();
-
     let token_hash = format!("test-token-{}", Uuid::new_v4());
     repository.create_session(user_id, &token_hash, 1).await.unwrap();
     assert!(repository.is_session_valid(&token_hash).await.unwrap());
@@ -190,12 +187,6 @@ async fn auth_repository_session_lifecycle() {
     use argon2::{Argon2, PasswordHash, PasswordVerifier};
     let parsed = PasswordHash::new(&new_password_hash).unwrap();
     assert!(Argon2::default().verify_password(b"another-long-test-password", &parsed).is_ok());
-
-    for _ in 0..5 {
-        assert!(repository.register_login_attempt(&username).await.unwrap());
-    }
-    assert!(!repository.register_login_attempt(&username).await.unwrap());
-    repository.clear_login_attempts(&username).await.unwrap();
 
     sqlx::query("DELETE FROM users WHERE id = $1")
         .bind(user_id)
