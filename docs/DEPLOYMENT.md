@@ -30,20 +30,9 @@ Create a login role such as `lifeflow_app` in the Neon SQL Editor, using a newly
 CREATE ROLE lifeflow_app LOGIN PASSWORD '<GENERATE_A_UNIQUE_PASSWORD_AND_REPLACE_THIS>';
 GRANT CONNECT ON DATABASE <YOUR_DATABASE_NAME> TO lifeflow_app;
 GRANT USAGE ON SCHEMA public TO lifeflow_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
-    public.projects,
-    public.activities,
-    public.marks,
-    public.project_outline_versions,
-    public.users,
-    public.auth_sessions,
-    public.tags,
-    public.project_tags
-TO lifeflow_app;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO lifeflow_app;
 ```
 
-Then, while connected as the migration/owner role, grant the same data privileges on future application tables and sequences:
+**Important: configure default privileges before the first application startup.** The production branch is currently empty, so the application tables do not exist yet. Do not run table-specific `GRANT` statements against an empty schema. While connected as the migration/owner role (the role used by `DATABASE_URL_DIRECT`), run:
 
 ```sql
 ALTER DEFAULT PRIVILEGES FOR ROLE <MIGRATION_OWNER_ROLE> IN SCHEMA public
@@ -52,9 +41,17 @@ ALTER DEFAULT PRIVILEGES FOR ROLE <MIGRATION_OWNER_ROLE> IN SCHEMA public
 GRANT USAGE, SELECT ON SEQUENCES TO lifeflow_app;
 ```
 
+These defaults apply to tables and sequences subsequently created by that exact migration role. The API runs migrations through `DATABASE_URL_DIRECT`, then uses `DATABASE_URL` for normal queries and initial-account creation. The new application tables will therefore receive the required data privileges as the migrations create them.
+
+If you later connect this application role to a database that already has LifeFlow tables, also grant privileges on those existing tables and sequences:
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO lifeflow_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO lifeflow_app;
+```
+
 Replace the database and migration-role placeholders with the actual names shown by Neon. Do not grant the application role ownership, `CREATE`, or privileges on `_sqlx_migrations`. Keep `DATABASE_URL_DIRECT` on the owner role and `DATABASE_URL` on the restricted application role. This separates routine API access from schema-changing permissions.
 
-The API uses the direct connection for SQLx migrations and the pooled connection for normal application queries.
 
 ## 2. Create the Render service
 
