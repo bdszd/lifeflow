@@ -179,9 +179,9 @@ mod tests {
         let mut headers = HeaderMap::new();
         headers.insert(
             COOKIE,
-            HeaderValue::from_static("theme=light; lifeflow_session=abc123; other=value"),
+            HeaderValue::from_static("theme=light; lifeflow_session=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef; other=value"),
         );
-        assert_eq!(session_token(&headers), Some("abc123"));
+        assert_eq!(session_token(&headers), Some("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"));
     }
 
     #[test]
