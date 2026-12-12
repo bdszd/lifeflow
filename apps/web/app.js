@@ -670,10 +670,7 @@ async function loadReviewDataFromApi(){
       window.LifeFlowApi.listActivities(),
       window.LifeFlowApi.listMarks()
     ]);
-    const previousProjects=projects;
-    const previousActivities=activities;
-    const previousMarks=marks;
-    const metadata=new Map(previousProjects.map(project=>[project.id,project]));
+    const metadata=new Map(projects.map(project=>[project.id,project]));
     const backendIds=new Set(projectRows.map(project=>project.id));
     const mergedProjects=projectRows.map(project=>{
       const old=metadata.get(project.id)||{};
