@@ -9,7 +9,25 @@ pub struct Database {
 }
 
 impl Database {
+    /// Connects through the normal application endpoint without session-level SQL settings.
+    ///
+    /// This is required for transaction-pooled endpoints such as Neon's PgBouncer,
+    /// where session-level SET statements are unsupported and can leak between clients.
     pub async fn connect(database_url: &str, max_connections: u32) -> Result<Self, sqlx::Error> {
+        Self::connect_with_session_settings(database_url, max_connections, false).await
+    }
+
+    /// Connects through a direct PostgreSQL endpoint and applies per-session timeouts.
+    /// Use this for schema migrations, not for transaction-pooled runtime connections.
+    pub async fn connect_direct(database_url: &str, max_connections: u32) -> Result<Self, sqlx::Error> {
+        Self::connect_with_session_settings(database_url, max_connections, true).await
+    }
+
+    async fn connect_with_session_settings(
+        database_url: &str,
+        max_connections: u32,
+        configure_session: bool,
+    ) -> Result<Self, sqlx::Error> {
         const MAX_CONNECT_ATTEMPTS: u32 = 3;
 
         for attempt in 1..=MAX_CONNECT_ATTEMPTS {
@@ -17,17 +35,18 @@ impl Database {
                 let pool = PgPoolOptions::new()
                     .max_connections(max_connections)
                     .acquire_timeout(Duration::from_secs(10))
-                    .after_connect(|connection, _metadata| {
+                    .after_connect(move |connection, _metadata| {
                         Box::pin(async move {
-                            // Bound server-side query execution so a slow or blocked SQL
-                            // statement cannot occupy a pool connection indefinitely.
-                            sqlx::query("SET statement_timeout = '25s'")
-                                .execute(&mut *connection)
-                                .await?;
-                            // Fail quickly when a migration or write is blocked by a lock.
-                            sqlx::query("SET lock_timeout = '5s'")
-                                .execute(connection)
-                                .await?;
+                            if configure_session {
+                                // These session settings are only safe on direct PostgreSQL
+                                // connections. Neon's transaction pooler does not support SET.
+                                sqlx::query("SET statement_timeout = '25s'")
+                                    .execute(&mut *connection)
+                                    .await?;
+                                sqlx::query("SET lock_timeout = '5s'")
+                                    .execute(connection)
+                                    .await?;
+                            }
                             Ok(())
                         })
                     })
