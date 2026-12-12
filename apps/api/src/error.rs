@@ -48,7 +48,7 @@ impl IntoResponse for AppError {
             Self::BadRequest { code, message } => (StatusCode::BAD_REQUEST, code.to_owned(), message),
             Self::NotFound { code, message } => (StatusCode::NOT_FOUND, code.to_owned(), message),
             Self::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized".to_owned(), "用户名或密码错误，或会话已失效".to_owned()),
-            Self::TooManyRequests => (StatusCode::TOO_MANY_REQUESTS, "too_many_requests".to_owned(), "登录尝试过于频繁，请 15 分钟后再试".to_owned()),
+            Self::TooManyRequests => (StatusCode::TOO_MANY_REQUESTS, "too_many_requests".to_owned(), "请求过于繁忙，请稍后重试".to_owned()),
         };
         (status, Json(ApiErrorBody {
             error: ApiErrorDetail { code, message }
