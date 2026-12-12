@@ -19,9 +19,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .unwrap_or_else(|_| "lifeflow_api=info,tower_http=info".into())
     ).init();
 
+    // Neon transaction-pooler connections are suitable for normal queries, but
+    // SQLx migrations acquire a session-level advisory lock. Run migrations over
+    // the direct endpoint, then use the pooled endpoint for the application pool.
     let database_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set");
+    let direct_database_url = env::var("DATABASE_URL_DIRECT")
+        .unwrap_or_else(|_| database_url.clone());
+    let migration_database = Database::connect(&direct_database_url, 2).await?;
+    migration_database.migrate().await?;
+    drop(migration_database);
+
     let database = Database::connect(&database_url, 10).await?;
-    database.migrate().await?;
 
     // Bootstrap the single allowed account. The password is never stored in source control.
     let admin_username = env::var("LIFEFLOW_ADMIN_USERNAME")
