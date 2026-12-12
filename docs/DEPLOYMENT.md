@@ -21,6 +21,8 @@ In the Neon Console, open the `production` branch and copy both connection strin
 
 Both should use SSL. Treat both strings as passwords; never put them in GitHub, source files, or chat.
 
+Render also sets `REQUIRE_SEPARATE_DATABASE_ROLES=true`. Before applying any migration, the API opens both connections and checks PostgreSQL's `current_user` value. Startup stops before migrations if both URLs resolve to the same database role. This prevents a missing or misconfigured runtime/migration role split from silently applying schema changes with the application account. Local development keeps this check disabled by default so a single local PostgreSQL role remains supported.
+
 Use separate Neon roles for the two connections:
 
 - The **migration/owner role** is used only by `DATABASE_URL_DIRECT` and owns the schema. It needs permission to create and alter schema objects.
