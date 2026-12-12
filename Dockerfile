@@ -3,12 +3,13 @@ FROM rust:1-bookworm AS builder
 WORKDIR /app
 
 COPY Cargo.toml ./
+COPY Cargo.lock ./
 COPY apps/api/Cargo.toml ./apps/api/Cargo.toml
 COPY apps/api/src ./apps/api/src
 COPY migrations ./migrations
 COPY apps/web ./apps/web
 
-RUN cargo build --release -p lifeflow-api
+RUN cargo build --locked --release -p lifeflow-api
 
 FROM debian:bookworm-slim AS runtime
 RUN apt-get update \
