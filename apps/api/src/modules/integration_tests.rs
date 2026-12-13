@@ -393,14 +393,41 @@ async fn tag_names_are_unique_case_insensitively() {
 
 #[tokio::test]
 async fn archival_serializes_concurrent_activity_and_mark_creation() {
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
+
+    async fn wait_for_project_row_lock(database: &Database) {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let waiting = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (
+                    SELECT 1 FROM pg_stat_activity
+                    WHERE state = 'active'
+                      AND wait_event_type = 'Lock'
+                      AND query LIKE '%archived_at IS NULL FOR UPDATE%'
+                )",
+            )
+            .fetch_one(database.pool())
+            .await
+            .unwrap();
+
+            if waiting {
+                return;
+            }
+
+            assert!(
+                Instant::now() < deadline,
+                "repository operation did not enter a PostgreSQL row-lock wait"
+            );
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }
 
     let Ok(database_url) = std::env::var("TEST_DATABASE_URL") else {
         eprintln!("skipping PostgreSQL archival concurrency test: TEST_DATABASE_URL is not set");
         return;
     };
 
-    let database = Database::connect(&database_url, 2).await.unwrap();
+    let database = Database::connect(&database_url, 4).await.unwrap();
     database.migrate().await.unwrap();
 
     let projects = ProjectRepository::new(database.clone());
@@ -441,12 +468,7 @@ async fn archival_serializes_concurrent_activity_and_mark_creation() {
             .await
     });
 
-    assert!(
-        tokio::time::timeout(Duration::from_millis(100), &mut activity_task)
-            .await
-            .is_err(),
-        "Activity creation should wait for the project's archival transaction"
-    );
+    wait_for_project_row_lock(&database).await;
     archive_tx.commit().await.unwrap();
     assert!(
         activity_task.await.unwrap().unwrap().is_none(),
@@ -483,12 +505,7 @@ async fn archival_serializes_concurrent_activity_and_mark_creation() {
             .await
     });
 
-    assert!(
-        tokio::time::timeout(Duration::from_millis(100), &mut mark_task)
-            .await
-            .is_err(),
-        "Mark creation should wait for the project's archival transaction"
-    );
+    wait_for_project_row_lock(&database).await;
     archive_tx.commit().await.unwrap();
     assert!(
         mark_task.await.unwrap().unwrap().is_none(),
