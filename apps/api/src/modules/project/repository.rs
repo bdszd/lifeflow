@@ -25,6 +25,40 @@ impl ProjectRepository {
         Ok(())
     }
 
+    // Serialize tag-set changes per project, then lock both current and requested
+    // tag rows before touching project_tags. This keeps tag deletion (tag row ->
+    // project_tags cascade) from deadlocking with replacement (project_tags ->
+    // tag FK check).
+    async fn lock_project_tags(
+        tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+        project_id: Uuid,
+        requested_tag_ids: &[Uuid],
+    ) -> Result<(), Error> {
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+            .bind(project_id)
+            .execute(&mut **tx)
+            .await?;
+
+        let mut tag_ids = sqlx::query_scalar::<_, Uuid>(
+            "SELECT tag_id FROM project_tags WHERE project_id=$1",
+        )
+        .bind(project_id)
+        .fetch_all(&mut **tx)
+        .await?;
+        tag_ids.extend_from_slice(requested_tag_ids);
+        tag_ids.sort_unstable();
+        tag_ids.dedup();
+
+        sqlx::query_scalar::<_, Uuid>(
+            "SELECT id FROM tags WHERE id = ANY($1) ORDER BY id FOR KEY SHARE",
+        )
+        .bind(&tag_ids)
+        .fetch_all(&mut **tx)
+        .await?;
+
+        Ok(())
+    }
+
     pub fn new(database: Database) -> Self {
         Self { database }
     }
@@ -81,6 +115,7 @@ impl ProjectRepository {
 
     pub async fn update(&self, id: Uuid, input: UpdateProject) -> Result<Option<Project>, Error> {
         let mut tx = self.database.pool().begin().await?;
+        Self::lock_project_tags(&mut tx, id, &input.tags).await?;
         let project = sqlx::query_as::<_, Project>(
             "UPDATE projects SET name=$2,description=$3,outline=$4,updated_at=NOW()
              WHERE id=$1 AND archived_at IS NULL
