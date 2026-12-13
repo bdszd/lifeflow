@@ -642,3 +642,52 @@ async fn unknown_project_tag_ids_are_reported_as_bad_requests() {
         .await
         .unwrap();
 }
+
+#[tokio::test]
+async fn restoring_an_active_project_does_not_change_its_order() {
+    let Ok(database_url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("skipping PostgreSQL restore idempotence test: TEST_DATABASE_URL is not set");
+        return;
+    };
+
+    let database = Database::connect(&database_url, 4).await.unwrap();
+    database.migrate().await.unwrap();
+
+    let repository = ProjectRepository::new(database.clone());
+    let first = repository
+        .create(CreateProject {
+            name: format!("restore-order-first-{}", Uuid::new_v4()),
+            description: None,
+            outline: None,
+            tags: vec![],
+        })
+        .await
+        .unwrap();
+    let second = repository
+        .create(CreateProject {
+            name: format!("restore-order-second-{}", Uuid::new_v4()),
+            description: None,
+            outline: None,
+            tags: vec![],
+        })
+        .await
+        .unwrap();
+
+    repository.set_archived(first.id, true).await.unwrap().unwrap();
+    let restored = repository.set_archived(first.id, false).await.unwrap().unwrap();
+    assert!(restored.sort_order > second.sort_order);
+
+    let repeated_restore = repository.set_archived(first.id, false).await.unwrap().unwrap();
+    assert_eq!(
+        repeated_restore.sort_order,
+        restored.sort_order,
+        "restoring an already-active project must preserve its current order"
+    );
+
+    sqlx::query("DELETE FROM projects WHERE id IN ($1, $2)")
+        .bind(first.id)
+        .bind(second.id)
+        .execute(database.pool())
+        .await
+        .unwrap();
+}
