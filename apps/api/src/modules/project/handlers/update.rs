@@ -13,6 +13,7 @@ pub async fn update(
     Path(id): Path<Uuid>,
     Json(mut input): Json<UpdateProject>,
 ) -> Result<Json<ApiResponse<Project>>, AppError> {
+    super::validate_unique_tag_ids(&input.tags)?;
     let name = input.name.trim();
     if name.is_empty() || name.chars().count() > 200 {
         return Err(AppError::bad_request("invalid_name", "project name must contain 1 to 200 characters"));
