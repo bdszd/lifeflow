@@ -456,7 +456,7 @@ async fn archival_serializes_concurrent_activity_and_mark_creation() {
         .unwrap();
 
     let activity_repository = ActivityRepository::new(database.clone());
-    let mut activity_task = tokio::spawn(async move {
+    let activity_task = tokio::spawn(async move {
         activity_repository
             .create(CreateActivity {
                 project_id: Some(project.id),
@@ -493,7 +493,7 @@ async fn archival_serializes_concurrent_activity_and_mark_creation() {
         .unwrap();
 
     let mark_repository = MarkRepository::new(database.clone());
-    let mut mark_task = tokio::spawn(async move {
+    let mark_task = tokio::spawn(async move {
         mark_repository
             .create(CreateMark {
                 project_id: project.id,
