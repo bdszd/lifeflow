@@ -518,3 +518,54 @@ async fn archival_serializes_concurrent_activity_and_mark_creation() {
         .await
         .unwrap();
 }
+
+#[tokio::test]
+async fn concurrent_project_creation_assigns_distinct_sort_orders() {
+    let Ok(database_url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("skipping PostgreSQL project ordering test: TEST_DATABASE_URL is not set");
+        return;
+    };
+
+    let database = Database::connect(&database_url, 8).await.unwrap();
+    database.migrate().await.unwrap();
+
+    let repository = ProjectRepository::new(database.clone());
+    let mut tasks = Vec::new();
+
+    for index in 0..6 {
+        let repository = repository.clone();
+        tasks.push(tokio::spawn(async move {
+            repository
+                .create(CreateProject {
+                    name: format!("concurrent-project-order-{index}-{}", Uuid::new_v4()),
+                    description: None,
+                    outline: None,
+                    tags: vec![],
+                })
+                .await
+                .unwrap()
+        }));
+    }
+
+    let mut created = Vec::new();
+    for task in tasks {
+        created.push(task.await.unwrap());
+    }
+
+    let mut sort_orders = created.iter().map(|project| project.sort_order).collect::<Vec<_>>();
+    sort_orders.sort_unstable();
+    sort_orders.dedup();
+    assert_eq!(
+        sort_orders.len(),
+        created.len(),
+        "concurrent project creation must not assign duplicate sort_order values"
+    );
+
+    for project in created {
+        sqlx::query("DELETE FROM projects WHERE id=$1")
+            .bind(project.id)
+            .execute(database.pool())
+            .await
+            .unwrap();
+    }
+}
