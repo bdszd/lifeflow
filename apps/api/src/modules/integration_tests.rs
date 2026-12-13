@@ -389,3 +389,111 @@ async fn tag_names_are_unique_case_insensitively() {
 
     repository.delete_tag(tag.id).await.unwrap();
 }
+
+
+#[tokio::test]
+async fn archival_serializes_concurrent_activity_and_mark_creation() {
+    use std::time::Duration;
+
+    let Ok(database_url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("skipping PostgreSQL archival concurrency test: TEST_DATABASE_URL is not set");
+        return;
+    };
+
+    let database = Database::connect(&database_url, 2).await.unwrap();
+    database.migrate().await.unwrap();
+
+    let projects = ProjectRepository::new(database.clone());
+    let project = projects
+        .create(CreateProject {
+            name: format!("archival-race-test-{}", Uuid::new_v4()),
+            description: None,
+            outline: None,
+            tags: vec![],
+        })
+        .await
+        .unwrap();
+
+    // Hold the project row lock and archive it without committing. A concurrent
+    // Activity creation must wait for that lock, then observe the committed archive.
+    let mut archive_tx = database.pool().begin().await.unwrap();
+    sqlx::query("SELECT id FROM projects WHERE id=$1 FOR UPDATE")
+        .bind(project.id)
+        .fetch_one(&mut *archive_tx)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE projects SET archived_at=NOW() WHERE id=$1")
+        .bind(project.id)
+        .execute(&mut *archive_tx)
+        .await
+        .unwrap();
+
+    let activity_repository = ActivityRepository::new(database.clone());
+    let activity_task = tokio::spawn(async move {
+        activity_repository
+            .create(CreateActivity {
+                project_id: Some(project.id),
+                title: "concurrent activity".into(),
+                content: None,
+                start_at: None,
+                end_at: None,
+            })
+            .await
+    });
+
+    assert!(
+        tokio::time::timeout(Duration::from_millis(100), &mut activity_task)
+            .await
+            .is_err(),
+        "Activity creation should wait for the project's archival transaction"
+    );
+    archive_tx.commit().await.unwrap();
+    assert!(
+        activity_task.await.unwrap().unwrap().is_none(),
+        "Activity creation must be rejected after the archive commits"
+    );
+
+    // Repeat the same lock-order assertion for Mark creation.
+    let mut archive_tx = database.pool().begin().await.unwrap();
+    sqlx::query("SELECT id FROM projects WHERE id=$1 FOR UPDATE")
+        .bind(project.id)
+        .fetch_one(&mut *archive_tx)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE projects SET archived_at=NOW() WHERE id=$1")
+        .bind(project.id)
+        .execute(&mut *archive_tx)
+        .await
+        .unwrap();
+
+    let mark_repository = MarkRepository::new(database.clone());
+    let mark_task = tokio::spawn(async move {
+        mark_repository
+            .create(CreateMark {
+                project_id: project.id,
+                activity_id: None,
+                title: "concurrent mark".into(),
+                content: None,
+                marked_at: None,
+            })
+            .await
+    });
+
+    assert!(
+        tokio::time::timeout(Duration::from_millis(100), &mut mark_task)
+            .await
+            .is_err(),
+        "Mark creation should wait for the project's archival transaction"
+    );
+    archive_tx.commit().await.unwrap();
+    assert!(
+        mark_task.await.unwrap().unwrap().is_none(),
+        "Mark creation must be rejected after the archive commits"
+    );
+
+    sqlx::query("DELETE FROM projects WHERE id=$1")
+        .bind(project.id)
+        .execute(database.pool())
+        .await
+        .unwrap();
+}
