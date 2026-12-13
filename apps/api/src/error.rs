@@ -5,6 +5,7 @@ use serde::Serialize;
 pub enum AppError {
     Database(sqlx::Error),
     BadRequest { code: &'static str, message: String },
+    Conflict { code: &'static str, message: String },
     NotFound { code: &'static str, message: String },
     Unauthorized,
     TooManyRequests,
@@ -31,6 +32,10 @@ impl AppError {
         Self::BadRequest { code, message: message.into() }
     }
 
+    pub fn conflict(code: &'static str, message: impl Into<String>) -> Self {
+        Self::Conflict { code, message: message.into() }
+    }
+
     pub fn unauthorized() -> Self { Self::Unauthorized }
     pub fn too_many_requests() -> Self { Self::TooManyRequests }
     pub fn rate_limited(retry_after_seconds: u64) -> Self {
@@ -50,6 +55,7 @@ impl IntoResponse for AppError {
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal_error".to_owned(), "internal server error".to_owned(), None)
             }
             Self::BadRequest { code, message } => (StatusCode::BAD_REQUEST, code.to_owned(), message, None),
+            Self::Conflict { code, message } => (StatusCode::CONFLICT, code.to_owned(), message, None),
             Self::NotFound { code, message } => (StatusCode::NOT_FOUND, code.to_owned(), message, None),
             Self::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized".to_owned(), "用户名或密码错误，或会话已失效".to_owned(), None),
             Self::TooManyRequests => (StatusCode::TOO_MANY_REQUESTS, "service_busy".to_owned(), "登录验证资源暂时繁忙，请稍后重试".to_owned(), None),
