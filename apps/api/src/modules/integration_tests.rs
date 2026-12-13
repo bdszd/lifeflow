@@ -759,7 +759,7 @@ async fn deleting_tag_serializes_with_project_tag_assignment() {
             name: format!("tag-delete-race-project-{}", Uuid::new_v4()),
             description: Some("original description".into()),
             outline: None,
-            tags: vec![],
+            tags: vec![tag.id],
         })
         .await
         .unwrap();
@@ -784,6 +784,8 @@ async fn deleting_tag_serializes_with_project_tag_assignment() {
                     name: "must roll back".into(),
                     description: Some("must not be committed".into()),
                     outline: None,
+                    // Keep the same tag in the requested set. The repository
+                    // must lock the current association's tag before replacing rows.
                     tags: vec![tag_id],
                 },
             )
