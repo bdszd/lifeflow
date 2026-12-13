@@ -170,25 +170,25 @@ impl ActivityRepository {
             match project_id {
                 Some(project_id) => Some(project_id),
                 None => {
-                    let active_project_id = sqlx::query_scalar::<_, Option<Uuid>>(
+                    sqlx::query_scalar::<_, Option<Uuid>>(
                         "SELECT project_id FROM activities WHERE id=$1 AND deleted_at IS NULL",
                     )
                     .bind(id)
                     .fetch_optional(&mut *tx)
-                    .await?;
-                    active_project_id
+                    .await?
                 }
             }
         } else {
             project_id
         };
 
-        if project_id.is_none() && sqlx::query_scalar::<_, bool>(
-            "SELECT EXISTS(SELECT 1 FROM activities WHERE id=$1)",
-        )
-        .bind(id)
-        .fetch_one(&mut *tx)
-        .await? == false
+        if project_id.is_none()
+            && !sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS(SELECT 1 FROM activities WHERE id=$1)",
+            )
+            .bind(id)
+            .fetch_one(&mut *tx)
+            .await?
         {
             tx.rollback().await?;
             return Ok(None);
