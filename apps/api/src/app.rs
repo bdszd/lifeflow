@@ -114,4 +114,85 @@ mod tests {
         ).await.unwrap();
         assert_eq!(response.status(), StatusCode::OK);
     }
+
+    #[tokio::test]
+    async fn creating_duplicate_tag_returns_http_conflict() {
+        use crate::modules::auth::repository::AuthRepository;
+        use axum::body::to_bytes;
+        use sha2::{Digest, Sha256};
+        use uuid::Uuid;
+
+        let database_url = std::env::var("TEST_DATABASE_URL")
+            .expect("TEST_DATABASE_URL must be set for integration tests");
+        let database = Database::connect(&database_url, 4)
+            .await
+            .expect("test database must be reachable");
+        database.migrate().await.expect("SQLx migrations must succeed");
+
+        let username = format!("tag-http-test-{}", Uuid::new_v4());
+        let auth = AuthRepository::new(database.clone());
+        auth.create_initial_user(&username, "test-password-long-enough")
+            .await
+            .expect("test user must be created");
+        let (user_id, _, _) = auth.find_user(&username).await.unwrap().unwrap();
+
+        // Build a valid session cookie exactly as the authentication middleware expects.
+        let token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let token_hash = Sha256::digest(token.as_bytes())
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
+        auth.create_session(user_id, &token_hash, 1).await.unwrap();
+
+        let app = build_router(AppState::new(database.clone()));
+        let tag_name = format!("http-tag-{}", Uuid::new_v4());
+
+        let create = app.clone().oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/projects/tags")
+                .header("content-type", "application/json")
+                .header("cookie", format!("lifeflow_session={token}"))
+                .body(Body::from(serde_json::json!({"name": tag_name}).to_string()))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(create.status(), StatusCode::CREATED);
+        let created_body = to_bytes(create.into_body(), usize::MAX).await.unwrap();
+        let created_json: serde_json::Value = serde_json::from_slice(&created_body).unwrap();
+        let tag_id = created_json["data"]["id"]
+            .as_str()
+            .expect("successful tag response must include its id");
+
+        let duplicate = app.oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/projects/tags")
+                .header("content-type", "application/json")
+                .header("cookie", format!("lifeflow_session={token}"))
+                .body(Body::from(
+                    serde_json::json!({"name": tag_name.to_uppercase()}).to_string()
+                ))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(duplicate.status(), StatusCode::CONFLICT);
+        let duplicate_body = to_bytes(duplicate.into_body(), usize::MAX).await.unwrap();
+        let duplicate_json: serde_json::Value =
+            serde_json::from_slice(&duplicate_body).unwrap();
+        assert_eq!(
+            duplicate_json["error"]["code"].as_str(),
+            Some("tag_already_exists")
+        );
+
+        sqlx::query("DELETE FROM tags WHERE id = $1")
+            .bind(Uuid::parse_str(tag_id).unwrap())
+            .execute(database.pool())
+            .await
+            .unwrap();
+        sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user_id)
+            .execute(database.pool())
+            .await
+            .unwrap();
+    }
+
 }
