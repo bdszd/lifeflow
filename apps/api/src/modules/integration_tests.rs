@@ -734,3 +734,111 @@ async fn deleting_tag_cascades_project_tag_associations_only() {
         .await
         .unwrap();
 }
+
+#[tokio::test]
+async fn deleting_tag_serializes_with_project_tag_assignment() {
+    use std::time::{Duration, Instant};
+
+    let Ok(database_url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("skipping PostgreSQL tag deletion concurrency test: TEST_DATABASE_URL is not set");
+        return;
+    };
+
+    let database = Database::connect(&database_url, 4).await.unwrap();
+    database.migrate().await.unwrap();
+
+    let repository = ProjectRepository::new(database.clone());
+    let tag = repository
+        .create_tag(CreateTag {
+            name: format!("tag-delete-race-{}", Uuid::new_v4()),
+        })
+        .await
+        .unwrap();
+    let project = repository
+        .create(CreateProject {
+            name: format!("tag-delete-race-project-{}", Uuid::new_v4()),
+            description: Some("original description".into()),
+            outline: None,
+            tags: vec![],
+        })
+        .await
+        .unwrap();
+
+    // Hold the tag row lock so the project's FK check must wait before
+    // deciding whether the requested tag still exists.
+    let mut delete_tx = database.pool().begin().await.unwrap();
+    sqlx::query("SELECT id FROM tags WHERE id=$1 FOR UPDATE")
+        .bind(tag.id)
+        .fetch_one(&mut *delete_tx)
+        .await
+        .unwrap();
+
+    let update_repository = repository.clone();
+    let project_id = project.id;
+    let tag_id = tag.id;
+    let update_task = tokio::spawn(async move {
+        update_repository
+            .update(
+                project_id,
+                UpdateProject {
+                    name: "must roll back".into(),
+                    description: Some("must not be committed".into()),
+                    outline: None,
+                    tags: vec![tag_id],
+                },
+            )
+            .await
+    });
+
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let waiting = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS (
+                SELECT 1 FROM pg_stat_activity
+                WHERE state = 'active'
+                  AND wait_event_type = 'Lock'
+                  AND query LIKE '%INSERT INTO project_tags%'
+            )",
+        )
+        .fetch_one(database.pool())
+        .await
+        .unwrap();
+
+        if waiting {
+            break;
+        }
+
+        assert!(
+            Instant::now() < deadline,
+            "project tag assignment did not wait for the locked tag row"
+        );
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+
+    sqlx::query("DELETE FROM tags WHERE id=$1")
+        .bind(tag.id)
+        .execute(&mut *delete_tx)
+        .await
+        .unwrap();
+    delete_tx.commit().await.unwrap();
+
+    let update_error = update_task.await.unwrap().unwrap_err();
+    assert!(matches!(
+        super::project::handlers::map_tag_reference_error(update_error),
+        crate::error::AppError::BadRequest {
+            code: "invalid_tag_ids",
+            ..
+        }
+    ));
+
+    let unchanged = repository.get(project.id).await.unwrap().unwrap();
+    assert_eq!(unchanged.name, project.name);
+    assert_eq!(unchanged.description.as_deref(), Some("original description"));
+    assert!(unchanged.tags.is_empty());
+
+    sqlx::query("DELETE FROM projects WHERE id=$1")
+        .bind(project.id)
+        .execute(database.pool())
+        .await
+        .unwrap();
+}
