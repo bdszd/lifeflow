@@ -358,3 +358,34 @@ async fn runtime_role_has_only_application_data_privileges() {
         "runtime role must not have elevated PostgreSQL role attributes"
     );
 }
+
+
+#[tokio::test]
+async fn tag_names_are_unique_case_insensitively() {
+    let Ok(database_url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("skipping PostgreSQL tag uniqueness test: TEST_DATABASE_URL is not set");
+        return;
+    };
+
+    let database = Database::connect(&database_url, 2).await.unwrap();
+    database.migrate().await.unwrap();
+
+    let repository = ProjectRepository::new(database.clone());
+    let name = format!("tag-case-test-{}", Uuid::new_v4());
+    let tag = repository
+        .create_tag(CreateTag { name: name.clone() })
+        .await
+        .unwrap();
+
+    let duplicate = repository
+        .create_tag(CreateTag { name: name.to_uppercase() })
+        .await;
+
+    assert!(matches!(
+        duplicate,
+        Err(sqlx::Error::Database(ref error))
+            if error.code().as_deref() == Some("23505")
+    ));
+
+    repository.delete_tag(tag.id).await.unwrap();
+}
