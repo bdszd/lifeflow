@@ -17,6 +17,9 @@ pub async fn create(
         return Err(AppError::bad_request("invalid_name", "project name must contain 1 to 200 characters"));
     }
     input.name = name.to_owned();
-    let row = ProjectRepository::new(state.database).create(input).await?;
+    let row = ProjectRepository::new(state.database)
+        .create(input)
+        .await
+        .map_err(super::map_tag_reference_error)?;
     Ok((StatusCode::CREATED, Json(ApiResponse::new(row))))
 }
