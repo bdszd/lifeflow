@@ -13,3 +13,33 @@ pub mod reorder;
 pub mod list_tags;
 pub mod create_tag;
 pub mod delete_tag;
+
+use std::collections::HashSet;
+use uuid::Uuid;
+
+use crate::error::AppError;
+
+pub fn validate_unique_tag_ids(tag_ids: &[Uuid]) -> Result<(), AppError> {
+    let mut seen = HashSet::with_capacity(tag_ids.len());
+    if tag_ids.iter().any(|tag_id| !seen.insert(*tag_id)) {
+        return Err(AppError::bad_request(
+            "duplicate_tag_ids",
+            "a project cannot contain the same tag more than once",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod validation_tests {
+    use super::validate_unique_tag_ids;
+    use uuid::Uuid;
+
+    #[test]
+    fn tag_ids_must_be_unique() {
+        let tag_id = Uuid::new_v4();
+        assert!(validate_unique_tag_ids(&[tag_id, Uuid::new_v4()]).is_ok());
+        assert!(validate_unique_tag_ids(&[tag_id, tag_id]).is_err());
+        assert!(validate_unique_tag_ids(&[]).is_ok());
+    }
+}
