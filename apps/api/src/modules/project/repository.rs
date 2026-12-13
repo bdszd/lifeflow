@@ -14,6 +14,17 @@ pub struct ProjectRepository {
 }
 
 impl ProjectRepository {
+    // Serialize mutations of the active-project ordering as one collection.
+    // The two-part key is reserved for LifeFlow project ordering.
+    async fn lock_project_order(
+        tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    ) -> Result<(), Error> {
+        sqlx::query("SELECT pg_advisory_xact_lock(1279872581, 1179408215)")
+            .execute(&mut **tx)
+            .await?;
+        Ok(())
+    }
+
     pub fn new(database: Database) -> Self {
         Self { database }
     }
@@ -50,6 +61,7 @@ impl ProjectRepository {
 
     pub async fn create(&self, input: CreateProject) -> Result<Project, Error> {
         let mut tx = self.database.pool().begin().await?;
+        Self::lock_project_order(&mut tx).await?;
         let project = sqlx::query_as::<_, Project>(
             "INSERT INTO projects(name,description,outline,sort_order)
              SELECT $1,$2,$3,COALESCE(MAX(sort_order)+1,0) FROM projects
@@ -93,18 +105,23 @@ impl ProjectRepository {
     }
 
     pub async fn set_archived(&self, id: Uuid, archived: bool) -> Result<Option<Project>, Error> {
-        sqlx::query_as::<_, Project>(
+        let mut tx = self.database.pool().begin().await?;
+        Self::lock_project_order(&mut tx).await?;
+        let project = sqlx::query_as::<_, Project>(
             "UPDATE projects SET
              sort_order=CASE WHEN NOT $2 THEN COALESCE((SELECT MAX(sort_order)+1 FROM projects WHERE archived_at IS NULL),0) ELSE sort_order END,
              archived_at=CASE WHEN $2 THEN COALESCE(archived_at,NOW()) ELSE NULL END,
              updated_at=NOW() WHERE id=$1
              RETURNING id,name,description,outline,created_at,updated_at,archived_at,sort_order,
                        COALESCE(ARRAY(SELECT pt.tag_id FROM project_tags pt WHERE pt.project_id=projects.id), ARRAY[]::uuid[]) AS tags"
-        ).bind(id).bind(archived).fetch_optional(self.database.pool()).await
+        ).bind(id).bind(archived).fetch_optional(&mut *tx).await?;
+        tx.commit().await?;
+        Ok(project)
     }
 
     pub async fn reorder(&self, project_ids: Vec<Uuid>) -> Result<bool, Error> {
         let mut tx = self.database.pool().begin().await?;
+        Self::lock_project_order(&mut tx).await?;
         let active_ids = sqlx::query_scalar::<_, Uuid>(
             "SELECT id FROM projects WHERE archived_at IS NULL ORDER BY sort_order,created_at,id FOR UPDATE"
         ).fetch_all(&mut *tx).await?;
