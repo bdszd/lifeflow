@@ -691,3 +691,46 @@ async fn restoring_an_active_project_does_not_change_its_order() {
         .await
         .unwrap();
 }
+
+#[tokio::test]
+async fn deleting_tag_cascades_project_tag_associations_only() {
+    let Ok(database_url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("skipping PostgreSQL tag cascade test: TEST_DATABASE_URL is not set");
+        return;
+    };
+
+    let database = Database::connect(&database_url, 4).await.unwrap();
+    database.migrate().await.unwrap();
+
+    let repository = ProjectRepository::new(database.clone());
+    let tag = repository
+        .create_tag(CreateTag {
+            name: format!("tag-cascade-{}", Uuid::new_v4()),
+        })
+        .await
+        .unwrap();
+    let project = repository
+        .create(CreateProject {
+            name: format!("tag-cascade-project-{}", Uuid::new_v4()),
+            description: None,
+            outline: None,
+            tags: vec![tag.id],
+        })
+        .await
+        .unwrap();
+
+    assert_eq!(project.tags, vec![tag.id]);
+    assert!(repository.delete_tag(tag.id).await.unwrap());
+
+    let refreshed = repository.get(project.id).await.unwrap().unwrap();
+    assert!(
+        refreshed.tags.is_empty(),
+        "deleting a tag must cascade only its project-tag association"
+    );
+
+    sqlx::query("DELETE FROM projects WHERE id=$1")
+        .bind(project.id)
+        .execute(database.pool())
+        .await
+        .unwrap();
+}
