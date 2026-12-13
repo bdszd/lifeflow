@@ -453,6 +453,10 @@ async fn archival_serializes_concurrent_activity_and_mark_creation() {
         "Activity creation must be rejected after the archive commits"
     );
 
+    // Re-activate the project so this second scenario exercises the same
+    // active-to-archived transition rather than an already-archived row.
+    projects.set_archived(project.id, false).await.unwrap().unwrap();
+
     // Repeat the same lock-order assertion for Mark creation.
     let mut archive_tx = database.pool().begin().await.unwrap();
     sqlx::query("SELECT id FROM projects WHERE id=$1 FOR UPDATE")
