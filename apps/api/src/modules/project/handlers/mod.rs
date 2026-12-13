@@ -19,6 +19,20 @@ use uuid::Uuid;
 
 use crate::error::AppError;
 
+pub fn map_tag_reference_error(error: sqlx::Error) -> AppError {
+    match &error {
+        sqlx::Error::Database(database_error)
+            if database_error.code().as_deref() == Some("23503") =>
+        {
+            AppError::bad_request(
+                "invalid_tag_ids",
+                "one or more project tag IDs do not exist",
+            )
+        }
+        _ => error.into(),
+    }
+}
+
 pub fn validate_unique_tag_ids(tag_ids: &[Uuid]) -> Result<(), AppError> {
     let mut seen = HashSet::with_capacity(tag_ids.len());
     if tag_ids.iter().any(|tag_id| !seen.insert(*tag_id)) {
