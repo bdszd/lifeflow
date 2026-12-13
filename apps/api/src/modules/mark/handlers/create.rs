@@ -15,10 +15,10 @@ pub async fn create(
     Json(mut input): Json<CreateMark>,
 ) -> Result<(StatusCode, Json<ApiResponse<Mark>>), AppError> {
     let title = input.title.trim();
-    if title.is_empty() {
+    if title.is_empty() || title.chars().count() > 300 {
         return Err(AppError::bad_request(
             "invalid_title",
-            "mark title must not be empty",
+            "mark title must contain 1 to 300 characters",
         ));
     }
     input.title = title.to_owned();

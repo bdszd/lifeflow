@@ -1,9 +1,11 @@
 services:
   - type: web
-    name: lifeflow-api
+    name: lifeflow
     runtime: docker
     plan: free
     region: singapore
+    branch: main
+    autoDeployTrigger: checksPass
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /health
@@ -12,16 +14,13 @@ services:
         sync: false
       - key: DATABASE_URL_DIRECT
         sync: false
+      - key: REQUIRE_SEPARATE_DATABASE_ROLES
+        value: "true"
       - key: LIFEFLOW_ADMIN_USERNAME
         sync: false
       - key: LIFEFLOW_ADMIN_PASSWORD
         sync: false
       - key: CORS_ALLOWED_ORIGIN
-        value: https://lifeflow-web.onrender.com
-
-  - type: web
-    name: lifeflow-web
-    runtime: static
-    rootDir: apps/web
-    buildCommand: echo "Publishing LifeFlow static frontend"
-    staticPublishPath: .
+        value: https://lifeflow.onrender.com
+      - key: ENABLE_HSTS
+        value: "true"

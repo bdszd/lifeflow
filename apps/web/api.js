@@ -1,12 +1,7 @@
 (() => {
   const configuredBase = (window.LIFEFLOW_API_BASE || "").trim();
   const isLocalDevelopment = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-  const baseUrl = (configuredBase || (isLocalDevelopment ? "http://127.0.0.1:8080" : "")).replace(/\/$/, "");
-  const AUTH_TOKEN_KEY = "lifeflow.auth.token";
-  const getAccessToken = () => sessionStorage.getItem(AUTH_TOKEN_KEY);
-  const setAccessToken = token => sessionStorage.setItem(AUTH_TOKEN_KEY, token);
-  const clearAccessToken = () => sessionStorage.removeItem(AUTH_TOKEN_KEY);
-  const hasAccessToken = () => Boolean(getAccessToken());
+  const baseUrl = (configuredBase || (isLocalDevelopment ? `http://${window.location.hostname}:8080` : window.location.origin)).replace(/\/$/, "");
   const notifyAuthRequired = () => window.dispatchEvent(new CustomEvent("lifeflow:auth-required"));
 
   async function request(path, options = {}) {
@@ -18,13 +13,13 @@
     let response;
     try {
       response = await fetch(`${baseUrl}${path}`, {
-      ...options,
-      headers: {
-        Accept: "application/json",
-        ...(getAccessToken() ? {Authorization:`Bearer ${getAccessToken()}`} : {}),
-        ...(options.body ? {"Content-Type":"application/json"} : {}),
-        ...(options.headers || {})
-      }
+        ...options,
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+          ...(options.body ? {"Content-Type":"application/json"} : {}),
+          ...(options.headers || {})
+        }
       });
     } catch (cause) {
       const error = new Error("暂时无法连接 LifeFlow 服务，请检查网络或稍后重试。");
@@ -33,22 +28,21 @@
     }
     const payload = await response.json().catch(() => null);
     if (response.status === 401 && path !== "/api/auth/login") {
-      clearAccessToken();
       notifyAuthRequired();
     }
     if (!response.ok) {
       const error = new Error(payload?.error?.message || `API 请求失败（HTTP ${response.status}）`);
       error.status = response.status;
+      const retryAfter = response.headers.get("Retry-After");
+      if (retryAfter && /^\d+$/.test(retryAfter)) error.retryAfterSeconds = Number(retryAfter);
+      error.code = payload?.error?.code;
       throw error;
     }
     return payload;
   }
 
   async function login(username, password) {
-    const payload = await request("/api/auth/login", {method:"POST", body:JSON.stringify({username, password})});
-    if (!payload?.access_token) throw new Error("登录响应缺少访问凭证");
-    setAccessToken(payload.access_token);
-    return payload;
+    return request("/api/auth/login", {method:"POST", body:JSON.stringify({username, password})});
   }
 
   async function getCurrentUser() {
@@ -56,7 +50,6 @@
   }
 
   async function validateSession() {
-    if (!hasAccessToken()) return false;
     try {
       await getCurrentUser();
       return true;
@@ -67,13 +60,11 @@
   }
 
   async function logout() {
-    try { await request("/api/auth/logout", {method:"POST"}); }
-    finally { clearAccessToken(); }
+    await request("/api/auth/logout", {method:"POST"});
   }
 
   async function changePassword(current_password, new_password) {
     await request("/api/auth/password", {method:"PUT", body:JSON.stringify({current_password, new_password})});
-    clearAccessToken();
   }
 
   async function listAll(path, params = {}) {
@@ -91,137 +82,43 @@
     return rows;
   }
 
-  async function listActivities() {
-    return listAll("/api/activities");
-  }
-
+  async function listActivities() { return listAll("/api/activities"); }
   async function listActivitiesForDate(date) {
     const [year, month, day] = date.split("-").map(Number);
     const start = new Date(year, month - 1, day, 0, 0, 0, 0);
     const nextDay = new Date(year, month - 1, day + 1, 0, 0, 0, 0);
     return listAll("/api/activities", {from:start.toISOString(), to:nextDay.toISOString()});
   }
-
-  async function listProjects(includeArchived = true) {
-    return listAll("/api/projects", includeArchived ? {include_archived:"true"} : {});
-  }
-
-  async function listTags() {
-    return listAll("/api/projects/tags");
-  }
-
-  async function createTag(name) {
-    const payload = await request("/api/projects/tags", {method:"POST", body:JSON.stringify({name})});
-    return payload.data;
-  }
-
-  async function deleteTag(id) {
-    await request(`/api/projects/tags/${encodeURIComponent(id)}`, {method:"DELETE"});
-  }
-
-  async function reorderProjects(projectIds) {
-    await request("/api/projects/reorder", {method:"PUT", body:JSON.stringify({project_ids:projectIds})});
-  }
-
-  async function listProjectOutlineVersions(id) {
-    return listAll(`/api/projects/${encodeURIComponent(id)}/outline-versions`);
-  }
-
-  async function createProjectOutlineVersion(id) {
-    const payload = await request(`/api/projects/${encodeURIComponent(id)}/outline-versions`, {method:"POST"});
-    return payload.data;
-  }
-
+  async function listProjects(includeArchived = true) { return listAll("/api/projects", includeArchived ? {include_archived:"true"} : {}); }
+  async function listTags() { return listAll("/api/projects/tags"); }
+  async function createTag(name) { const payload = await request("/api/projects/tags", {method:"POST", body:JSON.stringify({name})}); return payload.data; }
+  async function deleteTag(id) { await request(`/api/projects/tags/${encodeURIComponent(id)}`, {method:"DELETE"}); }
+  async function reorderProjects(projectIds) { await request("/api/projects/reorder", {method:"PUT", body:JSON.stringify({project_ids:projectIds})}); }
+  async function listProjectOutlineVersions(id) { return listAll(`/api/projects/${encodeURIComponent(id)}/outline-versions`); }
+  async function createProjectOutlineVersion(id) { const payload = await request(`/api/projects/${encodeURIComponent(id)}/outline-versions`, {method:"POST"}); return payload.data; }
   async function updateProjectOutlineVersion(id, version, content) {
-    const payload = await request(`/api/projects/${encodeURIComponent(id)}/outline-versions/${version}`, {
-      method:"PUT",
-      body:JSON.stringify({content})
-    });
+    const payload = await request(`/api/projects/${encodeURIComponent(id)}/outline-versions/${version}`, {method:"PUT", body:JSON.stringify({content})});
     return payload.data;
   }
+  async function getProject(id) { const payload = await request(`/api/projects/${encodeURIComponent(id)}`); return payload.data; }
+  async function createProject(input) { const payload = await request("/api/projects", {method:"POST", body:JSON.stringify(input)}); return payload.data; }
+  async function updateProject(id, input) { const payload = await request(`/api/projects/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)}); return payload.data; }
+  async function archiveProject(id) { const payload = await request(`/api/projects/${encodeURIComponent(id)}/archive`, {method:"POST"}); return payload.data; }
+  async function restoreProject(id) { const payload = await request(`/api/projects/${encodeURIComponent(id)}/restore`, {method:"POST"}); return payload.data; }
+  async function listActivitiesForProject(id) { return listAll("/api/activities", {project_id:id}); }
+  async function listMarks() { return listAll("/api/marks"); }
+  async function listMarksForProject(id) { return listAll("/api/marks", {project_id:id}); }
+  async function listDeletedActivities() { return listAll("/api/activities", {include_deleted:"true"}); }
+  async function listDeletedMarks() { return listAll("/api/marks", {include_deleted:"true"}); }
+  async function createMark(input) { const payload = await request("/api/marks", {method:"POST", body:JSON.stringify(input)}); return payload.data; }
+  async function updateMark(id, input) { const payload = await request(`/api/marks/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)}); return payload.data; }
+  async function deleteMark(id) { const payload = await request(`/api/marks/${encodeURIComponent(id)}`, {method:"DELETE"}); return payload.data; }
+  async function restoreMark(id) { const payload = await request(`/api/marks/${encodeURIComponent(id)}/restore`, {method:"POST"}); return payload.data; }
+  async function deleteActivity(id) { const payload = await request(`/api/activities/${encodeURIComponent(id)}`, {method:"DELETE"}); return payload.data; }
+  async function restoreActivity(id) { const payload = await request(`/api/activities/${encodeURIComponent(id)}/restore`, {method:"POST"}); return payload.data; }
+  async function getActivity(id) { const payload = await request(`/api/activities/${encodeURIComponent(id)}`); return payload.data; }
+  async function updateActivity(id, input) { const payload = await request(`/api/activities/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)}); return payload.data; }
+  async function createActivity(input) { const payload = await request("/api/activities", {method:"POST", body:JSON.stringify(input)}); return payload.data; }
 
-  async function getProject(id) {
-    const payload = await request(`/api/projects/${encodeURIComponent(id)}`);
-    return payload.data;
-  }
-
-  async function createProject(input) {
-    const payload = await request("/api/projects", {method:"POST", body:JSON.stringify(input)});
-    return payload.data;
-  }
-
-  async function updateProject(id, input) {
-    const payload = await request(`/api/projects/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)});
-    return payload.data;
-  }
-
-  async function archiveProject(id) {
-    const payload = await request(`/api/projects/${encodeURIComponent(id)}/archive`, {method:"POST"});
-    return payload.data;
-  }
-
-  async function restoreProject(id) {
-    const payload = await request(`/api/projects/${encodeURIComponent(id)}/restore`, {method:"POST"});
-    return payload.data;
-  }
-
-  async function listActivitiesForProject(id) {
-    return listAll("/api/activities", {project_id:id});
-  }
-
-  async function listMarks() {
-    return listAll("/api/marks");
-  }
-
-  async function listMarksForProject(id) {
-    return listAll("/api/marks", {project_id:id});
-  }
-
-  async function listDeletedActivities() {
-    return listAll("/api/activities", {include_deleted:"true"});
-  }
-  async function listDeletedMarks() {
-    return listAll("/api/marks", {include_deleted:"true"});
-  }
-  async function createMark(input) {
-    const payload = await request("/api/marks", {method:"POST", body:JSON.stringify(input)});
-    return payload.data;
-  }
-
-  async function updateMark(id, input) {
-    const payload = await request(`/api/marks/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)});
-    return payload.data;
-  }
-
-  async function deleteMark(id) {
-    const payload = await request(`/api/marks/${encodeURIComponent(id)}`, {method:"DELETE"});
-    return payload.data;
-  }
-  async function restoreMark(id) {
-    const payload = await request(`/api/marks/${encodeURIComponent(id)}/restore`, {method:"POST"});
-    return payload.data;
-  }
-  async function deleteActivity(id) {
-    const payload = await request(`/api/activities/${encodeURIComponent(id)}`, {method:"DELETE"});
-    return payload.data;
-  }
-  async function restoreActivity(id) {
-    const payload = await request(`/api/activities/${encodeURIComponent(id)}/restore`, {method:"POST"});
-    return payload.data;
-  }
-  async function getActivity(id) {
-    const payload = await request(`/api/activities/${encodeURIComponent(id)}`);
-    return payload.data;
-  }
-  async function updateActivity(id, input) {
-    const payload = await request(`/api/activities/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)});
-    return payload.data;
-  }
-
-  async function createActivity(input) {
-    const payload = await request("/api/activities", {method:"POST", body:JSON.stringify(input)});
-    return payload.data;
-  }
-
-  window.LifeFlowApi = {login, getCurrentUser, validateSession, hasAccessToken, logout, changePassword, clearAccessToken, listActivities, listActivitiesForDate, listProjects, listTags, createTag, deleteTag, reorderProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
+  window.LifeFlowApi = {login, getCurrentUser, validateSession, logout, changePassword, listActivities, listActivitiesForDate, listProjects, listTags, createTag, deleteTag, reorderProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
 })();

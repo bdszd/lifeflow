@@ -8,8 +8,6 @@ pub struct LoginRequest {
 
 #[derive(Debug, Serialize)]
 pub struct LoginResponse {
-    pub access_token: String,
-    pub token_type: &'static str,
     pub expires_at: chrono::DateTime<chrono::Utc>,
 }
 

@@ -17,8 +17,8 @@ pub async fn update(
     Json(mut input): Json<UpdateActivity>,
 ) -> Result<Json<ApiResponse<Activity>>, AppError> {
     let title = input.title.trim();
-    if title.is_empty() {
-        return Err(AppError::bad_request("invalid_title", "activity title must not be empty"));
+    if title.is_empty() || title.chars().count() > 300 {
+        return Err(AppError::bad_request("invalid_title", "activity title must contain 1 to 300 characters"));
     }
     input.title = title.to_owned();
 

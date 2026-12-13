@@ -1,6 +1,6 @@
 # HTTP API Contract v1
 
-All endpoints are currently unauthenticated development endpoints. Do not expose them publicly until authentication and authorization are implemented.
+All `/api/projects`, `/api/activities`, `/api/marks`, and authenticated `/api/auth` endpoints require a valid `lifeflow_session` HttpOnly cookie. The public endpoints are `GET /health` and `POST /api/auth/login`. The login response sets the session cookie; the browser must use credentialed requests (`credentials: include`). The API validates the exact configured frontend `Origin` on state-changing requests.
 
 ## Success envelopes
 
