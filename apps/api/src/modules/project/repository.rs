@@ -109,7 +109,7 @@ impl ProjectRepository {
         Self::lock_project_order(&mut tx).await?;
         let project = sqlx::query_as::<_, Project>(
             "UPDATE projects SET
-             sort_order=CASE WHEN NOT $2 THEN COALESCE((SELECT MAX(sort_order)+1 FROM projects WHERE archived_at IS NULL),0) ELSE sort_order END,
+             sort_order=CASE WHEN NOT $2 AND archived_at IS NOT NULL THEN COALESCE((SELECT MAX(sort_order)+1 FROM projects WHERE archived_at IS NULL),0) ELSE sort_order END,
              archived_at=CASE WHEN $2 THEN COALESCE(archived_at,NOW()) ELSE NULL END,
              updated_at=NOW() WHERE id=$1
              RETURNING id,name,description,outline,created_at,updated_at,archived_at,sort_order,
