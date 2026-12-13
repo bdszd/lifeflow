@@ -24,7 +24,7 @@ impl ProjectRepository {
                     COALESCE(ARRAY(SELECT pt.tag_id FROM project_tags pt WHERE pt.project_id=p.id ORDER BY pt.created_at,pt.tag_id), ARRAY[]::uuid[]) AS tags
              FROM projects p
              WHERE ($1::boolean OR p.archived_at IS NULL)
-             ORDER BY p.sort_order ASC, p.created_at ASC
+             ORDER BY p.sort_order ASC, p.created_at ASC, p.id ASC
              LIMIT $2 OFFSET $3"
         )
         .bind(include_archived).bind(limit).bind(offset)
@@ -106,7 +106,7 @@ impl ProjectRepository {
     pub async fn reorder(&self, project_ids: Vec<Uuid>) -> Result<bool, Error> {
         let mut tx = self.database.pool().begin().await?;
         let active_ids = sqlx::query_scalar::<_, Uuid>(
-            "SELECT id FROM projects WHERE archived_at IS NULL ORDER BY sort_order,created_at FOR UPDATE"
+            "SELECT id FROM projects WHERE archived_at IS NULL ORDER BY sort_order,created_at,id FOR UPDATE"
         ).fetch_all(&mut *tx).await?;
         let requested: std::collections::HashSet<Uuid> = project_ids.iter().copied().collect();
         let active: std::collections::HashSet<Uuid> = active_ids.iter().copied().collect();
