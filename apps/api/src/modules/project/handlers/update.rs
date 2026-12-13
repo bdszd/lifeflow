@@ -21,7 +21,8 @@ pub async fn update(
     input.name = name.to_owned();
     let row = ProjectRepository::new(state.database)
         .update(id, input)
-        .await?
+        .await
+        .map_err(super::map_tag_reference_error)?
         .ok_or_else(|| AppError::not_found("project_not_found_or_archived", "project was not found or is archived"))?;
     Ok(Json(ApiResponse::new(row)))
 }
