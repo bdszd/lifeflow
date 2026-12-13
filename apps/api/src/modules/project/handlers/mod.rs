@@ -22,7 +22,8 @@ use crate::error::AppError;
 pub fn map_tag_reference_error(error: sqlx::Error) -> AppError {
     match &error {
         sqlx::Error::Database(database_error)
-            if database_error.code().as_deref() == Some("23503") =>
+            if database_error.code().as_deref() == Some("23503")
+                && database_error.constraint() == Some("project_tags_tag_id_fkey") =>
         {
             AppError::bad_request(
                 "invalid_tag_ids",
