@@ -799,7 +799,7 @@ async fn deleting_tag_serializes_with_project_tag_assignment() {
                 SELECT 1 FROM pg_stat_activity
                 WHERE state = 'active'
                   AND wait_event_type = 'Lock'
-                  AND query LIKE '%INSERT INTO project_tags%'
+                  AND query LIKE '%SELECT id FROM tags WHERE id = ANY%'
             )",
         )
         .fetch_one(database.pool())
