@@ -6,7 +6,7 @@ use crate::{
     modules::{
         activity::{model::{CreateActivity, UpdateActivity}, repository::ActivityRepository},
         mark::{model::{CreateMark, UpdateMark}, repository::MarkRepository},
-        project::{model::{CreateProject, CreateTag}, repository::ProjectRepository},
+        project::{model::{CreateProject, CreateTag, UpdateProject}, repository::ProjectRepository},
     },
 };
 use chrono::Utc;
@@ -568,4 +568,77 @@ async fn concurrent_project_creation_assigns_distinct_sort_orders() {
             .await
             .unwrap();
     }
+}
+
+#[tokio::test]
+async fn unknown_project_tag_ids_are_reported_as_bad_requests() {
+    let Ok(database_url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("skipping PostgreSQL invalid tag reference test: TEST_DATABASE_URL is not set");
+        return;
+    };
+
+    let database = Database::connect(&database_url, 4).await.unwrap();
+    database.migrate().await.unwrap();
+
+    let repository = ProjectRepository::new(database.clone());
+    let missing_tag_id = Uuid::new_v4();
+
+    let create_error = repository
+        .create(CreateProject {
+            name: format!("invalid-tag-create-{}", Uuid::new_v4()),
+            description: None,
+            outline: None,
+            tags: vec![missing_tag_id],
+        })
+        .await
+        .unwrap_err();
+
+    assert!(matches!(
+        super::project::handlers::map_tag_reference_error(create_error),
+        crate::error::AppError::BadRequest {
+            code: "invalid_tag_ids",
+            ..
+        }
+    ));
+
+    let project = repository
+        .create(CreateProject {
+            name: format!("invalid-tag-update-{}", Uuid::new_v4()),
+            description: Some("original description".into()),
+            outline: None,
+            tags: vec![],
+        })
+        .await
+        .unwrap();
+
+    let update_error = repository
+        .update(
+            project.id,
+            UpdateProject {
+                name: project.name.clone(),
+                description: Some("must not be committed".into()),
+                outline: None,
+                tags: vec![missing_tag_id],
+            },
+        )
+        .await
+        .unwrap_err();
+
+    assert!(matches!(
+        super::project::handlers::map_tag_reference_error(update_error),
+        crate::error::AppError::BadRequest {
+            code: "invalid_tag_ids",
+            ..
+        }
+    ));
+
+    let unchanged = repository.get(project.id).await.unwrap().unwrap();
+    assert_eq!(unchanged.description.as_deref(), Some("original description"));
+    assert!(unchanged.tags.is_empty());
+
+    sqlx::query("DELETE FROM projects WHERE id=$1")
+        .bind(project.id)
+        .execute(database.pool())
+        .await
+        .unwrap();
 }
