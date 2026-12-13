@@ -64,7 +64,7 @@ impl ProjectRepository {
         Self::lock_project_order(&mut tx).await?;
         let project = sqlx::query_as::<_, Project>(
             "INSERT INTO projects(name,description,outline,sort_order)
-             SELECT $1,$2,$3,COALESCE(MAX(sort_order)+1,0) FROM projects
+             SELECT $1,$2,$3,COALESCE(MAX(sort_order)+1,0) FROM projects WHERE archived_at IS NULL
              RETURNING id,name,description,outline,created_at,updated_at,archived_at,sort_order,
                        ARRAY[]::uuid[] AS tags"
         )
