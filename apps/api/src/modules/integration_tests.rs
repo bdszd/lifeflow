@@ -88,6 +88,25 @@ async fn project_activity_mark_repositories_round_trip() {
     assert!(ActivityRepository::new(database.clone()).soft_delete(deleted_activity.id).await.unwrap().is_some());
     assert!(MarkRepository::new(database.clone()).soft_delete(deleted_mark.id).await.unwrap().is_some());
 
+    // Recycle-bin queries must return only soft-deleted rows, never active records.
+    let deleted_activities = ActivityRepository::new(database.clone())
+        .list(Some(project.id), None, None, true, 100, 0).await.unwrap();
+    assert_eq!(deleted_activities.len(), 1);
+    assert_eq!(deleted_activities[0].id, deleted_activity.id);
+    let active_activities = ActivityRepository::new(database.clone())
+        .list(Some(project.id), None, None, false, 100, 0).await.unwrap();
+    assert_eq!(active_activities.len(), 1);
+    assert_eq!(active_activities[0].id, activity.id);
+
+    let deleted_marks = MarkRepository::new(database.clone())
+        .list(Some(project.id), true, 100, 0).await.unwrap();
+    assert_eq!(deleted_marks.len(), 1);
+    assert_eq!(deleted_marks[0].id, deleted_mark.id);
+    let active_marks = MarkRepository::new(database.clone())
+        .list(Some(project.id), false, 100, 0).await.unwrap();
+    assert_eq!(active_marks.len(), 1);
+    assert_eq!(active_marks[0].id, mark.id);
+
     // Archiving changes management state, not historical data or associations.
     let archived = projects.set_archived(project.id, true).await.unwrap().unwrap();
     assert!(archived.archived_at.is_some());
