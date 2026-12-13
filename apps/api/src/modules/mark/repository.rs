@@ -31,9 +31,9 @@ impl MarkRepository {
     async fn mark_project_id(
         tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
         mark_id: Uuid,
-        deleted: bool,
+        currently_active: bool,
     ) -> Result<Option<Uuid>, sqlx::Error> {
-        let query = if deleted {
+        let query = if currently_active {
             "SELECT project_id FROM marks WHERE id=$1 AND deleted_at IS NULL"
         } else {
             "SELECT project_id FROM marks WHERE id=$1 AND deleted_at IS NOT NULL"
@@ -126,7 +126,7 @@ impl MarkRepository {
         input: Option<UpdateMark>,
     ) -> Result<Option<Mark>, sqlx::Error> {
         let mut tx = self.database.pool().begin().await?;
-        let Some(project_id) = Self::mark_project_id(&mut tx, id, !active_row).await? else {
+        let Some(project_id) = Self::mark_project_id(&mut tx, id, active_row).await? else {
             tx.rollback().await?;
             return Ok(None);
         };
