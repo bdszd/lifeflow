@@ -153,7 +153,24 @@
       <fieldset id="project-tags-field" class="project-tags-field" hidden><legend>选择标签</legend><div id="project-tag-options" class="tag-options"></div></fieldset>
       <label id="activity-field" hidden>关联活动（可选）<select id="record-activity"></select></label>
       <label id="content-field">内容<textarea id="record-content" rows="4" placeholder="可以先留空，之后再补充。"></textarea></label>
-      <div class="form-row" id="time-fields"><label>开始时间<input id="record-start" type="datetime-local"></label><label>结束时间<input id="record-end" type="datetime-local"></label></div>
+      <div class="time-picker-fields" id="time-fields">
+        <div class="time-picker-group">
+          <span class="time-picker-label">开始时间</span>
+          <div class="time-picker-controls">
+            <input id="record-start-date" type="date" aria-label="开始日期">
+            <select id="record-start-hour" aria-label="开始小时"></select><span>:</span><select id="record-start-minute" aria-label="开始分钟"></select>
+          </div>
+          <input id="record-start" type="datetime-local" hidden>
+        </div>
+        <div class="time-picker-group">
+          <span class="time-picker-label">结束时间</span>
+          <div class="time-picker-controls">
+            <input id="record-end-date" type="date" aria-label="结束日期">
+            <select id="record-end-hour" aria-label="结束小时"></select><span>:</span><select id="record-end-minute" aria-label="结束分钟"></select>
+          </div>
+          <input id="record-end" type="datetime-local" hidden>
+        </div>
+      </div>
       <label id="mark-date-field" hidden>节点日期<input id="record-marked" type="date"></label>
       <div class="dialog-actions"><button type="button" class="secondary-button" data-close>取消</button><button type="submit" class="primary-button">保存</button></div>
       <p class="form-hint" id="record-form-hint">活动将保存到后端数据库。</p>
