@@ -1282,7 +1282,7 @@ document.addEventListener("click", event => {
     return;
   }
   const pageButton = event.target.closest("[data-page]");
-  if (pageButton) { event.preventDefault(); showPage(pageButton.dataset.page); return; }
+  if (pageButton) { event.preventDefault(); showPage(pageButton.dataset.page); setMobileNavOpen(false); return; }
   const actionButton = event.target.closest("[data-action]");
   if (actionButton) { $("#item-menu").hidden=true; openDialog(actionButton.dataset.action.replace("new-", ""), actionButton.dataset.projectId || selectedProjectId); return; }
   const createVersion=event.target.closest("[data-create-outline-version]");if(createVersion){const p=projectById(selectedProjectId);if(!p||p.archived_at)return;if(!backendProjectIds.has(p.id)){alert("项目尚未连接后端，暂时无法创建脉络版本。");return;}createVersion.disabled=true;window.LifeFlowApi.createProjectOutlineVersion(p.id).then(next=>{const row={version:next.version,content:next.content,created_at:next.created_at,updated_at:next.updated_at};p.outline_versions=[row,...ensureProjectOutlineVersions(p).filter(v=>v.version!==row.version)];p.current_outline_version=row.version;p.selected_outline_version=row.version;p.outline=row.content;renderProjectDetail();openOutlineEditor(p,row,true);}).catch(error=>alert(error.message||"创建脉络版本失败")).finally(()=>{createVersion.disabled=false;});return;}
