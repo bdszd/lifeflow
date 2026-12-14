@@ -22,6 +22,11 @@ pub async fn update(
     }
     input.title = title.to_owned();
 
+    input.note = input.note.map(|note| note.trim().to_owned()).filter(|note| !note.is_empty());
+    if input.note.as_ref().is_some_and(|note| note.chars().count() > 20_000) {
+        return Err(AppError::bad_request("invalid_note", "activity note must not exceed 20000 characters"));
+    }
+
     if !validate_time_range(input.start_at.as_ref(), input.end_at.as_ref()) {
         return Err(AppError::bad_request(
             "invalid_time_range",
