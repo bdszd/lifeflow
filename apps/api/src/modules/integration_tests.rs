@@ -44,6 +44,7 @@ async fn project_activity_mark_repositories_round_trip() {
             project_id: Some(project.id),
             title: "repository round trip".into(),
             content: None,
+            note: None,
             start_at: Some(Utc::now()),
             end_at: None,
         })
@@ -74,6 +75,7 @@ async fn project_activity_mark_repositories_round_trip() {
             project_id: Some(project.id),
             title: "deleted activity".into(),
             content: None,
+            note: None,
             start_at: None,
             end_at: None,
         }).await.unwrap().unwrap();
@@ -123,12 +125,14 @@ async fn project_activity_mark_repositories_round_trip() {
         project_id: Some(project.id),
         title: "must not be created in archived project".into(),
         content: None,
+        note: None,
         start_at: None,
         end_at: None,
     }).await.unwrap().is_none());
     assert!(activities_repo.update(activity.id, UpdateActivity {
         title: "must not be editable while archived".into(),
         content: None,
+        note: None,
         start_at: None,
         end_at: None,
     }).await.unwrap().is_none());
