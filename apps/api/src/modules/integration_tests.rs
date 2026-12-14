@@ -466,6 +466,7 @@ async fn archival_serializes_concurrent_activity_and_mark_creation() {
                 project_id: Some(project.id),
                 title: "concurrent activity".into(),
                 content: None,
+                note: None,
                 start_at: None,
                 end_at: None,
             })
