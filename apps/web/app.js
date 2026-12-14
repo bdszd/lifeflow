@@ -1358,3 +1358,19 @@ $("#activity-back").addEventListener("click", () => showPage(activityReturnPage)
 $("#mark-back").addEventListener("click", () => showPage(markReturnPage));
 $("#today-label").textContent = new Date().toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
 renderToday();
+
+// Collapsible left navigation on narrow screens.
+const mobileMenuToggle = document.getElementById("mobile-menu-toggle");
+const mobileNavBackdrop = document.getElementById("mobile-nav-backdrop");
+function setMobileNavOpen(open) {
+  document.body.classList.toggle("mobile-nav-open", open);
+  mobileMenuToggle?.setAttribute("aria-expanded", String(open));
+  mobileMenuToggle?.setAttribute("aria-label", open ? "关闭导航菜单" : "打开导航菜单");
+}
+mobileMenuToggle?.addEventListener("click", () => {
+  setMobileNavOpen(!document.body.classList.contains("mobile-nav-open"));
+});
+mobileNavBackdrop?.addEventListener("click", () => setMobileNavOpen(false));
+window.addEventListener("keydown", event => {
+  if (event.key === "Escape") setMobileNavOpen(false);
+});
