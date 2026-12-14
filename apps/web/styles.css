@@ -1788,3 +1788,42 @@ body{
 .logout-button{width:100%;justify-content:flex-start;color:#7b8490;font-size:13px}
 .logout-button:hover{color:#34485a;background:rgba(190,205,218,.16)}
 .logout-button:disabled{opacity:.55;cursor:wait}
+
+
+/* Mobile navigation: keep the menu on the left and make it collapsible. */
+.mobile-menu-toggle,.mobile-nav-backdrop{display:none}
+@media(max-width:700px){
+  .mobile-menu-toggle{
+    display:grid;place-items:center;flex:none;width:38px;height:38px;margin-right:12px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);
+    font-size:19px;line-height:1;
+  }
+  .topbar{justify-content:flex-start;gap:0}
+  .breadcrumb{min-width:0;flex:1}
+  .sidebar{
+    inset:0 auto 0 0;width:min(280px,82vw);height:100dvh;
+    padding:26px 18px max(20px,env(safe-area-inset-bottom));
+    border-right:1px solid var(--line);border-top:0;border-radius:0 16px 16px 0;
+    display:flex;transform:translateX(-105%);transition:transform .22s ease;
+    box-shadow:none;z-index:30;
+  }
+  .sidebar .brand{display:flex;justify-content:flex-start;margin:0 0 38px 8px}
+  .sidebar .brand>span:last-child{display:inline}
+  .sidebar .main-nav{display:grid;align-items:initial;justify-content:initial;gap:5px;height:auto}
+  .sidebar .nav-item{
+    flex:initial;min-height:46px;height:46px;padding:0 12px;flex-direction:row;
+    justify-content:flex-start;gap:12px;font-size:14px;border-radius:9px;
+  }
+  .sidebar .nav-icon{width:20px;font-size:18px;line-height:1.2}
+  .sidebar .sidebar-bottom{display:block;margin-top:auto}
+  .sidebar .storage-note{justify-content:flex-start;padding:13px 8px}
+  .sidebar .profile{justify-content:flex-start;padding:16px 7px 2px}
+  .sidebar .profile>span:last-child{display:block}
+  body.mobile-nav-open .sidebar{transform:translateX(0);box-shadow:12px 0 40px rgba(25,30,40,.12)}
+  .mobile-nav-backdrop{
+    display:block;position:fixed;inset:0;z-index:29;border:0;padding:0;
+    background:rgba(20,24,30,.28);opacity:0;pointer-events:none;transition:opacity .22s ease;
+  }
+  body.mobile-nav-open .mobile-nav-backdrop{opacity:1;pointer-events:auto}
+  .main-area{margin:0;width:100%;padding:0 18px 56px}
+}
