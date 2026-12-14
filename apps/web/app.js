@@ -795,7 +795,7 @@ function beginInlineEdit(el,event){
  el.dataset.originalValue=String(item[field]||"");
  if(!item[field])el.textContent="";
  el.contentEditable="true";el.setAttribute("role","textbox");
- el.setAttribute("aria-multiline",["description","outline","content","reflection"].includes(field)?"true":"false");
+ el.setAttribute("aria-multiline",["description","outline","content","note","reflection"].includes(field)?"true":"false");
  el.classList.add("is-inline-editing");el.focus();
  try{const range=document.caretRangeFromPoint?.(event.clientX,event.clientY);if(range){const selection=getSelection();selection.removeAllRanges();selection.addRange(range);}else{const range=document.createRange();range.selectNodeContents(el);range.collapse(false);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);}}catch{}
 }
@@ -810,7 +810,7 @@ async function finishInlineEdit(el,save=true){
     const updated=await window.LifeFlowApi.updateActivity(id,{
       title:field==="title"?value:item.title,
       content:field==="content"?(value||null):(item.content||null),
-      note:item.note||null,
+      note:field==="note"?(value||null):(item.note||null),
       start_at:item.start_at,end_at:item.end_at
     });
     Object.assign(item,updated);
