@@ -9,6 +9,7 @@ pub struct Activity {
     pub project_id: Option<Uuid>,
     pub title: String,
     pub content: Option<String>,
+    pub note: Option<String>,
     pub start_at: Option<DateTime<Utc>>,
     pub end_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
@@ -21,6 +22,7 @@ pub struct CreateActivity {
     pub project_id: Option<Uuid>,
     pub title: String,
     pub content: Option<String>,
+    pub note: Option<String>,
     pub start_at: Option<DateTime<Utc>>,
     pub end_at: Option<DateTime<Utc>>,
 }
@@ -29,6 +31,7 @@ pub struct CreateActivity {
 pub struct UpdateActivity {
     pub title: String,
     pub content: Option<String>,
+    pub note: Option<String>,
     pub start_at: Option<DateTime<Utc>>,
     pub end_at: Option<DateTime<Utc>>,
 }
