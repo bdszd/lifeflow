@@ -514,7 +514,7 @@ function renderActivityDetail() {
   $("#activity-detail-content").innerHTML = `
     <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1 ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="title"`}>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}${archived?" · 已归档":""}</p></div>${readOnly?`<span class="archive-readonly-label">档案室 · 只读</span>`:`<div class="detail-actions"><button class="icon-action danger" data-delete-direct="activity" data-id="${activity.id}" aria-label="删除活动" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button></div>`}</div>
     <div class="activity-detail-meta"><div><span>日期</span><strong>${dateText(activity.start_at)}</strong></div><div><span>开始</span><strong>${timeText(activity.start_at)}</strong></div><div><span>结束</span><strong>${timeText(activity.end_at)}</strong></div>${readOnly?"":`<button class="secondary-button" data-edit="correction" data-id="${activity.id}">纠正归档记录</button>`}</div>
-    <section class="project-outline"><h2>活动内容</h2><p ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="content"`}>${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p>${readOnly?"":`<button type="button" class="secondary-button" data-edit="activity" data-id="${activity.id}">编辑时间与内容</button>`}</section>
+    <section class="project-outline"><h2>活动内容</h2><p ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="content"`}>${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p>${activity.note?`<div class="activity-note"><h3>Note</h3><p>${escapeHtml(activity.note)}</p></div>`:""}${readOnly?"":`<button type="button" class="secondary-button" data-edit="activity" data-id="${activity.id}">编辑时间、内容与 Note</button>`}</section>
     ${apiBacked?"":`<section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2></div><p ${archived?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="reflection"`}>${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>`}
 `;
   $("#activity-back").textContent = activityReturnPage === "project-detail" ? "← 返回项目" : activityReturnPage === "today" ? "← 返回当天" : "← 返回";
@@ -809,6 +809,7 @@ async function finishInlineEdit(el,save=true){
     const updated=await window.LifeFlowApi.updateActivity(id,{
       title:field==="title"?value:item.title,
       content:field==="content"?(value||null):(item.content||null),
+      note:item.note||null,
       start_at:item.start_at,end_at:item.end_at
     });
     Object.assign(item,updated);
@@ -840,7 +841,7 @@ function openEdit(type,id){
  let fields="";
  if(type==="project")fields=editField("项目名称","name",item.name)+editField("项目描述","description",item.description,"textarea")+`<fieldset class="edit-project-tags"><legend>项目标签</legend><div class="tag-options">${tags.map(tag=>`<label class="tag-option"><input type="checkbox" name="project_tags" value="${tag.id}" ${(item.tags||[]).includes(tag.id)?"checked":""}><span>${escapeHtml(tag.name)}</span></label>`).join("")||"暂无可选标签"}</div></fieldset>`;
  if(type==="reflection")fields=editField("我的心得","reflection",item.reflection,"textarea");
- if(type==="activity")fields=editField("活动标题","title",item.title)+editField("活动内容","content",item.content,"textarea")+editField("开始时间","start_at",item.start_at?new Date(item.start_at).toISOString().slice(0,16):"","datetime-local")+editField("结束时间","end_at",item.end_at?new Date(item.end_at).toISOString().slice(0,16):"","datetime-local");
+ if(type==="activity")fields=editField("活动标题","title",item.title)+editField("活动内容","content",item.content,"textarea")+editField("Note","note",item.note,"textarea")+editField("开始时间","start_at",item.start_at?new Date(item.start_at).toISOString().slice(0,16):"","datetime-local")+editField("结束时间","end_at",item.end_at?new Date(item.end_at).toISOString().slice(0,16):"","datetime-local");
  if(type==="correction")fields=editField("事项标题","title",item.title)+editField("所属项目","project_id",item.project_id)+editField("开始时间","start_at",item.start_at,"datetime-local")+editField("结束时间","end_at",item.end_at,"datetime-local");
  if(type==="mark")fields=editField("节点标题","title",item.title)+editField("节点内容","content",item.content,"textarea")+editField("节点日期","marked_at",item.marked_at,"date");
  $("#edit-title").textContent=type==="reflection"?"补充心得":type==="correction"?"纠正归档记录":type==="activity"?"编辑活动记录":type==="project"?"编辑项目":"编辑重要节点";
@@ -870,7 +871,7 @@ $("#edit-form").addEventListener("submit",async e=>{
   if(start_at&&end_at&&new Date(end_at)<new Date(start_at)){alert("结束时间不能早于开始时间");return;}
   if(backendProjectIds.has(item.project_id)||timelineActivities.some(row=>row.id===item.id)){
     try{
-      const updated=await window.LifeFlowApi.updateActivity(item.id,{title,content:String(form.get("content")||"").trim()||null,start_at,end_at});
+      const updated=await window.LifeFlowApi.updateActivity(item.id,{title,content:String(form.get("content")||"").trim()||null,note:String(form.get("note")||"").trim()||null,start_at,end_at});
       Object.assign(item,updated);
       timelineActivities=timelineActivities.map(row=>row.id===item.id?updated:row);
       $("#edit-dialog").close();showPage(currentPage);
@@ -1139,6 +1140,7 @@ function openDialog(type, projectId = null, activityId = null) {
   $("#project-field").hidden = !isActivity && !isMark;
   $("#activity-field").hidden = !isMark;
   $("#content-field").hidden = false;
+  $("#note-field").hidden = !isActivity;
   $("#time-fields").hidden = !isActivity;
   $("#mark-date-field").hidden = !isMark;
   $("#record-project").required = isActivity || isMark;
@@ -1173,6 +1175,7 @@ $("#record-form").addEventListener("submit", async event => {
   const type = $("#record-type").value;
   const title = $("#record-title").value.trim();
   const content = $("#record-content").value.trim();
+  const note = $("#record-note").value.trim();
   const id = crypto.randomUUID();
   const hint = $("#record-form-hint");
   hint.classList.remove("form-hint-error");
@@ -1201,6 +1204,7 @@ $("#record-form").addEventListener("submit", async event => {
         project_id:projectId,
         title,
         content:content || null,
+        note:note || null,
         start_at:toTimestamp($("#record-start").value),
         end_at:toTimestamp($("#record-end").value)
       });
