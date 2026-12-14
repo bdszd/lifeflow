@@ -1,1 +1,0 @@
-ALTER TABLE activities ADD COLUMN note TEXT;
