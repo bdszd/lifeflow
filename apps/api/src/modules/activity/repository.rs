@@ -51,7 +51,7 @@ impl ActivityRepository {
         offset: i64,
     ) -> Result<Vec<Activity>, sqlx::Error> {
         sqlx::query_as::<_, Activity>(
-            "SELECT id,project_id,title,content,start_at,end_at,created_at,updated_at,deleted_at
+            "SELECT id,project_id,title,content,note,start_at,end_at,created_at,updated_at,deleted_at
              FROM activities
              WHERE ($1::uuid IS NULL OR project_id = $1)
                AND ($2::timestamptz IS NULL OR start_at >= $2)
@@ -73,7 +73,7 @@ impl ActivityRepository {
 
     pub async fn get(&self, id: Uuid) -> Result<Option<Activity>, sqlx::Error> {
         sqlx::query_as::<_, Activity>(
-            "SELECT id,project_id,title,content,start_at,end_at,created_at,updated_at,deleted_at
+            "SELECT id,project_id,title,content,note,start_at,end_at,created_at,updated_at,deleted_at
              FROM activities WHERE id = $1 AND deleted_at IS NULL",
         )
         .bind(id)
@@ -92,13 +92,14 @@ impl ActivityRepository {
         }
 
         let row = sqlx::query_as::<_, Activity>(
-            "INSERT INTO activities(project_id,title,content,start_at,end_at)
-             VALUES($1,$2,$3,$4,$5)
-             RETURNING id,project_id,title,content,start_at,end_at,created_at,updated_at,deleted_at",
+            "INSERT INTO activities(project_id,title,content,note,start_at,end_at)
+             VALUES($1,$2,$3,$4,$5,$6)
+             RETURNING id,project_id,title,content,note,start_at,end_at,created_at,updated_at,deleted_at",
         )
         .bind(input.project_id)
         .bind(input.title)
         .bind(input.content)
+        .bind(input.note)
         .bind(input.start_at)
         .bind(input.end_at)
         .fetch_one(&mut *tx)
@@ -128,13 +129,14 @@ impl ActivityRepository {
 
         let row = sqlx::query_as::<_, Activity>(
             "UPDATE activities
-             SET title=$2,content=$3,start_at=$4,end_at=$5,updated_at=NOW()
+             SET title=$2,content=$3,note=$4,start_at=$5,end_at=$6,updated_at=NOW()
              WHERE id=$1 AND deleted_at IS NULL
-             RETURNING id,project_id,title,content,start_at,end_at,created_at,updated_at,deleted_at",
+             RETURNING id,project_id,title,content,note,start_at,end_at,created_at,updated_at,deleted_at",
         )
         .bind(id)
         .bind(input.title)
         .bind(input.content)
+        .bind(input.note)
         .bind(input.start_at)
         .bind(input.end_at)
         .fetch_optional(&mut *tx)
@@ -203,10 +205,10 @@ impl ActivityRepository {
 
         let query = if deleted {
             "UPDATE activities SET deleted_at=NOW(),updated_at=NOW() WHERE id=$1 AND deleted_at IS NULL
-             RETURNING id,project_id,title,content,start_at,end_at,created_at,updated_at,deleted_at"
+             RETURNING id,project_id,title,content,note,start_at,end_at,created_at,updated_at,deleted_at"
         } else {
             "UPDATE activities SET deleted_at=NULL,updated_at=NOW() WHERE id=$1 AND deleted_at IS NOT NULL
-             RETURNING id,project_id,title,content,start_at,end_at,created_at,updated_at,deleted_at"
+             RETURNING id,project_id,title,content,note,start_at,end_at,created_at,updated_at,deleted_at"
         };
         let row = sqlx::query_as::<_, Activity>(query)
             .bind(id)

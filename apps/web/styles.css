@@ -1788,3 +1788,232 @@ body{
 .logout-button{width:100%;justify-content:flex-start;color:#7b8490;font-size:13px}
 .logout-button:hover{color:#34485a;background:rgba(190,205,218,.16)}
 .logout-button:disabled{opacity:.55;cursor:wait}
+
+
+/* Mobile navigation: keep the menu on the left and make it collapsible. */
+.mobile-menu-toggle,.mobile-nav-backdrop{display:none}
+@media(max-width:700px){
+  .mobile-menu-toggle{
+    display:grid;place-items:center;flex:none;width:38px;height:38px;margin-right:12px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);
+    font-size:19px;line-height:1;
+  }
+  .topbar{justify-content:flex-start;gap:0}
+  .breadcrumb{min-width:0;flex:1}
+  .sidebar{
+    inset:0 auto 0 0;width:min(280px,82vw);height:100dvh;
+    padding:26px 18px max(20px,env(safe-area-inset-bottom));
+    border-right:1px solid var(--line);border-top:0;border-radius:0 16px 16px 0;
+    display:flex;transform:translateX(-105%);transition:transform .22s ease;
+    box-shadow:none;z-index:30;
+  }
+  .sidebar .brand{display:flex;justify-content:flex-start;margin:0 0 38px 8px}
+  .sidebar .brand>span:last-child{display:inline}
+  .sidebar .main-nav{display:grid;align-items:initial;justify-content:initial;gap:5px;height:auto}
+  .sidebar .nav-item{
+    flex:initial;min-height:46px;height:46px;padding:0 12px;flex-direction:row;
+    justify-content:flex-start;gap:12px;font-size:14px;border-radius:9px;
+  }
+  .sidebar .nav-icon{width:20px;font-size:18px;line-height:1.2}
+  .sidebar .sidebar-bottom{display:block;margin-top:auto}
+  .sidebar .storage-note{justify-content:flex-start;padding:13px 8px}
+  .sidebar .profile{justify-content:flex-start;padding:16px 7px 2px}
+  .sidebar .profile>span:last-child{display:block}
+  body.mobile-nav-open .sidebar{transform:translateX(0);box-shadow:12px 0 40px rgba(25,30,40,.12)}
+  .mobile-nav-backdrop{
+    display:block;position:fixed;inset:0;z-index:29;border:0;padding:0;
+    background:rgba(20,24,30,.28);opacity:0;pointer-events:none;transition:opacity .22s ease;
+  }
+  body.mobile-nav-open .mobile-nav-backdrop{opacity:1;pointer-events:auto}
+  .main-area{margin:0;width:100%;padding:0 18px 56px}
+}
+
+
+/* Mobile sizing pass: compact project pages while leaving the timeline untouched. */
+@media (max-width: 700px) {
+  .main-area {
+    padding: 0 16px 48px;
+  }
+  .topbar {
+    height: 56px;
+  }
+  .page {
+    padding-top: 25px;
+  }
+
+  #page-projects .projects-toolbar {
+    padding: 17px 15px 19px;
+    margin-bottom: 18px;
+    border-radius: 13px;
+  }
+  #page-projects .projects-toolbar:before {
+    left: 15px;
+    right: 15px;
+  }
+  #page-projects .page-heading {
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 0;
+  }
+  #page-projects .eyebrow {
+    font-size: 10px;
+    margin-bottom: 7px;
+  }
+  #page-projects .page-heading h1 {
+    font-size: 27px;
+    line-height: 1.2;
+  }
+  #page-projects .subheading {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  #page-projects .primary-button {
+    flex: none;
+    padding: 9px 11px;
+    font-size: 12px;
+    border-radius: 18px;
+  }
+  #page-projects .projects-grid {
+    gap: 10px;
+  }
+  #page-projects .project-card {
+    gap: 11px;
+    padding: 15px 13px;
+    border-radius: 11px;
+  }
+  #page-projects .project-symbol {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    font-size: 16px;
+  }
+  #page-projects .project-card-main strong {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  #page-projects .project-card-main small {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  #page-projects .project-card-meta {
+    margin-top: 8px;
+    font-size: 10px;
+  }
+  #page-projects .project-card-tags {
+    gap: 4px;
+    max-width: 40%;
+  }
+  #page-projects .tag-chip {
+    padding: 3px 7px;
+    font-size: 10px;
+  }
+
+  #page-project-detail .detail-back-row {
+    margin: -8px 0 16px;
+  }
+  #page-project-detail .back-button {
+    font-size: 12px;
+  }
+  #page-project-detail .detail-heading {
+    gap: 10px;
+    padding: 16px 14px 17px;
+    margin-bottom: 20px;
+    border-radius: 13px;
+  }
+  #page-project-detail .detail-heading:before {
+    left: 14px;
+    right: 14px;
+  }
+  #page-project-detail .detail-heading h1 {
+    font-size: clamp(22px, 6vw, 27px);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  #page-project-detail .detail-heading .eyebrow {
+    margin-bottom: 5px;
+    font-size: 10px;
+  }
+  #page-project-detail .detail-heading .detail-actions {
+    gap: 7px;
+  }
+  #page-project-detail .detail-heading .primary-button {
+    padding: 8px 11px;
+    font-size: 11px;
+  }
+  #page-project-detail .project-detail-tags {
+    margin-top: 8px;
+    gap: 5px;
+  }
+  #page-project-detail .project-outline {
+    padding: 17px 0;
+    margin-bottom: 20px;
+  }
+  #page-project-detail .project-outline h2,
+  #page-project-detail .section-heading h2 {
+    font-size: 14px;
+  }
+  #page-project-detail .project-outline p {
+    font-size: 12px;
+    line-height: 1.75;
+  }
+  #page-project-detail .project-detail-columns {
+    gap: 22px;
+  }
+  #page-project-detail .section-heading {
+    margin-bottom: 9px;
+  }
+  #page-project-detail .record-line {
+    padding: 11px 5px;
+    gap: 4px;
+  }
+  #page-project-detail .record-line-date,
+  #page-project-detail .record-line small {
+    font-size: 10px;
+  }
+  #page-project-detail .record-line strong {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  #page-project-detail .project-activity-section .project-calendar {
+    margin-top: 10px;
+    padding: 12px 9px;
+    border-radius: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .main-area {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+  #page-projects .project-card {
+    padding: 13px 11px;
+    gap: 9px;
+  }
+  #page-projects .project-card-tags {
+    max-width: 36%;
+  }
+  #page-projects .primary-button {
+    padding: 8px 9px;
+    font-size: 11px;
+  }
+}
+
+
+/* Exact activity time selection without the mobile clock-face picker. */
+.time-picker-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.time-picker-group{min-width:0;display:grid;gap:7px;margin:0 0 15px}
+.time-picker-label{font-size:11px;color:#424245}
+.time-picker-controls{display:flex;align-items:center;gap:5px;min-width:0}
+.time-picker-controls input[type="date"]{flex:1;min-width:0;width:100%;padding:10px 7px;font-size:12px}
+.time-picker-controls select{width:58px;flex:none;padding:10px 5px;font-size:13px;text-align:center}
+.time-picker-controls>span{color:#687b89;font-weight:700}
+@media(max-width:700px){
+ .time-picker-fields{grid-template-columns:1fr;gap:0}
+ .time-picker-group{margin-bottom:13px}
+ .time-picker-label{font-size:12px}
+ .time-picker-controls{gap:7px}
+ .time-picker-controls input[type="date"]{padding:11px 8px;font-size:13px}
+ .time-picker-controls select{width:62px;padding:11px 6px;font-size:14px}
+}

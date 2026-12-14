@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261212-cookie-session";
+        script.src = "./app.js?v=20261214-activity-note-section";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;

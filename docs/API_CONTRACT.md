@@ -64,6 +64,7 @@ Create body:
   "project_id": "<uuid>",
   "title": "Initial backend scaffold",
   "content": null,
+  "note": null,
   "start_at": "2026-12-10T14:00:00+08:00",
   "end_at": null
 }
@@ -86,11 +87,12 @@ Create body:
 
 ## Notes
 
+- Activity `note` is an optional independent free-text field, separate from the main `content`; it is returned by activity read/list APIs and accepted by create/update requests.
 - Timestamps use RFC 3339 input and PostgreSQL `TIMESTAMPTZ`.
 - List endpoints return newest relevant records first.
 - Activity date filters apply to `start_at`; `from` is inclusive and `to` is exclusive.
 - The daily timeline converts the browser's local-day start and next-day boundaries to RFC 3339 timestamps before querying (`from` inclusive, `to` exclusive), and follows pagination until all records for that day are loaded.
-- `description`, `outline`, Activity `content`, and Mark `content` may be null.
+- `description`, `outline`, Activity `content`, Activity `note`, and Mark `content` may be null.
 - Project updates and archive/restore are supported. Project deletion is intentionally not exposed; archiving preserves the project and all associated historical records.
 - Activity deletion sets `deleted_at`; it never physically deletes the row. Normal Activity list/detail queries exclude deleted rows. The recycle-bin query returns deleted rows only, and restore clears `deleted_at`.
 - A deleted Activity cannot be restored while its owning Project is archived. Archiving a Project does not delete or detach its Activities.
