@@ -1999,3 +1999,21 @@ body{
     font-size: 11px;
   }
 }
+
+
+/* Exact activity time selection without the mobile clock-face picker. */
+.time-picker-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.time-picker-group{min-width:0;display:grid;gap:7px;margin:0 0 15px}
+.time-picker-label{font-size:11px;color:#424245}
+.time-picker-controls{display:flex;align-items:center;gap:5px;min-width:0}
+.time-picker-controls input[type="date"]{flex:1;min-width:0;width:100%;padding:10px 7px;font-size:12px}
+.time-picker-controls select{width:58px;flex:none;padding:10px 5px;font-size:13px;text-align:center}
+.time-picker-controls>span{color:#687b89;font-weight:700}
+@media(max-width:700px){
+ .time-picker-fields{grid-template-columns:1fr;gap:0}
+ .time-picker-group{margin-bottom:13px}
+ .time-picker-label{font-size:12px}
+ .time-picker-controls{gap:7px}
+ .time-picker-controls input[type="date"]{padding:11px 8px;font-size:13px}
+ .time-picker-controls select{width:62px;padding:11px 6px;font-size:14px}
+}
