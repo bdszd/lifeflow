@@ -1086,6 +1086,47 @@ $("#tag-list").addEventListener("click",async event=>{
     renderTags();renderProjects();renderArchive();
   }catch(error){alert(error.message||"标签删除失败");}
 });
+
+function setupActivityTimePicker(prefix) {
+  const hour = $(`#record-${prefix}-hour`);
+  const minute = $(`#record-${prefix}-minute`);
+  if (!hour || hour.dataset.ready) return;
+  hour.innerHTML = '<option value="">时</option>' + Array.from({length:24},(_,i)=>`<option value="${String(i).padStart(2,"0")}">${String(i).padStart(2,"0")}</option>`).join("");
+  minute.innerHTML = '<option value="">分</option>' + Array.from({length:60},(_,i)=>`<option value="${String(i).padStart(2,"0")}">${String(i).padStart(2,"0")}</option>`).join("");
+  hour.dataset.ready = "true";
+  const sync = () => {
+    const date = $(`#record-${prefix}-date`).value;
+    const h = hour.value, m = minute.value;
+    $(`#record-${prefix}`).value = date && h !== "" && m !== "" ? `${date}T${h}:${m}` : "";
+  };
+  [$(`#record-${prefix}-date`),hour,minute].forEach(control=>control.addEventListener("change",sync));
+}
+function setActivityTimePicker(prefix, value) {
+  setupActivityTimePicker(prefix);
+  const date = $(`#record-${prefix}-date`);
+  const hour = $(`#record-${prefix}-hour`);
+  const minute = $(`#record-${prefix}-minute`);
+  if (value) {
+    const [day,time] = value.split("T");
+    date.value = day || "";
+    hour.value = time?.slice(0,2) || "";
+    minute.value = time?.slice(3,5) || "";
+  } else {
+    date.value = "";
+    hour.value = "";
+    minute.value = "";
+  }
+  $(`#record-${prefix}`).value = value;
+}
+function syncActivityTimePickers() {
+  ["start","end"].forEach(prefix=>{
+    const date = $(`#record-${prefix}-date`).value;
+    const hour = $(`#record-${prefix}-hour`).value;
+    const minute = $(`#record-${prefix}-minute`).value;
+    $(`#record-${prefix}`).value = date && hour !== "" && minute !== "" ? `${date}T${hour}:${minute}` : "";
+  });
+}
+
 function openDialog(type, projectId = null, activityId = null) {
   const form = $("#record-form");
   form.reset();
@@ -1112,7 +1153,8 @@ function openDialog(type, projectId = null, activityId = null) {
   if (projectId) $("#record-project").value = projectId;
   $("#record-activity").innerHTML = '<option value="">不关联具体活动</option>' + activities.filter(a => !projectId || a.project_id === projectId).map(a => `<option value="${a.id}">${escapeHtml(a.title)}</option>`).join("");
   if (activityId) $("#record-activity").value = activityId;
-  $("#record-start").value = selectedDate === today() ? "" : `${selectedDate}T09:00`;
+  setActivityTimePicker("start", selectedDate === today() ? "" : `${selectedDate}T09:00`);
+  setActivityTimePicker("end", "");
   $("#record-marked").value = selectedDate;
   if (isProject) {
     renderProjectTagOptions([]);
@@ -1127,6 +1169,7 @@ function openDialog(type, projectId = null, activityId = null) {
 }
 $("#record-form").addEventListener("submit", async event => {
   event.preventDefault();
+  syncActivityTimePickers();
   const type = $("#record-type").value;
   const title = $("#record-title").value.trim();
   const content = $("#record-content").value.trim();
