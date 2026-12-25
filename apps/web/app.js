@@ -362,18 +362,59 @@ function saveManagementDay() {
   try { localStorage.setItem(managementStorageKey(managementDayState.projectId, managementDayState.date), JSON.stringify(managementDayState)); }
   catch (error) { console.warn("保存项目管理内容失败：", error); }
 }
+let managementCalendarMonth = today().slice(0, 7);
 function renderManagementProjectDetail() {
   const project = projectById(selectedManagementProjectId);
   if (!project || project.archived_at) { showPage("management"); return; }
-  const date = today();
+  const date = managementDayState.projectId === project.id && managementDayState.date ? managementDayState.date : today();
   managementDayState = readManagementDay(project.id, date);
+  managementCalendarMonth = date.slice(0, 7);
   $("#management-detail-project-name").textContent = project.name;
-  $("#management-detail-date").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN", {
-    year: "numeric", month: "long", day: "numeric", weekday: "long"
-  });
+  $("#management-date-picker").value = date;
+  $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
   $("#management-note").value = managementDayState.note;
   $("#management-summary").value = managementDayState.summary;
   renderManagementEntries();
+  renderManagementCalendar();
+}
+function selectManagementDate(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  saveManagementDay();
+  managementDayState = readManagementDay(selectedManagementProjectId, date);
+  managementCalendarMonth = date.slice(0, 7);
+  $("#management-date-picker").value = date;
+  $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  $("#management-note").value = managementDayState.note;
+  $("#management-summary").value = managementDayState.summary;
+  renderManagementEntries();
+  renderManagementCalendar();
+}
+function managementDatesWithContent(projectId) {
+  const prefix = `lifeflow-management:${projectId}:`, dates = new Set();
+  try {
+    for (let i=0;i<localStorage.length;i++) {
+      const key=localStorage.key(i);
+      if (!key || !key.startsWith(prefix)) continue;
+      const value=JSON.parse(localStorage.getItem(key)||"null");
+      if (value && (String(value.note||"").trim() || String(value.summary||"").trim() || (Array.isArray(value.entries)&&value.entries.length))) dates.add(key.slice(prefix.length));
+    }
+  } catch(error) { console.warn("读取日历日期失败：",error); }
+  return dates;
+}
+function renderManagementCalendar() {
+  const title=$("#management-calendar-month"), days=$("#management-calendar-days");
+  if (!title || !days || !selectedManagementProjectId) return;
+  const [year,month]=managementCalendarMonth.split("-").map(Number);
+  title.textContent=new Date(year,month-1,1).toLocaleDateString("zh-CN",{year:"numeric",month:"long"});
+  const offset=new Date(year,month-1,1).getDay(), count=new Date(year,month,0).getDate();
+  const content=managementDatesWithContent(selectedManagementProjectId), selected=managementDayState.date, cells=[];
+  for(let i=0;i<offset;i++) cells.push('<span class="management-calendar-blank" aria-hidden="true"></span>');
+  for(let day=1;day<=count;day++){
+    const date=`${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+    const has=content.has(date);
+    cells.push(`<button type="button" class="management-calendar-day${date===selected?" is-selected":""}${date===today()?" is-today":""}${has?" has-content":""}" data-management-date="${date}" aria-label="${date}${has?"，有内容":""}" aria-pressed="${date===selected}">${day}<i aria-hidden="true"></i></button>`);
+  }
+  days.innerHTML=cells.join("");
 }
 function renderManagementEntries() {
   const container = $("#management-entry-list");
@@ -904,8 +945,13 @@ async function finishInlineEdit(el,save=true){
  el.contentEditable="false";el.removeAttribute("role");el.removeAttribute("aria-multiline");el.classList.remove("is-inline-editing");delete el.dataset.originalValue;
  if(save)showPage(currentPage);else el.textContent=String(item?.[field]||"");
 }
-$("#management-note").addEventListener("input", event => { managementDayState.note = event.target.value; saveManagementDay(); });
-$("#management-summary").addEventListener("input", event => { managementDayState.summary = event.target.value; saveManagementDay(); });
+$("#management-note").addEventListener("input", event => { managementDayState.note = event.target.value; saveManagementDay(); renderManagementCalendar(); });
+$("#management-summary").addEventListener("input", event => { managementDayState.summary = event.target.value; saveManagementDay(); renderManagementCalendar(); });
+$("#management-date-picker").addEventListener("change", event => selectManagementDate(event.target.value));
+$("#management-calendar-prev").addEventListener("click", () => { const [y,m]=managementCalendarMonth.split("-").map(Number); const d=new Date(y,m-2,1); managementCalendarMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; renderManagementCalendar(); });
+$("#management-calendar-next").addEventListener("click", () => { const [y,m]=managementCalendarMonth.split("-").map(Number); const d=new Date(y,m,1); managementCalendarMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; renderManagementCalendar(); });
+$("#management-calendar-days").addEventListener("click", event => { const button=event.target.closest("[data-management-date]"); if(button) selectManagementDate(button.dataset.managementDate); });
+$("#management-entry-list").addEventListener("click", event => { const button=event.target.closest("[data-remove-management-entry]"); if(!button)return; managementDayState.entries.splice(Number(button.dataset.removeManagementEntry),1); saveManagementDay(); renderManagementEntries(); renderManagementCalendar(); });
 $("#management-entry-form").addEventListener("submit", event => {
   event.preventDefault();
   const input = $("#management-entry-input");
