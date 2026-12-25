@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>LifeFlow</title>
-  <link rel="stylesheet" href="./styles.css?v=20261214-mobile-layout">
+  <link rel="stylesheet" href="./styles.css?v=20261225-management-workbench">
 </head>
 <body>
   <div class="app-shell" hidden>
@@ -42,24 +42,57 @@
       </header>
 
       <section class="page active" id="page-management">
-        <div class="page-heading">
-          <div><p class="eyebrow">WORKSPACE</p><h1>项目管理</h1><p class="subheading">把正在展开的事情，放在同一个视野里。</p></div>
+        <div class="page-heading management-heading">
+          <div><p class="eyebrow">PROJECT WORKSPACE</p><h1>项目管理</h1><p class="subheading">从今天开始，持续推进正在做的事。</p></div>
           <button class="primary-button" data-action="new-project">＋ 新建项目</button>
         </div>
-        <section class="management-workspace">
-          <div class="management-workspace-copy">
-            <span class="management-kicker">当前空间</span>
-            <h2>个人空间</h2>
-            <p>项目、活动与重要节点都从这里展开。</p>
-          </div>
-          <div class="management-metrics">
-            <div><strong id="management-project-count">0</strong><span>当前项目</span></div>
-            <div><strong id="management-archived-count">0</strong><span>已归档</span></div>
+
+        <div class="management-datebar">
+          <div><span class="management-date-label">TODAY</span><strong id="management-today-date"></strong><span id="management-today-weekday"></span></div>
+          <button class="text-button" data-page="today">打开今日时间轴 ↗</button>
+        </div>
+
+        <section class="management-section management-today-section">
+          <div class="management-section-heading"><div><span class="management-index">01</span><h2>今日安排</h2><span class="management-section-note">计划与实际分开记录</span></div><button class="text-button" data-management-action="add-plan">＋ 添加计划</button></div>
+          <div class="management-today-grid">
+            <div class="management-plan-column">
+              <div class="management-column-title"><span>计划</span><small>准备推进</small></div>
+              <div id="management-today-plans" class="management-plan-list"></div>
+            </div>
+            <div class="management-actual-column">
+              <div class="management-column-title"><span>实际发生</span><small>来自 Activity 记录</small></div>
+              <div id="management-today-actual" class="management-actual-list"></div>
+              <button class="management-record-link" data-action="new-activity">＋ 记录一段实际工作</button>
+            </div>
           </div>
         </section>
-        <section class="management-project-section">
-          <div class="section-heading"><h2>项目</h2><button class="text-button" data-page="projects">查看全部项目 ↗</button></div>
-          <div class="management-projects" id="management-projects"><p class="empty-state">正在读取项目…</p></div>
+
+        <section class="management-section">
+          <div class="management-section-heading"><div><span class="management-index">02</span><h2>今日回顾</h2><span class="management-section-note">用真实记录检视计划</span></div><button class="text-button" data-management-action="open-review">展开回顾 ↗</button></div>
+          <div class="management-review-panel">
+            <div class="management-review-stats"><div><strong id="management-review-count">0</strong><span>实际活动</span></div><div><strong id="management-review-time">—</strong><span>记录时长</span></div><div><strong id="management-review-projects">0</strong><span>涉及项目</span></div></div>
+            <div class="management-review-copy"><strong>今天的进展</strong><p id="management-review-summary">完成一天的记录后，这里会根据实际 Activity 汇总今天的推进情况。</p><button class="text-button" data-management-action="add-review">写下今日总结 ↗</button></div>
+          </div>
+        </section>
+
+        <section class="management-section">
+          <div class="management-section-heading"><div><span class="management-index">03</span><h2>接下来</h2><span class="management-section-note">未来几天的安排</span></div><button class="text-button" data-management-action="add-plan">＋ 安排后续工作</button></div>
+          <div id="management-upcoming" class="management-upcoming"></div>
+        </section>
+
+        <section class="management-section">
+          <div class="management-section-heading"><div><span class="management-index">04</span><h2>项目与阶段</h2><span class="management-section-note">项目是主线，阶段呈现推进脉络</span></div><button class="text-button" data-page="projects">全部项目 ↗</button></div>
+          <div id="management-projects" class="management-projects"></div>
+        </section>
+
+        <section class="management-section">
+          <div class="management-section-heading"><div><span class="management-index">05</span><h2>项目进程</h2><span class="management-section-note">由阶段起止时间生成的示意甘特图</span></div><span class="management-demo-label">界面预览</span></div>
+          <div id="management-gantt" class="management-gantt"></div>
+        </section>
+
+        <section class="management-section management-callback-section">
+          <div class="management-section-heading"><div><span class="management-index">06</span><h2>Callback</h2><span class="management-section-note">回看项目如何变化、延伸与转向</span></div><button class="text-button" data-page="review">查看完整回顾 ↗</button></div>
+          <div id="management-callback" class="management-callback"></div>
         </section>
       </section>
 
