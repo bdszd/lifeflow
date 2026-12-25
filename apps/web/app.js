@@ -318,46 +318,28 @@ function formatDuration(minutes) {
   return hours ? `${hours} 小时${rest ? ` ${rest} 分钟` : ""}` : `${rest} 分钟`;
 }
 function renderManagement() {
-  const now = new Date();
-  const date = today();
   const activeProjects = projects.filter(project => !project.archived_at);
-  const weekday = now.toLocaleDateString("zh-CN",{weekday:"long"});
-  $("#management-today-date").textContent = now.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric"});
-  $("#management-today-weekday").textContent = weekday;
-
-  // Plans and stages are deliberately preview-only in this frontend pass.
-  // They are not persisted and do not alter Activity records or backend data.
-  const plans = [
-    {time:"09:00 – 10:30",name:"梳理矩阵与线性方程组的联系",project:"线性代数",kind:"学习",status:"待开始"},
-    {time:"14:00 – 15:30",name:"继续项目管理页的交互设计",project:"LifeFlow",kind:"开发",status:"进行中"},
-    {time:"20:00 – 20:30",name:"整理今天的学习记录",project:"线性代数",kind:"整理",status:"待开始"}
-  ];
-  $("#management-today-plans").innerHTML = plans.map((p,i)=>`<article class="management-plan-row"><span class="management-plan-time">${p.time}</span><div class="management-plan-main"><strong>${p.name}</strong><small>${p.project} <i>·</i> ${p.kind}</small></div><span class="management-plan-status ${i===1?"is-current":""}">${p.status}</span></article>`).join("");
-
-  const todays = activities.filter(a=>a.start_at && localDateString(new Date(a.start_at))===date && !isArchivedProject(a.project_id)).sort(sortActivities);
-  const actual = todays.length ? todays.slice(0,4).map(a=>`<button class="management-actual-row" data-activity="${escapeHtml(a.id)}"><span class="management-actual-time">${escapeHtml(timeText(a.start_at))}</span><span><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(projectName(a.project_id))}</small></span><i>↗</i></button>`).join("") : '<div class="management-actual-empty"><span>◷</span><p>今天还没有 Activity 记录。<br>实际做了什么，就在这里留下记录。</p></div>';
-  $("#management-today-actual").innerHTML = actual;
-
-  const minutes=todays.reduce((sum,a)=>sum+(a.end_at?Math.max(0,(new Date(a.end_at)-new Date(a.start_at))/60000):0),0);
-  const hours=Math.floor(minutes/60),rest=Math.round(minutes%60);
-  $("#management-review-count").textContent=String(todays.length);
-  $("#management-review-time").textContent=minutes?hours?`${hours}h ${rest}m`:`${rest}m`:"—";
-  $("#management-review-projects").textContent=String(new Set(todays.map(a=>a.project_id)).size);
-  $("#management-review-summary").textContent=todays.length
-    ? `今天已经记录了 ${todays.length} 段实际活动。回顾时可以对照原计划，补充完成情况、临时转向和新的发现。`
-    : "完成一天的记录后，这里会根据实际 Activity 汇总今天的推进情况。";
-
-  const upcoming=[{day:"明天",date:shiftDate(date,1),items:[["09:30","完成矩阵运算与初等变换练习","线性代数"],["15:00","完善项目管理页的阶段视图","LifeFlow"]]},{day:"后天",date:shiftDate(date,2),items:[["上午","回顾本阶段学习内容","线性代数"]]}];
-  $("#management-upcoming").innerHTML=upcoming.map(group=>`<div class="management-upcoming-day"><div class="management-upcoming-date"><strong>${group.day}</strong><small>${group.date.slice(5).replace("-","/")}</small></div><div class="management-upcoming-items">${group.items.map(item=>`<div><time>${item[0]}</time><strong>${item[1]}</strong><small>${item[2]}</small></div>`).join("")}</div></div>`).join("");
-
-  const fallback=[{name:"线性代数",symbol:"∑",tone:"blue",description:"从基础知识到跨学科应用",stages:["基础知识","拓展应用","跨学科结合"]},{name:"LifeFlow",symbol:"L",tone:"green",description:"个人记录与项目管理系统",stages:["核心记录","项目管理闭环","复盘与调整"]}];
-  const displayProjects=activeProjects.length?activeProjects.slice(0,4).map((p,i)=>({...p,stages:fallback.find(x=>x.name===p.name)?.stages||["梳理方向","持续推进","回顾调整"]})):fallback;
-  $("#management-projects").innerHTML=displayProjects.map(p=>`<article class="management-project-row"><span class="management-project-symbol symbol-${escapeHtml(p.tone||"green")}">${escapeHtml(p.symbol||"◈")}</span><div class="management-project-info"><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.description||"尚未补充项目描述")}</small><div class="management-stage-chips">${p.stages.map((stage,i)=>`<span class="${i===0?"is-active":""}">${i+1}. ${stage}</span>`).join("")}</div></div><button class="management-open-project" data-project="${escapeHtml(p.id||"")}" ${p.id?"":"disabled"}>查看 ↗</button></article>`).join("");
-
-  const ganttRows=displayProjects.slice(0,3).map((p,i)=>({name:p.name,stages:p.stages||["阶段一","阶段二","阶段三"],offset:i*4}));
-  $("#management-gantt").innerHTML=`<div class="management-gantt-months"><span>12/22</span><span>12/29</span><span>01/05</span><span>01/12</span><span>01/19</span></div>`+ganttRows.map((row,i)=>`<div class="management-gantt-row"><strong>${escapeHtml(row.name)}</strong><div class="management-gantt-track">${row.stages.map((stage,j)=>`<span class="management-gantt-bar gantt-${(i+j)%4}" style="left:${4+j*29+row.offset}%;width:23%" title="${escapeHtml(stage)}">${escapeHtml(stage)}</span>`).join("")}</div></div>`).join("");
-
-  $("#management-callback").innerHTML=`<div class="management-callback-line"><span class="management-callback-dot"></span><div><small>阶段起点</small><strong>确定方向，建立基础</strong><p>明确当前项目要解决的问题与学习范围。</p></div></div><div class="management-callback-line"><span class="management-callback-dot"></span><div><small>过程变化</small><strong>根据实际记录调整节奏</strong><p>保留计划的变化轨迹，理解为什么改变，而不只是看最终完成了什么。</p></div></div><div class="management-callback-line is-future"><span class="management-callback-dot"></span><div><small>下一步</small><strong>从今天的结果推导下一阶段</strong><p>阶段、计划修订与 Activity 共同构成项目的发展脉络。</p></div></div>`;
+  const container = $("#management-project-list");
+  if (!container) return;
+  if (!activeProjects.length) {
+    container.innerHTML = '<p class="management-project-empty">还没有进行中的项目。</p>';
+    return;
+  }
+  container.innerHTML = activeProjects.map(project => {
+    const count = activities.filter(activity => activity.project_id === project.id).length;
+    const latest = activities
+      .filter(activity => activity.project_id === project.id)
+      .sort((a,b) => (b.start_at || "").localeCompare(a.start_at || ""))[0];
+    return `<button class="management-project-item" data-project="${escapeHtml(project.id)}">
+      <span class="management-project-symbol symbol-${escapeHtml(project.tone || "green")}">${escapeHtml(project.symbol || "◈")}</span>
+      <span class="management-project-copy">
+        <strong>${escapeHtml(project.name)}</strong>
+        <small>${escapeHtml(project.description || "尚未补充项目描述")}</small>
+        <span class="management-project-meta">${count} 段活动${latest?.start_at ? ` · 最近记录于 ${dateText(latest.start_at).replace(/星期./,"")}` : ""}</span>
+      </span>
+      <span class="management-project-arrow">↗</span>
+    </button>`;
+  }).join("");
 }
 function renderProjects() {
   const activeProjects = projects.filter(project => !project.archived_at);
