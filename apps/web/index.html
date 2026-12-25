@@ -79,7 +79,7 @@
         <div class="timeline-toolbar">
           <div class="day-heading">
             <div><p class="eyebrow">YOUR DAY</p><h1 id="selected-date-title">时间轴</h1><p class="subheading" id="selected-date-subtitle"></p></div>
-            <button class="primary-button" data-action="new-activity">＋ 记录活动</button>
+            <div class="timeline-record-menu"><button type="button" class="primary-button timeline-record-trigger" id="timeline-record-trigger" aria-haspopup="true" aria-expanded="false">记录 <span aria-hidden="true">⌄</span></button><div class="timeline-record-options" id="timeline-record-options" hidden><button type="button" data-action="new-activity">活动</button><button type="button" data-action="new-timeline-mark">标签</button></div></div>
           </div>
         </div>
         <div class="day-controls">
@@ -207,7 +207,7 @@
         </div>
       </div>
       <label id="note-field">Note<textarea id="record-note" rows="3" placeholder="补充备注（可选）"></textarea></label>
-      <label id="mark-date-field" hidden>节点日期<input id="record-marked" type="date"></label>
+      <label id="mark-date-field" hidden>节点日期<input id="record-marked" type="date"></label><label id="mark-time-field" hidden>时刻<input id="record-marked-time" type="datetime-local"></label>
       <div class="dialog-actions"><button type="button" class="secondary-button" data-close>取消</button><button type="submit" class="primary-button">保存</button></div>
       <p class="form-hint" id="record-form-hint">活动将保存到后端数据库。</p>
     </form>
