@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261225-management-ontime";
+        script.src = "./app.js?v=20261225-management-daily-workspace";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
