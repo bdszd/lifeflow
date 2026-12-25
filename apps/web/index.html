@@ -10,9 +10,10 @@
 <body>
   <div class="app-shell" hidden>
     <aside class="sidebar">
-      <a class="brand" href="#" data-page="today"><span class="brand-mark">L</span><span>LifeFlow</span></a>
+      <a class="brand" href="#" data-page="management"><span class="brand-mark">L</span><span>LifeFlow</span></a>
       <nav class="main-nav" aria-label="主导航">
-        <button class="nav-item active" data-page="today"><span class="nav-icon">◷</span>时间轴</button>
+        <button class="nav-item active" data-page="management"><span class="nav-icon">▦</span>项目管理</button>
+        <button class="nav-item" data-page="today"><span class="nav-icon">◷</span>时间轴</button>
         <button class="nav-item" data-page="projects"><span class="nav-icon">▱</span>项目</button>
         <button class="nav-item" data-page="marks"><span class="nav-icon">◇</span>重要节点</button>
         <button class="nav-item" data-page="review"><span class="nav-icon">⌁</span>回顾</button>
@@ -31,7 +32,7 @@
     <main class="main-area">
       <header class="topbar">
         <button type="button" class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="打开导航菜单" aria-expanded="false">☰</button>
-        <div class="breadcrumb"><span>LifeFlow</span><span>/</span><strong id="breadcrumb-current">时间轴</strong></div>
+        <div class="breadcrumb"><span>LifeFlow</span><span>/</span><strong id="breadcrumb-current">项目管理</strong></div>
         <div class="topbar-actions">
           <button type="button" class="search-trigger" id="search-open" aria-label="搜索 LifeFlow" title="搜索（Ctrl/⌘ + K）">
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.7"></circle><path d="m13 13 4 4"></path></svg>
@@ -40,7 +41,29 @@
         </div>
       </header>
 
-      <section class="page active" id="page-today">
+      <section class="page active" id="page-management">
+        <div class="page-heading">
+          <div><p class="eyebrow">WORKSPACE</p><h1>项目管理</h1><p class="subheading">把正在展开的事情，放在同一个视野里。</p></div>
+          <button class="primary-button" data-action="new-project">＋ 新建项目</button>
+        </div>
+        <section class="management-workspace">
+          <div class="management-workspace-copy">
+            <span class="management-kicker">当前空间</span>
+            <h2>个人空间</h2>
+            <p>项目、活动与重要节点都从这里展开。</p>
+          </div>
+          <div class="management-metrics">
+            <div><strong id="management-project-count">0</strong><span>当前项目</span></div>
+            <div><strong id="management-archived-count">0</strong><span>已归档</span></div>
+          </div>
+        </section>
+        <section class="management-project-section">
+          <div class="section-heading"><h2>项目</h2><button class="text-button" data-page="projects">查看全部项目 ↗</button></div>
+          <div class="management-projects" id="management-projects"><p class="empty-state">正在读取项目…</p></div>
+        </section>
+      </section>
+
+      <section class="page" id="page-today">
         <div class="timeline-toolbar">
           <div class="day-heading">
             <div><p class="eyebrow">YOUR DAY</p><h1 id="selected-date-title">时间轴</h1><p class="subheading" id="selected-date-subtitle"></p></div>
