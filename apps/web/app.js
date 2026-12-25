@@ -370,7 +370,7 @@ function renderManagementProjectDetail() {
   managementDayState = readManagementDay(project.id, date);
   managementCalendarMonth = date.slice(0, 7);
   $("#management-detail-project-name").textContent = project.name;
-  $("#management-date-picker").value = date;
+  $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
   $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
   $("#management-note").value = managementDayState.note;
   $("#management-summary").value = managementDayState.summary;
@@ -382,12 +382,12 @@ function selectManagementDate(date) {
   saveManagementDay();
   managementDayState = readManagementDay(selectedManagementProjectId, date);
   managementCalendarMonth = date.slice(0, 7);
-  $("#management-date-picker").value = date;
   $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
   $("#management-note").value = managementDayState.note;
   $("#management-summary").value = managementDayState.summary;
   renderManagementEntries();
   renderManagementCalendar();
+  $("#management-date-calendar").hidden = true;
 }
 function managementDatesWithContent(projectId) {
   const prefix = `lifeflow-management:${projectId}:`, dates = new Set();
@@ -947,7 +947,15 @@ async function finishInlineEdit(el,save=true){
 }
 $("#management-note").addEventListener("input", event => { managementDayState.note = event.target.value; saveManagementDay(); renderManagementCalendar(); });
 $("#management-summary").addEventListener("input", event => { managementDayState.summary = event.target.value; saveManagementDay(); renderManagementCalendar(); });
-$("#management-date-picker").addEventListener("change", event => selectManagementDate(event.target.value));
+$("#management-date-label").addEventListener("click", () => {
+  const calendar = $("#management-date-calendar");
+  calendar.hidden = !calendar.hidden;
+  if (!calendar.hidden) renderManagementCalendar();
+});
+document.addEventListener("click", event => {
+  const wrapper = event.target.closest(".management-date-control");
+  if (!wrapper) $("#management-date-calendar").hidden = true;
+});
 $("#management-calendar-prev").addEventListener("click", () => { const [y,m]=managementCalendarMonth.split("-").map(Number); const d=new Date(y,m-2,1); managementCalendarMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; renderManagementCalendar(); });
 $("#management-calendar-next").addEventListener("click", () => { const [y,m]=managementCalendarMonth.split("-").map(Number); const d=new Date(y,m,1); managementCalendarMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; renderManagementCalendar(); });
 $("#management-calendar-days").addEventListener("click", event => { const button=event.target.closest("[data-management-date]"); if(button) selectManagementDate(button.dataset.managementDate); });
