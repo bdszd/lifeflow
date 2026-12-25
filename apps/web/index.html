@@ -56,28 +56,20 @@
 
       <section class="page" id="page-management-project-detail">
         <div class="detail-back-row"><button class="back-button" data-page="management">← 项目管理</button></div>
-        <div class="management-detail-heading">
-          <div><p class="eyebrow">PROJECT MANAGEMENT</p><h1 id="management-detail-project-name"></h1></div>
+        <div class="management-detail-heading"><div><p class="eyebrow">PROJECT MANAGEMENT</p><h1 id="management-detail-project-name"></h1></div></div>
+        <div class="management-day-layout">
+          <div class="management-day-main">
+            <section class="management-detail-section management-today-section"><div class="management-detail-section-heading"><h2>Today</h2><label class="management-date-control"><span id="management-date-label"></span><input id="management-date-picker" type="date" aria-label="选择日期"></label></div></section>
+            <section class="management-detail-section"><div class="management-detail-section-heading"><h2>Note</h2></div><textarea id="management-note" class="management-note" rows="5" placeholder="写下今天的计划、想法或需要留意的事情……"></textarea></section>
+            <section class="management-detail-section"><div class="management-detail-section-heading"><h2>条目</h2></div><div id="management-entry-list" class="management-entry-list"></div><form id="management-entry-form" class="management-entry-form"><span aria-hidden="true">*</span><input id="management-entry-input" maxlength="300" autocomplete="off" placeholder="新建一个条目……" aria-label="新建条目"><button type="submit" aria-label="添加条目">添加</button></form></section>
+            <section class="management-detail-section management-summary-section"><div class="management-detail-section-heading"><h2>今日总结</h2></div><textarea id="management-summary" class="management-summary" rows="5" placeholder="记录今天的进展、结果和想法……"></textarea></section>
+          </div>
+          <aside class="management-calendar-panel" aria-label="项目日历">
+            <div class="management-calendar-heading"><h2>日历</h2><div><button type="button" id="management-calendar-prev" aria-label="上个月">‹</button><strong id="management-calendar-month"></strong><button type="button" id="management-calendar-next" aria-label="下个月">›</button></div></div>
+            <div class="management-calendar-weekdays"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+            <div class="management-calendar-days" id="management-calendar-days"></div><p class="management-calendar-legend"><i></i> 有记录的日期</p>
+          </aside>
         </div>
-        <section class="management-detail-section management-today-section">
-          <div class="management-detail-section-heading"><h2>Today</h2><span id="management-detail-date"></span></div>
-        </section>
-        <section class="management-detail-section">
-          <div class="management-detail-section-heading"><h2>Note</h2></div>
-          <textarea id="management-note" class="management-note" rows="5" placeholder="写下今天的计划、想法或需要留意的事情……"></textarea>
-        </section>
-        <section class="management-detail-section">
-          <div class="management-detail-section-heading"><h2>条目</h2></div>
-          <div id="management-entry-list" class="management-entry-list"></div>
-          <form id="management-entry-form" class="management-entry-form">
-            <span aria-hidden="true">*</span><input id="management-entry-input" maxlength="300" autocomplete="off" placeholder="新建一个条目……" aria-label="新建条目">
-            <button type="submit" aria-label="添加条目">添加</button>
-          </form>
-        </section>
-        <section class="management-detail-section management-summary-section">
-          <div class="management-detail-section-heading"><h2>今日总结</h2></div>
-          <textarea id="management-summary" class="management-summary" rows="5" placeholder="记录今天的进展、结果和想法……"></textarea>
-        </section>
       </section>
 
       <section class="page" id="page-today">
