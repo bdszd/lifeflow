@@ -54,6 +54,32 @@
         </section>
       </section>
 
+      <section class="page" id="page-management-project-detail">
+        <div class="detail-back-row"><button class="back-button" data-page="management">← 项目管理</button></div>
+        <div class="management-detail-heading">
+          <div><p class="eyebrow">PROJECT MANAGEMENT</p><h1 id="management-detail-project-name"></h1></div>
+        </div>
+        <section class="management-detail-section management-today-section">
+          <div class="management-detail-section-heading"><h2>Today</h2><span id="management-detail-date"></span></div>
+        </section>
+        <section class="management-detail-section">
+          <div class="management-detail-section-heading"><h2>Note</h2></div>
+          <textarea id="management-note" class="management-note" rows="5" placeholder="写下今天的计划、想法或需要留意的事情……"></textarea>
+        </section>
+        <section class="management-detail-section">
+          <div class="management-detail-section-heading"><h2>条目</h2></div>
+          <div id="management-entry-list" class="management-entry-list"></div>
+          <form id="management-entry-form" class="management-entry-form">
+            <span aria-hidden="true">*</span><input id="management-entry-input" maxlength="300" autocomplete="off" placeholder="新建一个条目……" aria-label="新建条目">
+            <button type="submit" aria-label="添加条目">添加</button>
+          </form>
+        </section>
+        <section class="management-detail-section management-summary-section">
+          <div class="management-detail-section-heading"><h2>今日总结</h2></div>
+          <textarea id="management-summary" class="management-summary" rows="5" placeholder="记录今天的进展、结果和想法……"></textarea>
+        </section>
+      </section>
+
       <section class="page" id="page-today">
         <div class="timeline-toolbar">
           <div class="day-heading">
