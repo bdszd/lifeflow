@@ -2092,3 +2092,30 @@ body{
  .management-ontime-section{margin-top:27px}
  .management-project-item{padding:15px 1px}
 }
+
+/* Independent project-management daily workspace */
+#page-management-project-detail .detail-back-row{margin-bottom:20px}
+.management-detail-heading{padding:0 0 22px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.management-detail-heading h1{margin:0;font-size:clamp(25px,3vw,32px);font-weight:620;letter-spacing:-.7px}
+.management-detail-heading .eyebrow{margin:0 0 8px}
+.management-detail-section{padding:0 0 23px;margin:0 0 23px;border-bottom:1px solid var(--line)}
+.management-detail-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:13px}
+.management-detail-section-heading h2{margin:0;font-size:15px;font-weight:620}
+.management-detail-section-heading>span{font-size:12px;color:var(--muted)}
+.management-today-section{padding-bottom:16px;margin-bottom:22px}
+.management-note,.management-summary{display:block;width:100%;min-height:118px;padding:13px 0;border:0;border-radius:0;resize:vertical;background:transparent;color:var(--ink);font:inherit;font-size:14px;line-height:1.8;outline:none}
+.management-note:focus,.management-summary:focus{box-shadow:inset 0 -1px var(--line)}
+.management-note::placeholder,.management-summary::placeholder{color:#a0a9ad}
+.management-entry-list{display:grid}
+.management-entry{display:flex;align-items:flex-start;gap:10px;padding:10px 0;font-size:14px;line-height:1.65}
+.management-entry>span:first-child,.management-entry-form>span{color:#8ca6a2;font-weight:600}
+.management-entry>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.management-entry>button{flex:none;border:0;background:transparent;color:#a0a9ad;font-size:18px;line-height:1;cursor:pointer;opacity:.55}
+.management-entry>button:hover{opacity:1;color:#a65f66}
+.management-entry-empty{margin:0;padding:8px 0 13px;color:var(--muted);font-size:12px}
+.management-entry-form{display:flex;align-items:center;gap:10px;padding:10px 0 2px;border-bottom:1px solid var(--line)}
+.management-entry-form input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:7px 0;color:var(--ink);font:inherit;font-size:13px}
+.management-entry-form input::placeholder{color:#a0a9ad}
+.management-entry-form button{border:0;background:transparent;color:#708f8c;font:inherit;font-size:12px;cursor:pointer;padding:7px 2px}
+.management-summary-section{margin-bottom:0}
+@media(max-width:700px){#page-management-project-detail .detail-back-row{margin-bottom:17px}.management-detail-heading{padding-bottom:18px;margin-bottom:21px}.management-detail-section{padding-bottom:19px;margin-bottom:19px}.management-note,.management-summary{min-height:105px;font-size:13px}.management-entry{font-size:13px}}
