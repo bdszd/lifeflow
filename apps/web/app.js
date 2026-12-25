@@ -328,11 +328,10 @@ function renderManagement() {
     return;
   }
   container.innerHTML = activeProjects.slice(0, 6).map(project => {
-    const count = activities.filter(activity => activity.project_id === project.id).length;
     return `<button class="management-project" data-project="${escapeHtml(project.id)}">
       <span class="management-project-symbol symbol-${escapeHtml(project.tone || "green")}">${escapeHtml(project.symbol || "◈")}</span>
       <span class="management-project-copy"><strong>${escapeHtml(project.name)}</strong><small>${escapeHtml(project.description || "尚未补充项目描述")}</small></span>
-      <span class="management-project-meta">${count} 段活动 <i>↗</i></span>
+      <span class="management-project-meta">查看项目 <i>↗</i></span>
     </button>`;
   }).join("");
 }
