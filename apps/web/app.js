@@ -72,8 +72,9 @@ function showPage(page) {
   currentPage = page;
   all(".page").forEach(section => section.classList.toggle("active", section.id === `page-${page}`));
   all(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === page || (page === "project-detail" && button.dataset.page === "projects")));
-  const labels = {today:"时间轴",projects:"项目","project-detail":"项目", "activity-detail":"活动",marks:"重要节点","mark-detail":"重要节点",review:"回顾",trash:"回收站",tags:"标签管理",archive:"归档"};
+  const labels = {management:"项目管理",today:"时间轴",projects:"项目","project-detail":"项目", "activity-detail":"活动",marks:"重要节点","mark-detail":"重要节点",review:"回顾",trash:"回收站",tags:"标签管理",archive:"归档"};
   $("#breadcrumb-current").textContent = labels[page] || "LifeFlow";
+  if (page === "management") { renderManagement(); loadProjectsFromApi(); }
   if (page === "today") renderToday();
   if (page === "projects") { renderProjects(); loadProjectsFromApi(); }
   if (page === "project-detail") { renderProjectDetail(); loadProjectDetailFromApi(selectedProjectId); }
@@ -316,6 +317,25 @@ function formatDuration(minutes) {
   const rest = total % 60;
   return hours ? `${hours} 小时${rest ? ` ${rest} 分钟` : ""}` : `${rest} 分钟`;
 }
+function renderManagement() {
+  const activeProjects = projects.filter(project => !project.archived_at);
+  const archivedProjects = projects.filter(project => project.archived_at);
+  $("#management-project-count").textContent = String(activeProjects.length);
+  $("#management-archived-count").textContent = String(archivedProjects.length);
+  const container = $("#management-projects");
+  if (!activeProjects.length) {
+    container.innerHTML = '<div class="management-empty"><span>◈</span><strong>从一个项目开始</strong><p>把正在投入的事情放进来，之后的活动与重要节点会自然汇集到项目中。</p><button class="primary-button" data-action="new-project">＋ 新建项目</button></div>';
+    return;
+  }
+  container.innerHTML = activeProjects.slice(0, 6).map(project => {
+    const count = activities.filter(activity => activity.project_id === project.id).length;
+    return `<button class="management-project" data-project="${escapeHtml(project.id)}">
+      <span class="management-project-symbol symbol-${escapeHtml(project.tone || "green")}">${escapeHtml(project.symbol || "◈")}</span>
+      <span class="management-project-copy"><strong>${escapeHtml(project.name)}</strong><small>${escapeHtml(project.description || "尚未补充项目描述")}</small></span>
+      <span class="management-project-meta">${count} 段活动 <i>↗</i></span>
+    </button>`;
+  }).join("");
+}
 function renderProjects() {
   const activeProjects = projects.filter(project => !project.archived_at);
   $("#all-projects").innerHTML = activeProjects.length ? activeProjects.map(project => {
@@ -347,6 +367,7 @@ async function loadProjectsFromApi() {
         current_outline_version:old.current_outline_version||1,selected_outline_version:old.selected_outline_version||1};
     }));
     renderProjects();
+    if(currentPage==="management")renderManagement();
     if(currentPage==="archive")renderArchive();
     if(currentPage==="review"||currentPage==="marks")renderReview();
   }catch(error){
@@ -1405,7 +1426,7 @@ $("#review-week-picker").addEventListener("change",event=>{
 $("#activity-back").addEventListener("click", () => showPage(activityReturnPage));
 $("#mark-back").addEventListener("click", () => showPage(markReturnPage));
 $("#today-label").textContent = new Date().toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
-renderToday();
+showPage("management");
 
 // Collapsible left navigation on narrow screens.
 const mobileMenuToggle = document.getElementById("mobile-menu-toggle");
