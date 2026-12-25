@@ -371,7 +371,6 @@ function renderManagementProjectDetail() {
   managementCalendarMonth = date.slice(0, 7);
   $("#management-detail-project-name").textContent = project.name;
   $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
-  $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
   $("#management-note").value = managementDayState.note;
   $("#management-summary").value = managementDayState.summary;
   renderManagementEntries();
