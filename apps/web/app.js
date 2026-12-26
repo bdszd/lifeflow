@@ -944,12 +944,11 @@ function renderReviewSelectedDay() {
   const sortedProjects=[...projectTotals.entries()].sort((a,b)=>b[1]-a[1]);
   const dailyProjectTotal=sortedProjects.reduce((sum,[,minutes])=>sum+minutes,0);
   const palette=["#C6EAE5","#D7DDF4","#EAF6E8","#BBD4E7","#D9D5F0","#C4E7F2","#F3E5F5","#FBE9E7","#F4F6DF","#C6E2D4","#D4D9EB","#EEF5F0","#F0FBF8"];
-  const maxProjectMinutes=Math.max(1,...sortedProjects.map(([,minutes])=>minutes));
   const projectSummary=sortedProjects.length?sortedProjects.map(([projectId,minutes],index)=>{
     const project=projectId==="__unassigned__"?null:projectById(projectId);
     const color=palette[index%palette.length];
     const percent=dailyProjectTotal?minutes/dailyProjectTotal*100:0;
-    const widthPercent=minutes/maxProjectMinutes*100;
+    const widthPercent=percent;
     return `<div class="review-day-project">
       <div class="review-day-project-top"><strong><i style="background:${color}"></i>${escapeHtml(project?.name||"未归属项目")}</strong><span>${formatDuration(Math.round(minutes))}</span></div>
       <div class="review-day-project-track"><i style="width:${widthPercent.toFixed(2)}%;background:${color}"></i></div>
