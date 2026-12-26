@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261225-date-popover-v2";
+        script.src = "./app.js?v=20261226-project-actions-fix";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
