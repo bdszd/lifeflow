@@ -131,5 +131,20 @@
   async function updateTimelineTag(id,input) { const payload = await request(`/api/timeline-tags/${encodeURIComponent(id)}`, {method:"PUT",body:JSON.stringify(input)}); return payload.data; }
   async function deleteTimelineTag(id) { await request(`/api/timeline-tags/${encodeURIComponent(id)}`, {method:"DELETE"}); }
 
-  window.LifeFlowApi = {login, getCurrentUser, validateSession, logout, changePassword, listActivities, listActivitiesForDate, listTimelineTagsForDate, createTimelineTag, updateTimelineTag, deleteTimelineTag, listProjects, listTags, createTag, deleteTag, reorderProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
+  async function getManagementDay(managementId, projectId, date) {
+    const payload = await request(`/api/management/managements/${encodeURIComponent(managementId)}/projects/${encodeURIComponent(projectId)}/days/${encodeURIComponent(date)}`);
+    return payload.data;
+  }
+  async function listManagementDays(managementId, projectId) {
+    return listAll(`/api/management/managements/${encodeURIComponent(managementId)}/projects/${encodeURIComponent(projectId)}/days`);
+  }
+  async function saveManagementDay(managementId, projectId, date, input) {
+    const payload = await request(`/api/management/managements/${encodeURIComponent(managementId)}/projects/${encodeURIComponent(projectId)}/days/${encodeURIComponent(date)}`, {
+      method:"PUT",
+      body:JSON.stringify({note:input.note || "", elements:Array.isArray(input.entries) ? input.entries : [], summary:input.summary || ""})
+    });
+    return payload.data;
+  }
+
+  window.LifeFlowApi = {getManagementDay, listManagementDays, saveManagementDay, login, getCurrentUser, validateSession, logout, changePassword, listActivities, listActivitiesForDate, listTimelineTagsForDate, createTimelineTag, updateTimelineTag, deleteTimelineTag, listProjects, listTags, createTag, deleteTag, reorderProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
 })();
