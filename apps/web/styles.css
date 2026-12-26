@@ -2451,3 +2451,27 @@ button.project-action-menu-trigger::after {
   .review-week-controls button{width:26px;height:26px;flex:0 0 26px;font-size:16px}
   .review-week-label-button{flex:0 1 auto;width:auto;max-width:150px;min-height:26px;padding:0 7px;font-size:10px}
 }
+
+
+/* Weekly review: stack the total label and value as full-width rows. */
+.review-week-summary{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:12px;
+}
+.review-week-total-copy{
+  width:100%;
+  grid-template-columns:minmax(0,1fr);
+}
+.review-week-total-copy>span,
+.review-week-total-copy>strong{
+  display:block;
+  width:100%;
+}
+.review-week-pie{
+  width:100%;
+  max-width:560px;
+  align-self:center;
+}
