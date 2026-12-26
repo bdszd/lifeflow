@@ -1130,6 +1130,16 @@ document.addEventListener("contextmenu",e=>{
  if(owner?.archived_at)return;
  e.preventDefault();showItemMenu(type,id,e.clientX,e.clientY);
 });
+// Timeline record menu: toggle on trigger click, close on outside click or Escape.
+document.addEventListener("click",event=>{
+ const target=event.target instanceof Element?event.target:null;
+ const trigger=target?.closest("#timeline-record-trigger");
+ const options=$("#timeline-record-options");
+ if(!options)return;
+ if(trigger){event.preventDefault();event.stopPropagation();const willOpen=options.hidden;options.hidden=!willOpen;trigger.setAttribute("aria-expanded",String(willOpen));return;}
+ if(!target?.closest("#timeline-record-options")){options.hidden=true;$("#timeline-record-trigger")?.setAttribute("aria-expanded","false");}
+},true);
+document.addEventListener("keydown",event=>{if(event.key!=="Escape")return;const options=$("#timeline-record-options");if(options&&!options.hidden){options.hidden=true;$("#timeline-record-trigger")?.setAttribute("aria-expanded","false");}});
 document.addEventListener("click",e=>{
  const archiveButton=e.target.closest("[data-archive-project]");
  if(archiveButton){
