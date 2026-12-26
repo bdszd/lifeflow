@@ -63,7 +63,7 @@ impl ManagementRepository {
             "INSERT INTO management_daily_records
                 (project_id, record_date, note, elements, summary)
              SELECT $1, $2, $3, $4, $5
-             WHERE EXISTS (SELECT 1 FROM projects WHERE id = $1)
+             WHERE EXISTS (SELECT 1 FROM projects WHERE id = $1 AND archived_at IS NULL)
              ON CONFLICT (project_id, record_date)
              DO UPDATE SET
                 note = EXCLUDED.note,
