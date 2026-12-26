@@ -730,6 +730,8 @@ function selectedOutlineVersion(project){const versions=ensureProjectOutlineVers
 function renderProjectDetail(){
  const project=projectById(selectedProjectId);if(!project){showPage("projects");return;}
  const archived=Boolean(project.archived_at);
+ const managementLink=$("#project-management-link");
+ if(managementLink)managementLink.hidden=archived;
  const backButton=$("#page-project-detail .detail-back-row .back-button");
  if(backButton){const returnPage=archived?"archive":projectDetailReturnPage;backButton.textContent=archived?"← 返回归档":returnPage==="management-project-detail"?"← 返回项目管理":"← 所有项目";backButton.dataset.page=returnPage;}
  const versions=ensureProjectOutlineVersions(project),currentVersion=selectedOutlineVersion(project),displayedVersion=versions.find(v=>v.version===project.selected_outline_version)||currentVersion,isCurrent=displayedVersion.version===currentVersion.version;
@@ -1772,6 +1774,14 @@ document.addEventListener("click", event => {
   if (event.target.closest("#marks-view-toggle")) {
     marksByProject = !marksByProject;
     renderMarks();
+    return;
+  }
+  const managementLink = event.target.closest("[data-open-management]");
+  if (managementLink) {
+    const project = projectById(selectedProjectId);
+    if (!project || project.archived_at) return;
+    selectedManagementProjectId = project.id;
+    showPage("management-project-detail");
     return;
   }
   const pageButton = event.target.closest("[data-page]");
