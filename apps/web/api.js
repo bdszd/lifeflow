@@ -120,5 +120,16 @@
   async function updateActivity(id, input) { const payload = await request(`/api/activities/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)}); return payload.data; }
   async function createActivity(input) { const payload = await request("/api/activities", {method:"POST", body:JSON.stringify(input)}); return payload.data; }
 
-  window.LifeFlowApi = {login, getCurrentUser, validateSession, logout, changePassword, listActivities, listActivitiesForDate, listProjects, listTags, createTag, deleteTag, reorderProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
+
+  async function listTimelineTagsForDate(date) {
+    const [year, month, day] = date.split("-").map(Number);
+    const from = new Date(year, month - 1, day, 0, 0, 0, 0);
+    const to = new Date(year, month - 1, day + 1, 0, 0, 0, 0);
+    return listAll("/api/timeline-tags", {from:from.toISOString(),to:to.toISOString()});
+  }
+  async function createTimelineTag(input) { const payload = await request("/api/timeline-tags", {method:"POST",body:JSON.stringify(input)}); return payload.data; }
+  async function updateTimelineTag(id,input) { const payload = await request(`/api/timeline-tags/${encodeURIComponent(id)}`, {method:"PUT",body:JSON.stringify(input)}); return payload.data; }
+  async function deleteTimelineTag(id) { await request(`/api/timeline-tags/${encodeURIComponent(id)}`, {method:"DELETE"}); }
+
+  window.LifeFlowApi = {login, getCurrentUser, validateSession, logout, changePassword, listActivities, listActivitiesForDate, listTimelineTagsForDate, createTimelineTag, updateTimelineTag, deleteTimelineTag, listProjects, listTags, createTag, deleteTag, reorderProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
 })();
