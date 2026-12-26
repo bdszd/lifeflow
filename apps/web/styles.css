@@ -2284,3 +2284,32 @@ button.project-action-menu-trigger::after {
   .review-week-controls button{width:34px;height:34px;flex:0 0 34px}
   .review-week-label-button{flex:1 1 auto;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;padding:0 8px;font-size:12px}
 }
+
+
+/* Review charts use the same soft palette as the weekly project chart. */
+.month-column:nth-child(13n+1) .month-bar-track i,
+.project-review-row:nth-child(13n+1)>div i{background:#C6EAE5}
+.month-column:nth-child(13n+2) .month-bar-track i,
+.project-review-row:nth-child(13n+2)>div i{background:#D7DDF4}
+.month-column:nth-child(13n+3) .month-bar-track i,
+.project-review-row:nth-child(13n+3)>div i{background:#EAF6E8}
+.month-column:nth-child(13n+4) .month-bar-track i,
+.project-review-row:nth-child(13n+4)>div i{background:#BBD4E7}
+.month-column:nth-child(13n+5) .month-bar-track i,
+.project-review-row:nth-child(13n+5)>div i{background:#D9D5F0}
+.month-column:nth-child(13n+6) .month-bar-track i,
+.project-review-row:nth-child(13n+6)>div i{background:#C4E7F2}
+.month-column:nth-child(13n+7) .month-bar-track i,
+.project-review-row:nth-child(13n+7)>div i{background:#F3E5F5}
+.month-column:nth-child(13n+8) .month-bar-track i,
+.project-review-row:nth-child(13n+8)>div i{background:#FBE9E7}
+.month-column:nth-child(13n+9) .month-bar-track i,
+.project-review-row:nth-child(13n+9)>div i{background:#F4F6DF}
+.month-column:nth-child(13n+10) .month-bar-track i,
+.project-review-row:nth-child(13n+10)>div i{background:#C6E2D4}
+.month-column:nth-child(13n+11) .month-bar-track i,
+.project-review-row:nth-child(13n+11)>div i{background:#D4D9EB}
+.month-column:nth-child(13n+12) .month-bar-track i,
+.project-review-row:nth-child(13n+12)>div i{background:#EEF5F0}
+.month-column:nth-child(13n+13) .month-bar-track i,
+.project-review-row:nth-child(13n+13)>div i{background:#F0FBF8}
