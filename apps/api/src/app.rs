@@ -246,6 +246,38 @@ mod tests {
         ).await.unwrap();
         assert_eq!(unauthorized.status(), StatusCode::UNAUTHORIZED);
 
+        let unauthorized_create = app.clone().oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/timeline-tags")
+                .header("content-type", "application/json")
+                .header("origin", "http://127.0.0.1:5500")
+                .body(Body::from(r#"{"title":"must not be created","tagged_at":"2026-12-26T09:00:00Z"}"#))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(unauthorized_create.status(), StatusCode::UNAUTHORIZED);
+
+        let unauthorized_update = app.clone().oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri(format!("/api/timeline-tags/{}", Uuid::new_v4()))
+                .header("content-type", "application/json")
+                .header("origin", "http://127.0.0.1:5500")
+                .body(Body::from(r#"{"title":"must not be updated","tagged_at":"2026-12-26T09:00:00Z"}"#))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(unauthorized_update.status(), StatusCode::UNAUTHORIZED);
+
+        let unauthorized_delete = app.clone().oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/timeline-tags/{}", Uuid::new_v4()))
+                .header("origin", "http://127.0.0.1:5500")
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(unauthorized_delete.status(), StatusCode::UNAUTHORIZED);
+
         let first = app.clone().oneshot(
             Request::builder()
                 .method("POST")
