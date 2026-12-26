@@ -1579,7 +1579,7 @@ body{
 .review-week-controls{display:flex;align-items:center;gap:10px}
 .review-week-controls strong{min-width:120px;text-align:center;color:var(--body);font-size:15px;font-weight:650}
 .review-week-controls button{width:36px;height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--body);font-size:23px;line-height:1;cursor:pointer}
-.review-week-controls input[type="date"]{width:142px;height:36px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--body);font:inherit;font-size:13px;font-weight:550;cursor:pointer}
+.review-week-controls input[type="week"]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;right:0;bottom:0}
 .review-week-summary{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:4px 8px 22px;color:var(--muted);font-size:15px}
 .review-week-total-copy{display:grid;gap:7px}
 .review-week-total-copy>span{color:var(--muted);font-size:14px}
@@ -2269,3 +2269,6 @@ button.project-action-menu-trigger::after {
     backdrop-filter: saturate(160%) blur(9px);
   }
 }
+
+.review-week-label-button{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.72);color:var(--body);font:inherit;font-size:13px;font-weight:650;white-space:nowrap;cursor:pointer}
+.review-week-label-button:hover{border-color:#BBD4E7;background:#F7FBFC}
