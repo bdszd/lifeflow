@@ -2341,12 +2341,10 @@ button.project-action-menu-trigger::after {
   margin-top: 8px !important;
 }
 #page-management .management-heading .management-title-kicker {
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.6;
-  font-weight: 400;
-  letter-spacing: 0;
+  margin: 0 0 10px;
+  color: #a1a1a6;
+  font-weight: 600;
+  letter-spacing: 1.5px;
 }
 @media (max-width: 700px) {
   .page-heading h1,
