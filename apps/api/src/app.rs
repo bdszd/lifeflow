@@ -12,6 +12,7 @@ pub fn build_router(state: AppState) -> Router {
         .nest("/api/activities", modules::activity::routes())
         .nest("/api/marks", modules::mark::routes())
         .nest("/api/timeline-tags", modules::timeline_tag::routes())
+        .nest("/api/management", modules::management::routes())
         .nest("/api/auth", modules::auth::protected_routes())
         .route_layer(middleware::from_fn_with_state(state.clone(), require_auth));
 
@@ -58,15 +59,15 @@ mod tests {
         let first_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations")
             .fetch_one(database.pool())
             .await
-            .expect("SQLx migration history must exist");
-        assert_eq!(first_count, 10, "all ten checked-in migrations must run");
+            .expect("SQLX migration history must exist");
+        assert_eq!(first_count, 11, "all eleven checked-in migrations must run");
 
         database.migrate().await.expect("second migration run must succeed");
         let second_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations")
             .fetch_one(database.pool())
             .await
-            .expect("SQLx migration history must remain available");
-        assert_eq!(second_count, 10, "restarting must not rerun completed migrations");
+            .expect("SQLX migration history must remain available");
+        assert_eq!(second_count, 11, "restarting must not rerun completed migrations");
     }
 
     #[tokio::test]
@@ -137,7 +138,6 @@ mod tests {
             .expect("test user must be created");
         let (user_id, _, _) = auth.find_user(&username).await.unwrap().unwrap();
 
-        // Build a valid session cookie exactly as the authentication middleware expects.
         let token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         let token_hash = Sha256::digest(token.as_bytes())
             .iter()

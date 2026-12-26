@@ -1,5 +1,6 @@
 pub mod activity;
 pub mod auth;
+pub mod management;
 pub mod mark;
 pub mod project;
 
