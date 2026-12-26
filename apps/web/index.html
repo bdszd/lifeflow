@@ -214,7 +214,7 @@
   </dialog>
   <dialog id="timeline-tag-dialog" class="record-dialog timeline-tag-dialog">
     <form id="timeline-tag-form">
-      <div class="dialog-heading"><div><p class="eyebrow">TIMELINE NOTE</p><h2 id="timeline-tag-dialog-title">贴一张便签</h2></div><button type="button" class="close-button" data-close-timeline-tag aria-label="关闭">×</button></div>
+      <div class="dialog-heading"><div><p class="eyebrow">TIMELINE NOTE</p><h2 id="timeline-tag-dialog-title">贴一张便签</h2></div><div class="timeline-tag-heading-actions"><button type="button" class="secondary-button" id="timeline-tag-edit" hidden>编辑</button><button type="button" class="close-button" data-close-timeline-tag aria-label="关闭">×</button></div></div>
       <input type="hidden" id="timeline-tag-id">
       <label>标题<input id="timeline-tag-title" maxlength="200" required placeholder="给这个时刻一个标题"></label>
       <label>内容<textarea id="timeline-tag-content" rows="5" placeholder="记下想留在这个时刻的内容……"></textarea></label>
@@ -222,7 +222,7 @@
         <label>日期<input id="timeline-tag-date" type="date" required></label>
         <label>时刻<input id="timeline-tag-time" type="time" step="60" required></label>
       </div>
-      <div class="dialog-actions"><button type="button" class="secondary-button" id="timeline-tag-delete" hidden>删除便签</button><span class="dialog-actions-spacer"></span><button type="button" class="secondary-button" data-close-timeline-tag>取消</button><button type="submit" class="primary-button" id="timeline-tag-save">保存</button></div>
+      <div class="dialog-actions"><button type="button" class="secondary-button" id="timeline-tag-delete" hidden>删除便签</button><span class="dialog-actions-spacer"></span><button type="button" class="secondary-button" id="timeline-tag-cancel-edit" hidden>取消编辑</button><button type="button" class="secondary-button" data-close-timeline-tag>关闭</button><button type="submit" class="primary-button" id="timeline-tag-save">保存</button></div>
       <p class="form-hint" id="timeline-tag-hint">便签会固定在所选日期和时刻的时间轴上。</p>
     </form>
   </dialog>
