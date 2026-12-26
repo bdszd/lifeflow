@@ -1596,17 +1596,6 @@ body{
 .review-week-bar{display:block;height:8px;overflow:hidden;border-radius:99px;background:#edf0f2}
 .review-week-bar i{display:block;height:100%;border-radius:inherit}
 .review-week-project-bottom{color:var(--muted);font-size:13px}
-.review-week-record-section{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
-.review-week-record-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-.review-week-record-heading strong{font-size:16px;font-weight:650;color:var(--body)}
-.review-week-record-heading span{font-size:13px;color:var(--muted)}
-.review-week-record{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;padding:14px 4px;border:0;border-bottom:1px solid rgba(210,220,224,.65);background:transparent;text-align:left;color:var(--body);cursor:pointer}
-.review-week-record:hover{background:rgba(255,255,255,.55)}
-.review-week-record-date{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
-.review-week-record-copy{display:grid;gap:5px;min-width:0}
-.review-week-record-copy strong{overflow:hidden;font-size:15px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
-.review-week-record-copy small{overflow:hidden;color:var(--muted);font-size:13px;text-overflow:ellipsis;white-space:nowrap}
-.review-week-record-duration{color:var(--body);font-size:14px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:600px){
  .review-week-controls{gap:5px;flex-wrap:wrap}.review-week-controls strong{min-width:94px;font-size:13px}.review-week-controls input[type="date"]{width:132px;height:34px;font-size:12px}.review-week-total-copy>strong{font-size:18px}
  .review-week-record{grid-template-columns:60px minmax(0,1fr) auto;gap:9px}
