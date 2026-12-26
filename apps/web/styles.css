@@ -2426,3 +2426,15 @@ button.project-action-menu-trigger::after {
   .day-event .event-body p { font-size: 15px !important; }
   .day-event .event-meta { font-size: 13px !important; }
 }
+
+
+/* Place the marks ordering/view control at the lower-right of its title block. */
+.marks-page-heading{align-items:flex-start}
+.marks-heading-copy{position:relative;flex:1 1 auto;min-width:0;padding-bottom:48px}
+.marks-sort-toggle{position:absolute;right:0;bottom:0}
+.marks-heading-actions{align-self:flex-start}
+@media(max-width:700px){
+  .marks-page-heading{gap:12px}
+  .marks-heading-copy{padding-bottom:46px}
+  .marks-heading-actions{flex:none}
+}
