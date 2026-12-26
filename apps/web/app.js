@@ -627,14 +627,40 @@ function renderProjectCalendar(rows) {
   const firstDay = new Date(year, month - 1, 1);
   const offset = (firstDay.getDay() + 6) % 7;
   const daysInMonth = new Date(year, month, 0).getDate();
-  const datesWithRecords = new Set(rows.filter(a => a.start_at).map(a => a.start_at.slice(0, 10)));
+  const intervalsByDate = new Map();
+  rows.filter(activity => activity.start_at && activity.end_at).forEach(activity => {
+    const date = activity.start_at.slice(0, 10);
+    const start = new Date(activity.start_at).getTime();
+    const end = new Date(activity.end_at).getTime();
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+    if (!intervalsByDate.has(date)) intervalsByDate.set(date, []);
+    intervalsByDate.get(date).push([start, end]);
+  });
+  const dailyMinutes = new Map();
+  intervalsByDate.forEach((intervals, date) => {
+    const dayStart = new Date(date + "T00:00:00").getTime();
+    const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+    const clipped = intervals.map(([start, end]) => [Math.max(start, dayStart), Math.min(end, dayEnd)])
+      .filter(([start, end]) => end > start).sort((a, b) => a[0] - b[0]);
+    let total = 0, range = null;
+    clipped.forEach(([start, end]) => {
+      if (!range) range = [start, end];
+      else if (start <= range[1]) range[1] = Math.max(range[1], end);
+      else { total += range[1] - range[0]; range = [start, end]; }
+    });
+    if (range) total += range[1] - range[0];
+    dailyMinutes.set(date, Math.round(total / 60000));
+  });
+  const datesWithRecords = new Set(rows.filter(activity => activity.start_at).map(activity => activity.start_at.slice(0, 10)));
   const cells = [];
   for (let i = 0; i < offset; i++) cells.push('<span class="project-calendar-blank" aria-hidden="true"></span>');
   for (let day = 1; day <= daysInMonth; day++) {
     const date = `${projectCalendarMonth}-${String(day).padStart(2, "0")}`;
     const hasRecords = datesWithRecords.has(date);
     const selected = date === projectCalendarSelectedDate;
-    cells.push(`<button type="button" class="project-calendar-day${hasRecords ? " has-records" : ""}${selected ? " is-selected" : ""}" data-project-calendar-date="${date}" aria-pressed="${selected}" aria-label="${date}${hasRecords ? "，有活动记录" : ""}">${day}</button>`);
+    const total = dailyMinutes.get(date) || 0;
+    const duration = `${Math.floor(total / 60)}h${String(total % 60).padStart(2, "0")}min`;
+    cells.push(`<button type="button" class="project-calendar-day${hasRecords ? " has-records" : ""}${selected ? " is-selected" : ""}" data-project-calendar-date="${date}" aria-pressed="${selected}" aria-label="${date}${hasRecords ? `, 有活动记录，当日总时长${duration}` : ""}"><span class="project-calendar-day-number">${day}</span>${hasRecords ? `<span class="project-calendar-day-duration">${duration}</span>` : ""}</button>`);
   }
   return cells.join("");
 }

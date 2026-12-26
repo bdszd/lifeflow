@@ -2475,3 +2475,26 @@ button.project-action-menu-trigger::after {
   max-width:560px;
   align-self:center;
 }
+
+
+/* Project calendar: date and daily duration share a larger circular marker. */
+.project-activity-section .project-calendar-day{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  justify-self:center;width:100%;min-height:48px;aspect-ratio:1;gap:1px;
+  padding:3px 1px;border-radius:50%;line-height:1.1;
+}
+.project-activity-section .project-calendar-day.has-records,
+.project-activity-section .project-calendar-day.is-selected{width:100%;max-width:48px}
+.project-calendar-day-number{font-size:13px;font-weight:600;line-height:1.15}
+.project-calendar-day-duration{
+  display:block;max-width:100%;color:inherit;font-size:8px;line-height:1.1;
+  font-weight:550;letter-spacing:-.25px;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+@media(max-width:520px){
+  .project-activity-section .project-calendar-day,
+  .project-activity-section .project-calendar-blank{min-height:42px}
+  .project-activity-section .project-calendar-day.has-records,
+  .project-activity-section .project-calendar-day.is-selected{max-width:42px}
+  .project-calendar-day-number{font-size:12px}
+  .project-calendar-day-duration{font-size:7px}
+}
