@@ -2175,3 +2175,7 @@ body{
 .timeline-record-options[hidden]{display:none!important}
 .timeline-record-options button{display:block;width:100%;padding:9px 12px;border:0;border-radius:7px;background:transparent;color:var(--ink);font-size:12px;text-align:left;white-space:nowrap}
 .timeline-record-options button:hover{background:var(--soft)}
+
+/* Project action control is text-only; suppress any inherited decorative arrow. */
+.project-action-menu-trigger::before,.project-action-menu-trigger::after{content:none!important;display:none!important}
+.project-action-menu-trigger{gap:0!important}
