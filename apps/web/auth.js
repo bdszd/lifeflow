@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-timeline-tag-readonly-view";
+        script.src = "./app.js?v=20261226-review-remove-week-list";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
