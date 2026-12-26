@@ -891,25 +891,22 @@ function renderReviewSelectedDay() {
   const dayStartMs=dayStart.getTime();
   const dayEndMs=new Date(dayStart.getFullYear(),dayStart.getMonth(),dayStart.getDate()+1).getTime();
   const now=Date.now();
-  const rows=activities.filter(activity=>activity.start_at).map(activity=>{
-    const start=new Date(activity.start_at).getTime();
-    const end=activity.end_at?new Date(activity.end_at).getTime():(date===today()?now:start);
-    if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return null;
-    const clippedStart=Math.max(start,dayStartMs);
-    const clippedEnd=Math.min(end,dayEndMs);
-    return clippedEnd>clippedStart?[clippedStart,clippedEnd]:null;
-  }).filter(Boolean).sort((a,b)=>a[0]-b[0]);
+  const dayActivities=activities.map(activity=>{
+    if(!activity.start_at)return null;
+    const startMs=new Date(activity.start_at).getTime();
+    const endMs=activity.end_at?new Date(activity.end_at).getTime():(date===today()?now:startMs);
+    if(!Number.isFinite(startMs)||!Number.isFinite(endMs)||endMs<=startMs)return null;
+    const clippedStart=Math.max(startMs,dayStartMs);
+    const clippedEnd=Math.min(endMs,dayEndMs);
+    return clippedEnd>clippedStart?{activity,start:clippedStart,end:clippedEnd,minutes:(clippedEnd-clippedStart)/60000}:null;
+  }).filter(Boolean).sort((a,b)=>a.start-b.start);
 
   $("#review-selected-date-label").textContent=dayStart.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
   $("#review-selected-date-picker").value=date;
-  if(!rows.length){
-    $("#review-day-timeline").innerHTML='<div class="review-day-empty">这一天还没有学习时段。</div>';
-    return;
-  }
 
-  // Merge overlapping sessions so the same clock time is never counted twice.
+  // The curve measures overall occupied time, merging overlaps across projects.
   const merged=[];
-  rows.forEach(([start,end])=>{
+  dayActivities.forEach(({start,end})=>{
     const last=merged[merged.length-1];
     if(last&&start<=last[1])last[1]=Math.max(last[1],end);
     else merged.push([start,end]);
@@ -920,6 +917,7 @@ function renderReviewSelectedDay() {
     const occupied=merged.reduce((sum,[start,end])=>sum+Math.max(0,Math.min(end,to)-Math.max(start,from)),0);
     return Math.min(100,occupied/slotMs*100);
   });
+  const totalOccupiedMinutes=Math.round(merged.reduce((sum,[start,end])=>sum+end-start,0)/60000);
   const width=760,height=270,left=48,right=18,top=18,bottom=42;
   const plotWidth=width-left-right,plotHeight=height-top-bottom;
   const x=index=>left+(index/(totalSlots-1))*plotWidth;
@@ -936,12 +934,38 @@ function renderReviewSelectedDay() {
     return `<text x="${i===4?width-right:x(index)}" y="${height-12}" text-anchor="${i===0?"start":i===4?"end":"middle"}" class="review-curve-axis-label">${labels[i]}</text>`;
   }).join("");
   const dots=points.map(([px,py],index)=>`<circle cx="${px}" cy="${py}" r="2.4" class="review-curve-point"><title>${String(Math.floor(index/2)).padStart(2,"0")}:${index%2?"30":"00"} · ${ratios[index].toFixed(0)}%</title></circle>`).join("");
-  const totalMinutes=Math.round(merged.reduce((sum,[start,end])=>sum+end-start,0)/60000);
-  $("#review-day-timeline").innerHTML=`<div class="review-curve-summary"><strong>${formatDuration(totalMinutes)}</strong><span>当天累计学习时间</span></div>
-    <svg class="review-curve-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="一天中每半小时的学习时段占比曲线，纵轴为该半小时内有学习记录的时间比例">
+
+  // Daily project summary uses the same horizontal-bar treatment as the weekly breakdown.
+  const projectTotals=new Map();
+  dayActivities.forEach(({activity,minutes})=>{
+    const key=activity.project_id||"__unassigned__";
+    projectTotals.set(key,(projectTotals.get(key)||0)+minutes);
+  });
+  const sortedProjects=[...projectTotals.entries()].sort((a,b)=>b[1]-a[1]);
+  const dailyProjectTotal=sortedProjects.reduce((sum,[,minutes])=>sum+minutes,0);
+  const palette=["#C6EAE5","#D7DDF4","#EAF6E8","#BBD4E7","#D9D5F0","#C4E7F2","#F3E5F5","#FBE9E7","#F4F6DF","#C6E2D4","#D4D9EB","#EEF5F0","#F0FBF8"];
+  const maxProjectMinutes=Math.max(1,...sortedProjects.map(([,minutes])=>minutes));
+  const projectSummary=sortedProjects.length?sortedProjects.map(([projectId,minutes],index)=>{
+    const project=projectId==="__unassigned__"?null:projectById(projectId);
+    const color=palette[index%palette.length];
+    const percent=dailyProjectTotal?minutes/dailyProjectTotal*100:0;
+    const widthPercent=minutes/maxProjectMinutes*100;
+    return `<div class="review-day-project">
+      <div class="review-day-project-top"><strong><i style="background:${color}"></i>${escapeHtml(project?.name||"未归属项目")}</strong><span>${formatDuration(Math.round(minutes))}</span></div>
+      <div class="review-day-project-track"><i style="width:${widthPercent.toFixed(2)}%;background:${color}"></i></div>
+      <div class="review-day-project-bottom"><small>${percent.toFixed(1)}% · 占当天项目记录时长</small></div>
+    </div>`;
+  }).join(""):'<div class="review-day-empty">这一天还没有项目活动记录。</div>';
+
+  $("#review-day-timeline").innerHTML=`
+    <div class="review-curve-summary"><strong>${formatDuration(totalOccupiedMinutes)}</strong><span>当天实际学习时长（重叠时段不重复计算）</span></div>
+    ${dayActivities.length?`<svg class="review-curve-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="一天中每半小时的学习时段占比曲线，纵轴为该半小时内有学习记录的时间比例">
       ${yGrid}<path d="${areaPath}" class="review-curve-area"/><path d="${linePath}" class="review-curve-line"/>${dots}${xLabels}
-    </svg>
-    <div class="review-curve-caption">每个点代表一个半小时区间；100% 表示这半小时都有学习记录。</div>`;
+    </svg><div class="review-curve-caption">每个点代表一个半小时区间；100% 表示这半小时都有学习记录。</div>`:'<div class="review-day-empty">这一天还没有学习时段。</div>'}
+    <section class="review-day-project-summary">
+      <div class="review-day-project-heading"><strong>每日项目汇总</strong><span>按项目统计记录时长</span></div>
+      <div class="review-day-projects">${projectSummary}</div>
+    </section>`;
 }
 
 function beginInlineEdit(el,event){
