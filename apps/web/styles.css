@@ -2179,3 +2179,18 @@ body{
 /* Project action control is text-only; suppress any inherited decorative arrow. */
 .project-action-menu-trigger::before,.project-action-menu-trigger::after{content:none!important;display:none!important}
 .project-action-menu-trigger{gap:0!important}
+
+/* Force the project action control to render as a plain text button in all browsers. */
+button.project-action-menu-trigger,
+button.project-action-menu-trigger:hover,
+button.project-action-menu-trigger:focus,
+button.project-action-menu-trigger:active {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background-image: none !important;
+}
+button.project-action-menu-trigger::before,
+button.project-action-menu-trigger::after {
+  content: none !important;
+  display: none !important;
+}
