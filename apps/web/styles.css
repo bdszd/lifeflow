@@ -74,7 +74,7 @@ h1{font-size:34px;line-height:1.18;letter-spacing:-1.1px;font-weight:650;margin:
 .project-card-main{display:block;min-width:0;flex:1}.project-card-main strong{display:block;font-size:13px;font-weight:600}.project-card-main small{display:block;font-size:11px;line-height:1.6;color:var(--muted);margin-top:6px}
 .project-card-meta{display:block;font-size:10px;color:#a1a1a6;margin-top:13px}
 .card-chevron{color:#b5b5ba;font-size:13px;padding-top:2px}
-.detail-back-row{margin:-22px 0 27px}.back-button{font-size:11px;color:var(--blue);padding:6px 0}
+.detail-back-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:-22px 0 27px}.back-button{font-size:11px;color:var(--blue);padding:6px 0}.project-management-link{margin-left:auto}
 .detail-heading{display:flex;align-items:center;gap:15px;margin-bottom:28px}.detail-heading>div{flex:1;min-width:0}.detail-heading h1{font-size:30px}.detail-heading .eyebrow{margin-bottom:7px}
 .project-outline{padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:28px}
 .project-outline h2{font-size:13px;font-weight:600;margin:0 0 10px}.project-outline p{font-size:12px;line-height:1.85;color:#6e6e73;margin:0;white-space:pre-wrap}
@@ -1413,7 +1413,6 @@ body{
 .project-detail-tag-empty{background:transparent;border:1px dashed #cbd3da;color:#7b8790}
 .project-action-menu-wrap{position:relative}
 .project-action-menu-trigger{display:inline-flex;align-items:center;gap:12px;white-space:nowrap}
-.project-action-menu-trigger span{font-size:15px;color:var(--muted)}
 #item-menu.project-actions-menu{min-width:184px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 32px rgba(28,43,58,.14);z-index:1000}
 #item-menu.project-actions-menu .project-menu-item{display:flex;align-items:center;gap:11px;width:100%;padding:10px 11px;border:0;border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
 #item-menu.project-actions-menu .project-menu-item:hover{background:#f1f4f6}
@@ -1537,17 +1536,17 @@ body{
 .review-heat-months{height:20px;display:grid;grid-auto-columns:12px;grid-auto-flow:column;gap:4px;color:var(--muted);font-size:10px}
 .review-heat-months span{white-space:nowrap}
 .review-heat-grid{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:4px}
-.review-heat-cell{width:12px;height:12px;padding:0;border:0;border-radius:3px;background:#edf0f1;cursor:pointer}
+.review-heat-cell{width:12px;height:12px;padding:0;border:0;border-radius:3px;background:#edf4f3;cursor:pointer}
 .review-heat-cell.is-outside{visibility:hidden}
-.review-heat-cell.level-1{background:#dce8df}
-.review-heat-cell.level-2{background:#b9d2c1}
-.review-heat-cell.level-3{background:#8fb69d}
-.review-heat-cell.level-4{background:#638e73}
-.review-heat-cell.is-selected{outline:2px solid #526f60;outline-offset:2px}
-.review-heat-cell.is-today{box-shadow:inset 0 0 0 1px #526f60}
+.review-heat-cell.level-1{background:#D7DDF4}
+.review-heat-cell.level-2{background:#BBD4E7}
+.review-heat-cell.level-3{background:#91D5CF}
+.review-heat-cell.level-4{background:#62BFB5}
+.review-heat-cell.is-selected{outline:2px solid #6FAFAE;outline-offset:2px}
+.review-heat-cell.is-today{box-shadow:inset 0 0 0 1px #6FAFAE}
 .review-heat-legend{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:9px;color:var(--muted);font-size:10px}
-.review-heat-legend i{width:12px;height:12px;border-radius:3px;background:#edf0f1}
-.review-heat-legend i.level-1{background:#dce8df}.review-heat-legend i.level-2{background:#b9d2c1}.review-heat-legend i.level-3{background:#8fb69d}.review-heat-legend i.level-4{background:#638e73}
+.review-heat-legend i{width:12px;height:12px;border-radius:3px;background:#edf4f3}
+.review-heat-legend i.level-1{background:#D7DDF4}.review-heat-legend i.level-2{background:#BBD4E7}.review-heat-legend i.level-3{background:#91D5CF}.review-heat-legend i.level-4{background:#62BFB5}
 .review-selected-day-section .section-heading span{font-size:13px;color:var(--body)}
 .review-day-timeline{padding:4px 0 8px}
 .review-day-track{display:grid;gap:0}
@@ -1580,7 +1579,7 @@ body{
 .review-week-controls{display:flex;align-items:center;gap:10px}
 .review-week-controls strong{min-width:120px;text-align:center;color:var(--body);font-size:15px;font-weight:650}
 .review-week-controls button{width:36px;height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--body);font-size:23px;line-height:1;cursor:pointer}
-.review-week-controls input[type="date"]{width:142px;height:36px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--body);font:inherit;font-size:13px;font-weight:550;cursor:pointer}
+.review-week-controls input[type="week"]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;right:0;bottom:0}
 .review-week-summary{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:4px 8px 22px;color:var(--muted);font-size:15px}
 .review-week-total-copy{display:grid;gap:7px}
 .review-week-total-copy>span{color:var(--muted);font-size:14px}
@@ -1594,20 +1593,9 @@ body{
 .review-week-project-top strong{display:flex;align-items:center;gap:9px;min-width:0;font-size:16px;font-weight:650}
 .review-week-project-top>span{flex:none;color:var(--body);font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
 .review-week-project-dot{width:9px;height:9px;flex:none;border-radius:50%}
-.review-week-bar{display:block;height:8px;overflow:hidden;border-radius:99px;background:#edf0f2}
+.review-week-bar{display:block;height:8px;overflow:hidden;border-radius:99px;background:#E7F1F0}
 .review-week-bar i{display:block;height:100%;border-radius:inherit}
 .review-week-project-bottom{color:var(--muted);font-size:13px}
-.review-week-record-section{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
-.review-week-record-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-.review-week-record-heading strong{font-size:16px;font-weight:650;color:var(--body)}
-.review-week-record-heading span{font-size:13px;color:var(--muted)}
-.review-week-record{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;padding:14px 4px;border:0;border-bottom:1px solid rgba(210,220,224,.65);background:transparent;text-align:left;color:var(--body);cursor:pointer}
-.review-week-record:hover{background:rgba(255,255,255,.55)}
-.review-week-record-date{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
-.review-week-record-copy{display:grid;gap:5px;min-width:0}
-.review-week-record-copy strong{overflow:hidden;font-size:15px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
-.review-week-record-copy small{overflow:hidden;color:var(--muted);font-size:13px;text-overflow:ellipsis;white-space:nowrap}
-.review-week-record-duration{color:var(--body);font-size:14px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:600px){
  .review-week-controls{gap:5px;flex-wrap:wrap}.review-week-controls strong{min-width:94px;font-size:13px}.review-week-controls input[type="date"]{width:132px;height:34px;font-size:12px}.review-week-total-copy>strong{font-size:18px}
  .review-week-record{grid-template-columns:60px minmax(0,1fr) auto;gap:9px}
@@ -2016,4 +2004,687 @@ body{
  .time-picker-controls{gap:7px}
  .time-picker-controls input[type="date"]{padding:11px 8px;font-size:13px}
  .time-picker-controls select{width:62px;padding:11px 6px;font-size:14px}
+}
+
+
+/* Project management home */
+.management-workspace{
+  display:flex;align-items:center;justify-content:space-between;gap:28px;
+  padding:25px 0 27px;margin:2px 0 34px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+}
+.management-workspace-copy{min-width:0}
+.management-kicker{font-size:11px;color:var(--muted);letter-spacing:.04em}
+.management-workspace-copy h2{margin:7px 0 4px;font-size:21px;font-weight:620;letter-spacing:-.4px}
+.management-workspace-copy p{margin:0;color:var(--muted);font-size:12px}
+.management-metrics{display:flex;gap:38px;flex:none}
+.management-metrics>div{display:grid;gap:4px;min-width:62px}
+.management-metrics strong{font-size:25px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums}
+.management-metrics span{font-size:11px;color:var(--muted)}
+.management-project-section .section-heading{margin-bottom:10px}
+.management-projects{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+.management-project{
+  display:flex;align-items:center;gap:13px;min-width:0;width:100%;padding:17px 4px;
+  border:0;border-top:1px solid var(--line);background:transparent;text-align:left;color:var(--ink);
+}
+.management-project:hover{background:#fafafd}
+.management-project-symbol{width:36px;height:36px;display:grid;place-items:center;flex:none;border-radius:10px;background:#eef3ef;color:#66816e;font-size:17px}
+.management-project-symbol.symbol-orange{background:#f8f1e9;color:#b98255}
+.management-project-symbol.symbol-blue{background:#edf2f5;color:#66818b}
+.management-project-copy{display:grid;gap:4px;min-width:0;flex:1}
+.management-project-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
+.management-project-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--muted)}
+.management-project-meta{display:flex;align-items:center;gap:9px;flex:none;font-size:10px;color:var(--muted)}
+.management-project-meta i{font-style:normal;color:#a5a5aa}
+.management-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;padding:34px 0 24px;border-top:1px solid var(--line)}
+.management-empty>span{font-size:24px;color:#9aabb0;margin-bottom:12px}
+.management-empty strong{font-size:14px;font-weight:600}
+.management-empty p{max-width:420px;margin:7px 0 16px;color:var(--muted);font-size:12px;line-height:1.7}
+@media(max-width:700px){
+  #page-management .page-heading{align-items:center}
+  #page-management .page-heading h1{font-size:27px}
+  #page-management .page-heading .primary-button{padding:9px 11px;font-size:11px}
+  .management-workspace{align-items:flex-start;gap:15px;padding:19px 0 21px;margin-bottom:27px}
+  .management-workspace-copy h2{font-size:18px}
+  .management-workspace-copy p{max-width:180px;font-size:11px}
+  .management-metrics{gap:17px}
+  .management-metrics strong{font-size:22px}
+  .management-metrics span{font-size:10px}
+  .management-projects{grid-template-columns:1fr}
+  .management-project{padding:14px 2px;gap:10px}
+  .management-project-symbol{width:33px;height:33px}
+  .management-project-meta{font-size:9px;gap:5px}
+}
+
+
+
+
+/* Minimal ontime project list */
+#page-management .management-heading{margin-bottom:30px}
+#page-management .management-heading h1{margin-bottom:8px}
+#page-management .management-heading .subheading{margin:0;color:var(--muted);font-size:13px}
+.management-ontime-section{margin-top:34px}
+.management-ontime-heading{padding-bottom:13px;border-bottom:1px solid var(--line)}
+.management-ontime-heading h2{margin:0;font-size:15px;font-weight:620;letter-spacing:.01em}
+.management-project-list{display:grid;grid-template-columns:1fr}
+.management-project-item{display:flex;align-items:center;gap:14px;width:100%;padding:17px 2px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;color:var(--ink);cursor:pointer;transition:background .15s ease}
+.management-project-item:hover{background:rgba(120,150,145,.045)}
+.management-project-symbol{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:#edf4f3;color:#6c9290;font-size:16px}
+.management-project-copy{display:grid;gap:4px;min-width:0;flex:1}
+.management-project-copy strong{font-size:13px;font-weight:600}
+.management-project-copy small{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.management-project-meta{font-size:10px;color:#98a4aa}
+.management-project-arrow{flex:none;color:#9aa8ad;font-size:15px}
+.management-project-empty{padding:22px 0;color:var(--muted);font-size:12px}
+@media(max-width:760px){
+ #page-management .management-heading{margin-bottom:26px}
+ .management-ontime-section{margin-top:27px}
+ .management-project-item{padding:15px 1px}
+}
+
+/* Independent project-management daily workspace */
+#page-management-project-detail .detail-back-row{margin-bottom:20px}
+.management-detail-heading{padding:0 0 22px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.management-detail-heading h1{margin:0;font-size:clamp(25px,3vw,32px);font-weight:620;letter-spacing:-.7px}
+.management-detail-heading .eyebrow{margin:0 0 8px}
+.management-detail-section{padding:0 0 23px;margin:0 0 23px;border-bottom:1px solid var(--line)}
+.management-detail-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:13px}
+.management-detail-section-heading h2{margin:0;font-size:15px;font-weight:620}
+.management-detail-section-heading>span{font-size:12px;color:var(--muted)}
+.management-today-section{padding-bottom:16px;margin-bottom:22px}
+.management-note,.management-summary{display:block;width:100%;min-height:118px;padding:13px 0;border:0;border-radius:0;resize:vertical;background:transparent;color:var(--ink);font:inherit;font-size:14px;line-height:1.8;outline:none}
+.management-note:focus,.management-summary:focus{box-shadow:inset 0 -1px var(--line)}
+.management-note::placeholder,.management-summary::placeholder{color:#a0a9ad}
+.management-entry-list{display:grid}
+.management-entry{display:flex;align-items:flex-start;gap:10px;padding:10px 0;font-size:14px;line-height:1.65}
+.management-entry>span:first-child,.management-entry-form>span{color:#8ca6a2;font-weight:600}
+.management-entry>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.management-entry>button{flex:none;border:0;background:transparent;color:#a0a9ad;font-size:18px;line-height:1;cursor:pointer;opacity:.55}
+.management-entry>button:hover{opacity:1;color:#a65f66}
+.management-entry-empty{margin:0;padding:8px 0 13px;color:var(--muted);font-size:12px}
+.management-entry-form{display:flex;align-items:center;gap:10px;padding:10px 0 2px;border-bottom:1px solid var(--line)}
+.management-entry-form input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:7px 0;color:var(--ink);font:inherit;font-size:13px}
+.management-entry-form input::placeholder{color:#a0a9ad}
+.management-entry-form button{border:0;background:transparent;color:#708f8c;font:inherit;font-size:12px;cursor:pointer;padding:7px 2px}
+.management-summary-section{margin-bottom:0}
+@media(max-width:700px){#page-management-project-detail .detail-back-row{margin-bottom:17px}.management-detail-heading{padding-bottom:18px;margin-bottom:21px}.management-detail-section{padding-bottom:19px;margin-bottom:19px}.management-note,.management-summary{min-height:105px;font-size:13px}.management-entry{font-size:13px}}
+
+.management-day-layout{display:grid;grid-template-columns:minmax(0,1fr) 258px;gap:46px;align-items:start}
+.management-day-main{min-width:0}
+.management-date-control{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;cursor:pointer}
+.management-date-control input{width:20px;height:24px;padding:0;border:0;background:transparent;color:transparent;cursor:pointer}
+.management-date-control input::-webkit-calendar-picker-indicator{width:18px;height:18px;margin:0;cursor:pointer;opacity:.65}
+.management-calendar-panel{position:sticky;top:24px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.management-calendar-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:17px}
+.management-calendar-heading h2{margin:0;font-size:15px;font-weight:620}
+.management-calendar-heading>div{display:flex;align-items:center;gap:9px}
+.management-calendar-heading strong{min-width:92px;text-align:center;font-size:12px;font-weight:600}
+.management-calendar-heading button{width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:20px;cursor:pointer}
+.management-calendar-weekdays,.management-calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.management-calendar-weekdays{margin-bottom:7px}
+.management-calendar-weekdays span{padding:5px 0;font-size:10px;color:var(--muted)}
+.management-calendar-day{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;border:0;border-radius:50%;background:transparent;color:var(--ink);font:inherit;font-size:11px;cursor:pointer}
+.management-calendar-day:hover{background:#f0f5f3}
+.management-calendar-day.is-today{font-weight:700;color:#668f88}
+.management-calendar-day.is-selected{background:#dcece8;color:#355e58;font-weight:700}
+.management-calendar-day i{position:absolute;bottom:4px;width:3px;height:3px;border-radius:50%;background:transparent}
+.management-calendar-day.has-content i{background:#82aaa0}
+.management-calendar-blank{aspect-ratio:1}
+.management-calendar-legend{display:flex;align-items:center;gap:7px;margin:12px 0 0;font-size:10px;color:var(--muted)}
+.management-calendar-legend i{width:5px;height:5px;border-radius:50%;background:#82aaa0}
+@media(max-width:850px){.management-day-layout{grid-template-columns:minmax(0,1fr) 225px;gap:28px}}
+@media(max-width:700px){.management-day-layout{grid-template-columns:minmax(0,1fr);gap:28px}.management-calendar-panel{position:static;grid-row:1;padding-bottom:20px;margin-bottom:2px}.management-calendar-heading{margin-bottom:12px}.management-calendar-day{min-height:38px;font-size:12px}.management-calendar-weekdays span{padding:7px 0}.management-date-control{font-size:11px;gap:5px}}
+
+/* Compact date-triggered calendar */
+.management-day-layout,.management-day-main,.management-calendar-panel{display:contents}
+.management-date-control{position:relative;display:inline-flex;align-items:center}
+.management-date-trigger{padding:3px 0;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
+.management-date-trigger:hover{color:var(--ink)}
+.management-date-calendar{position:absolute;z-index:30;top:calc(100% + 10px);right:0;width:264px;padding:15px;background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(35,60,55,.12)}
+.management-date-calendar[hidden]{display:none}
+.management-calendar-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.management-calendar-heading strong{font-size:13px;font-weight:600}
+.management-calendar-heading button{width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:20px;cursor:pointer}
+.management-calendar-weekdays,.management-calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.management-calendar-weekdays span{padding:5px 0;font-size:10px;color:var(--muted)}
+.management-calendar-day{position:relative;display:grid;place-items:center;aspect-ratio:1;border:0;border-radius:50%;background:transparent;color:var(--ink);font:inherit;font-size:11px;cursor:pointer}
+.management-calendar-day:hover{background:#f0f5f3}
+.management-calendar-day.is-today{font-weight:700;color:#668f88}
+.management-calendar-day.is-selected{background:#dcece8;color:#355e58;font-weight:700}
+.management-calendar-day i{position:absolute;bottom:4px;width:3px;height:3px;border-radius:50%;background:transparent}
+.management-calendar-day.has-content i{background:#82aaa0}
+.management-calendar-blank{aspect-ratio:1}
+.management-calendar-legend{display:flex;align-items:center;gap:7px;margin:10px 0 0;font-size:10px;color:var(--muted)}
+.management-calendar-legend i{width:5px;height:5px;border-radius:50%;background:#82aaa0}
+@media(max-width:700px){.management-date-calendar{right:0;width:min(264px,calc(100vw - 48px))}}
+
+/* Timeline record dropdown */
+.timeline-record-menu{position:relative;flex:none}
+.timeline-record-trigger{display:inline-flex;align-items:center;gap:0}
+.timeline-record-options{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:112px;padding:5px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(28,43,58,.12)}
+.timeline-record-options[hidden]{display:none!important}
+.timeline-record-options button{display:block;width:100%;padding:9px 12px;border:0;border-radius:7px;background:transparent;color:var(--ink);font-size:12px;text-align:left;white-space:nowrap}
+.timeline-record-options button:hover{background:var(--soft)}
+
+/* Project action control is text-only; suppress any inherited decorative arrow. */
+.project-action-menu-trigger::before,.project-action-menu-trigger::after{content:none!important;display:none!important}
+.project-action-menu-trigger{gap:0!important}
+
+/* Force the project action control to render as a plain text button in all browsers. */
+button.project-action-menu-trigger,
+button.project-action-menu-trigger:hover,
+button.project-action-menu-trigger:focus,
+button.project-action-menu-trigger:active {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background-image: none !important;
+}
+button.project-action-menu-trigger::before,
+button.project-action-menu-trigger::after {
+  content: none !important;
+  display: none !important;
+}
+
+.activity-detail-meta>div{min-width:82px}.activity-time-value{display:block;padding:0;border:0;background:transparent;color:var(--ink);font-size:15px;font-weight:500;text-align:left;border-bottom:1px dashed transparent}.activity-time-value:hover{border-bottom-color:var(--muted)}.activity-time-editor{flex:1 1 100%;min-width:0;padding:14px 0 2px;border-top:1px solid var(--line);margin-top:2px}.activity-time-editor[hidden]{display:none!important}.activity-time-editor-fields{display:flex;flex-wrap:wrap;gap:14px}.activity-time-editor-fields label{display:grid;gap:7px;color:var(--muted);font-size:12px}.activity-time-editor-fields input{min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:16px}.activity-time-editor-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:13px}.activity-time-editor-actions button{min-height:38px;padding:0 14px;border-radius:8px}
+
+
+/* Independent sticky notes pinned to exact timeline moments */
+.timeline-sticky-tag{
+  position:absolute;left:0;z-index:3;display:flex;align-items:center;gap:7px;
+  min-height:24px;max-width:100%;padding:2px 9px 2px 0;border:0;background:transparent;
+  color:#526b77;text-align:left;cursor:pointer;transform:translateY(-50%);
+}
+.timeline-sticky-tag:hover .timeline-sticky-label{text-decoration:underline;text-underline-offset:3px}
+.timeline-sticky-pin{width:9px;height:9px;flex:none;border:2px solid #789da8;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(120,157,168,.13)}
+.timeline-sticky-time{flex:none;font-size:10px;font-variant-numeric:tabular-nums;color:#8a9ba1}
+.timeline-sticky-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;color:#536d78}
+.timeline-tag-dialog{width:min(520px,calc(100vw - 30px))}
+.timeline-tag-datetime{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.timeline-tag-datetime label{display:grid;gap:7px;font-size:12px;color:var(--body)}
+.timeline-tag-datetime input{width:100%;min-width:0;min-height:42px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:14px}
+.dialog-actions-spacer{flex:1}
+@media(max-width:600px){.timeline-sticky-tag{gap:5px}.timeline-sticky-label{max-width:44vw;font-size:11px}.timeline-tag-datetime{gap:9px}}
+
+
+/* Timeline note: open in a calm read-only view; editing is opt-in. */
+.timeline-tag-heading-actions{display:flex;align-items:center;gap:10px}
+.timeline-tag-dialog:not(.is-editing) input[readonly],
+.timeline-tag-dialog:not(.is-editing) textarea[readonly]{
+  border-color:transparent;background:transparent;padding-left:0;padding-right:0;
+  color:var(--ink);box-shadow:none;resize:none;cursor:default;
+}
+.timeline-tag-dialog:not(.is-editing) textarea[readonly]{min-height:110px}
+.timeline-tag-dialog:not(.is-editing) input[readonly]:focus,
+.timeline-tag-dialog:not(.is-editing) textarea[readonly]:focus{outline:none}
+.timeline-tag-dialog:not(.is-editing) .timeline-tag-datetime input[readonly]{font-variant-numeric:tabular-nums}
+.timeline-tag-dialog:not(.is-editing) label{margin-bottom:12px}
+.timeline-tag-dialog .dialog-actions{align-items:center}
+.timeline-tag-dialog #timeline-tag-save[hidden],
+.timeline-tag-dialog #timeline-tag-hint[hidden]{display:none!important}
+
+/* Daily learning-time distribution curve on the review page */
+.review-day-curve{padding:4px 0 8px;min-width:0}
+.review-curve-summary{display:flex;align-items:baseline;gap:10px;margin:2px 0 8px;color:var(--muted);font-size:12px}
+.review-curve-summary strong{color:var(--body);font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.review-curve-svg{display:block;width:100%;height:auto;overflow:visible}
+.review-curve-gridline{stroke:#E1ECEB;stroke-width:1}
+.review-curve-axis-label{fill:#718F91;font-size:11px;font-family:inherit}
+.review-curve-area{fill:#DDF1ED}
+.review-curve-line{fill:none;stroke:#69B8AE;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.review-curve-point{fill:#F7FCFB;stroke:#69B8AE;stroke-width:1.5}
+.review-curve-caption{margin-top:2px;color:var(--muted);font-size:11px;line-height:1.6}
+@media(max-width:600px){.review-curve-summary strong{font-size:19px}.review-curve-axis-label{font-size:10px}}
+
+/* Date selector for the selected-day review chart */
+.review-selected-date-control{position:relative;display:flex;align-items:center}
+.review-date-button{display:inline-flex;align-items:center;gap:8px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--body);font:inherit;font-size:13px;font-weight:550;cursor:pointer}
+.review-date-button:hover{border-color:#a9c3b8;background:#fbfdfb}
+.review-date-button>span:last-child{font-size:11px;color:var(--muted)}
+#review-selected-date-picker{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;right:0;bottom:0}
+@media(max-width:600px){.review-date-button{font-size:12px;padding:6px 8px;gap:6px}}
+
+/* Per-day project totals beneath the learning-time curve */
+.review-day-project-summary{margin-top:22px;padding-top:17px;border-top:1px solid var(--line)}
+.review-day-project-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:15px}
+.review-day-project-heading strong{color:var(--body);font-size:14px;font-weight:650}
+.review-day-project-heading>span{color:var(--muted);font-size:11px}
+.review-day-projects{display:grid;gap:13px}
+.review-day-project{display:grid;gap:7px;min-width:0}
+.review-day-project-top,.review-day-project-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.review-day-project-top strong{display:flex;align-items:center;gap:8px;min-width:0;color:var(--body);font-size:13px;font-weight:600}
+.review-day-project-top strong i{width:8px;height:8px;flex:none;border-radius:50%}
+.review-day-project-top>span{flex:none;color:var(--body);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.review-day-project-track{height:8px;overflow:hidden;border-radius:99px;background:#E7F1F0}
+.review-day-project-track i{display:block;height:100%;border-radius:inherit}
+.review-day-project-bottom{color:var(--muted);font-size:11px}
+
+
+/* Keep the mobile page navigation reachable while scrolling. */
+@media (max-width: 700px) {
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(245,245,247,.78);
+    -webkit-backdrop-filter: saturate(160%) blur(9px);
+    backdrop-filter: saturate(160%) blur(9px);
+  }
+}
+
+.review-week-label-button{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.72);color:var(--body);font:inherit;font-size:13px;font-weight:650;white-space:nowrap;cursor:pointer}
+.review-week-label-button:hover{border-color:#BBD4E7;background:#F7FBFC}
+
+
+/* Keep the weekly review controls inside the available page width. */
+.review-week-section .section-heading{gap:12px;min-width:0}
+.review-week-controls{min-width:0;flex:0 1 auto}
+.review-week-label-button{min-width:0}
+@media(max-width:600px){
+  .review-week-section .section-heading{align-items:flex-start;flex-direction:column;gap:10px}
+  .review-week-controls{width:100%;gap:6px;flex-wrap:nowrap}
+  .review-week-controls button{width:34px;height:34px;flex:0 0 34px}
+  .review-week-label-button{flex:1 1 auto;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;padding:0 8px;font-size:12px}
+}
+
+
+/* Review charts use the same soft palette as the weekly project chart. */
+.month-column:nth-child(13n+1) .month-bar-track i,
+.project-review-row:nth-child(13n+1)>div i{background:#C6EAE5}
+.month-column:nth-child(13n+2) .month-bar-track i,
+.project-review-row:nth-child(13n+2)>div i{background:#D7DDF4}
+.month-column:nth-child(13n+3) .month-bar-track i,
+.project-review-row:nth-child(13n+3)>div i{background:#EAF6E8}
+.month-column:nth-child(13n+4) .month-bar-track i,
+.project-review-row:nth-child(13n+4)>div i{background:#BBD4E7}
+.month-column:nth-child(13n+5) .month-bar-track i,
+.project-review-row:nth-child(13n+5)>div i{background:#D9D5F0}
+.month-column:nth-child(13n+6) .month-bar-track i,
+.project-review-row:nth-child(13n+6)>div i{background:#C4E7F2}
+.month-column:nth-child(13n+7) .month-bar-track i,
+.project-review-row:nth-child(13n+7)>div i{background:#F3E5F5}
+.month-column:nth-child(13n+8) .month-bar-track i,
+.project-review-row:nth-child(13n+8)>div i{background:#FBE9E7}
+.month-column:nth-child(13n+9) .month-bar-track i,
+.project-review-row:nth-child(13n+9)>div i{background:#F4F6DF}
+.month-column:nth-child(13n+10) .month-bar-track i,
+.project-review-row:nth-child(13n+10)>div i{background:#C6E2D4}
+.month-column:nth-child(13n+11) .month-bar-track i,
+.project-review-row:nth-child(13n+11)>div i{background:#D4D9EB}
+.month-column:nth-child(13n+12) .month-bar-track i,
+.project-review-row:nth-child(13n+12)>div i{background:#EEF5F0}
+.month-column:nth-child(13n+13) .month-bar-track i,
+.project-review-row:nth-child(13n+13)>div i{background:#F0FBF8}
+
+/* Each timeline activity gets a stable, softly tinted color from its own ID. */
+.day-event:before{background:var(--activity-accent,#B9A8DD)!important;opacity:.52}
+.day-event .event-body{background:var(--activity-bg,#F0EAFB)!important}
+@media(hover:hover) and (pointer:fine){
+  .day-event:hover .event-body{background:var(--activity-bg,#F0EAFB)!important;filter:brightness(.985);box-shadow:0 7px 22px rgba(35,42,52,.07)}
+}
+
+
+/* Unified page-heading typography, based on the Project Management home page. */
+.page-heading h1,
+.day-heading h1,
+.detail-heading h1,
+.management-detail-heading h1 {
+  font-size: 36px !important;
+  line-height: 1.18 !important;
+  letter-spacing: -1.1px !important;
+  font-weight: 650 !important;
+}
+.page-heading .subheading,
+.day-heading .subheading,
+.detail-heading .subheading,
+.management-detail-heading .subheading {
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+  margin-top: 8px !important;
+}
+#page-management .management-heading .management-title-kicker {
+  margin: 0 0 10px;
+  color: #a1a1a6;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+}
+@media (max-width: 700px) {
+  .page-heading h1,
+  .day-heading h1,
+  .detail-heading h1,
+  .management-detail-heading h1 {
+    font-size: 28px !important;
+    line-height: 1.2 !important;
+    letter-spacing: -.7px !important;
+  }
+  .page-heading .subheading,
+  .day-heading .subheading,
+  .detail-heading .subheading,
+  .management-detail-heading .subheading {
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+    margin-top: 7px !important;
+  }
+}
+
+
+/* The project name in its management workspace links to the regular project page. */
+.management-project-title-link{
+  display:inline;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  letter-spacing:inherit;
+  text-align:left;
+  cursor:pointer;
+}
+.management-project-title-link:hover{color:var(--blue)}
+.management-project-title-link:focus-visible{outline:2px solid var(--blue);outline-offset:5px;border-radius:3px}
+
+
+/* Restore the original timeline activity scale and join each colored segment cleanly. */
+.day-event {
+  border-radius: 0 !important;
+}
+.day-event:before {
+  border-radius: 0 !important;
+}
+.day-event .event-body {
+  border-radius: 0 10px 10px 0 !important;
+}
+.day-event .event-time-inline {
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+}
+.day-event .event-title-row h3 {
+  font-size: 21px !important;
+  line-height: 1.4 !important;
+}
+.day-event .event-body p {
+  font-size: 17px !important;
+  line-height: 1.8 !important;
+}
+.day-event .event-meta {
+  font-size: 15px !important;
+}
+.day-event:before {
+  opacity: .32 !important;
+}
+.day-event .event-body {
+  background: color-mix(in srgb, color-mix(in srgb, var(--activity-bg, #F0EAFB) 72%, white 28%), transparent 30%) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .day-event:hover .event-body {
+    background: color-mix(in srgb, color-mix(in srgb, var(--activity-bg, #F0EAFB) 72%, white 28%), transparent 30%) !important;
+  }
+}
+@media (max-width: 700px) {
+  .day-event .event-time-inline { font-size: 12px !important; }
+  .day-event .event-title-row h3 { font-size: 16px !important; }
+  .day-event .event-body p { font-size: 15px !important; }
+  .day-event .event-meta { font-size: 13px !important; }
+}
+
+
+/* Place the marks ordering/view control at the lower-right of its title block. */
+.marks-page-heading{align-items:flex-start}
+.marks-heading-copy{position:relative;flex:1 1 auto;min-width:0;padding-bottom:48px}
+.marks-sort-toggle{position:absolute;right:0;bottom:0}
+.marks-heading-actions{align-self:flex-start}
+@media(max-width:700px){
+  .marks-page-heading{gap:12px}
+  .marks-heading-copy{padding-bottom:46px}
+  .marks-heading-actions{flex:none}
+}
+
+
+/* Weekly review selector: smaller controls aligned to the far right. */
+.review-week-section .section-heading{align-items:center}
+.review-week-controls{margin-left:auto;justify-content:flex-end;gap:5px}
+.review-week-controls button{width:29px;height:29px;flex:0 0 29px;font-size:18px;border-radius:7px}
+.review-week-label-button{min-height:29px;padding:0 8px;font-size:11px;font-weight:600;border-radius:7px}
+@media(max-width:600px){
+  .review-week-section .section-heading{align-items:flex-start;flex-direction:column;gap:8px}
+  .review-week-controls{width:auto;max-width:100%;margin-left:auto;gap:4px;flex-wrap:nowrap}
+  .review-week-controls button{width:26px;height:26px;flex:0 0 26px;font-size:16px}
+  .review-week-label-button{flex:0 1 auto;width:auto;max-width:150px;min-height:26px;padding:0 7px;font-size:10px}
+}
+
+
+/* Weekly review: stack the total label and value as full-width rows. */
+.review-week-summary{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:12px;
+}
+.review-week-total-copy{
+  width:100%;
+  grid-template-columns:minmax(0,1fr);
+}
+.review-week-total-copy>span,
+.review-week-total-copy>strong{
+  display:block;
+  width:100%;
+}
+.review-week-pie{
+  width:100%;
+  max-width:560px;
+  align-self:center;
+}
+
+
+/* Project calendar: date and daily duration share a larger circular marker. */
+.project-activity-section .project-calendar-day{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  justify-self:center;width:100%;min-height:48px;aspect-ratio:1;gap:1px;
+  padding:3px 1px;border-radius:50%;line-height:1.1;
+}
+.project-activity-section .project-calendar-day.has-records,
+.project-activity-section .project-calendar-day.is-selected{width:100%;max-width:48px}
+.project-calendar-day-number{font-size:13px;font-weight:600;line-height:1.15}
+.project-calendar-day-duration{
+  display:block;max-width:100%;color:#626b75;font-size:7.5px;line-height:1.1;
+  font-weight:600;letter-spacing:-.2px;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+@media(max-width:520px){
+  .project-activity-section .project-calendar-day,
+  .project-activity-section .project-calendar-blank{min-height:42px}
+  .project-activity-section .project-calendar-day.has-records,
+  .project-activity-section .project-calendar-day.is-selected{max-width:42px}
+  .project-calendar-day-number{font-size:12px}
+  .project-calendar-day-duration{font-size:6.5px}
+}
+
+
+/* Project detail heading: remove decorative project symbol/kicker; place tags beside title. */
+#page-project-detail .detail-heading{align-items:flex-start;gap:20px}
+#page-project-detail .project-heading-editable{flex:1 1 auto;min-width:0}
+#page-project-detail .project-title-row{display:flex;align-items:center;flex-wrap:wrap;column-gap:13px;row-gap:7px}
+#page-project-detail .project-title-row h1{margin:0;min-width:0}
+#page-project-detail .project-title-row .project-detail-tags{margin:0;align-items:center}
+#page-project-detail .project-heading-editable>.subheading{width:calc(100% + 32px);max-width:900px}
+#page-project-detail .project-outline-preview{width:calc(100% + 32px);max-width:none}
+#page-project-detail .project-detail-columns{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px}
+@media(max-width:700px){
+ #page-project-detail .detail-heading{gap:12px}
+ #page-project-detail .project-title-row{column-gap:9px}
+ #page-project-detail .project-heading-editable>.subheading,
+ #page-project-detail .project-outline-preview{width:100%}
+ #page-project-detail .project-detail-columns{grid-template-columns:minmax(0,1fr);gap:22px}
+}
+
+
+/* Navigation icons: normalize every menu glyph to the important-node icon size. */
+.sidebar .nav-icon{
+  display:inline-flex;
+  flex:0 0 20px;
+  width:20px;
+  height:20px;
+  align-items:center;
+  justify-content:center;
+  font-size:19px;
+  line-height:20px;
+  text-align:center;
+}
+@media(max-width:700px){
+  .sidebar .nav-icon{
+    flex:0 0 20px;
+    width:20px;
+    height:20px;
+    font-size:19px;
+    line-height:20px;
+  }
+}
+
+
+/* Normalize English kicker labels across page headings. */
+.page .eyebrow,
+.management-title-kicker{
+  font-size:12px !important;
+}
+@media(max-width:700px){
+  .page .eyebrow,
+  .management-title-kicker{
+    font-size:11px !important;
+  }
+}
+
+
+/* Global project identity palette: soft, distinct colors shared by all project surfaces. */
+:is(.project-symbol,.management-project-symbol).symbol-mint{background:#C6EAE5;color:#477D76}
+:is(.project-symbol,.management-project-symbol).symbol-lavender{background:#D7DDF4;color:#626F9D}
+:is(.project-symbol,.management-project-symbol).symbol-softgreen{background:#EAF6E8;color:#648363}
+:is(.project-symbol,.management-project-symbol).symbol-lemon{background:#F4F6DF;color:#85864F}
+:is(.project-symbol,.management-project-symbol).symbol-sage{background:#EEF5F0;color:#688474}
+:is(.project-symbol,.management-project-symbol).symbol-sky{background:#BBD4E7;color:#527C98}
+:is(.project-symbol,.management-project-symbol).symbol-periwinkle{background:#D4D9EB;color:#68759A}
+:is(.project-symbol,.management-project-symbol).symbol-aqua{background:#C4E7F2;color:#4E8192}
+:is(.project-symbol,.management-project-symbol).symbol-lilac{background:#D9D5F0;color:#756B9B}
+:is(.project-symbol,.management-project-symbol).symbol-pink{background:#F3E5F5;color:#946F98}
+:is(.project-symbol,.management-project-symbol).symbol-peach{background:#FBE9E7;color:#A97870}
+:is(.project-symbol,.management-project-symbol).symbol-leaf{background:#C6E2D4;color:#557F69}
+.project-dot.symbol-mint{background:#C6EAE5}
+.project-dot.symbol-lavender{background:#D7DDF4}
+.project-dot.symbol-softgreen{background:#EAF6E8}
+.project-dot.symbol-lemon{background:#F4F6DF}
+.project-dot.symbol-sage{background:#EEF5F0}
+.project-dot.symbol-sky{background:#BBD4E7}
+.project-dot.symbol-periwinkle{background:#D4D9EB}
+.project-dot.symbol-aqua{background:#C4E7F2}
+.project-dot.symbol-lilac{background:#D9D5F0}
+.project-dot.symbol-pink{background:#F3E5F5}
+.project-dot.symbol-peach{background:#FBE9E7}
+.project-dot.symbol-leaf{background:#C6E2D4}
+
+
+/* Timeline activity cards: give the content more horizontal room and reduce excess height. */
+.day-event .event-body{
+  width:min(740px, calc(100% - 8px));
+  max-width:min(740px, calc(100% - 8px));
+  padding:4px 18px 9px 16px !important;
+}
+.day-event .event-heading-line{
+  column-gap:12px;
+  row-gap:1px;
+}
+.day-event .event-time-inline{
+  font-size:13px !important;
+  line-height:1.3 !important;
+  margin-bottom:1px;
+}
+.day-event .event-title-row h3{
+  font-size:18px !important;
+  line-height:1.3 !important;
+}
+.day-event .event-body p{
+  font-size:14px !important;
+  line-height:1.55 !important;
+  margin:4px 0 0 !important;
+}
+.day-event .event-meta{
+  font-size:12px !important;
+  line-height:1.35 !important;
+  margin-top:5px !important;
+}
+@media(max-width:700px){
+  .day-event .event-body{
+    width:calc(100% - 3px);
+    max-width:calc(100% - 3px);
+    padding:3px 12px 8px 12px !important;
+  }
+  .day-event .event-heading-line{column-gap:8px}
+  .day-event .event-time-inline{font-size:11px !important;line-height:1.3 !important}
+  .day-event .event-title-row h3{font-size:14px !important;line-height:1.35 !important}
+  .day-event .event-body p{font-size:12px !important;line-height:1.5 !important;margin-top:3px !important}
+  .day-event .event-meta{font-size:10px !important;line-height:1.3 !important;margin-top:4px !important}
+}
+
+
+/* Marks page: place the view/sort toggle directly beneath the create button. */
+#page-marks .marks-heading-actions{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  align-self:flex-start;
+  gap:8px;
+}
+#page-marks .marks-heading-copy{padding-bottom:0}
+#page-marks .marks-sort-toggle{
+  position:static;
+  align-self:flex-end;
+}
+@media(max-width:700px){
+  #page-marks .marks-heading-actions{gap:7px}
+}
+
+
+/* Weekly project duration selector: compact arrows, readable full week label. */
+.review-week-controls{
+  flex:0 0 auto;
+  gap:4px;
+}
+.review-week-controls button{
+  width:26px;
+  height:26px;
+  flex:0 0 26px;
+  font-size:16px;
+  border-radius:6px;
+}
+.review-week-label-button{
+  width:154px;
+  min-width:154px;
+  max-width:154px;
+  min-height:26px;
+  flex:0 0 154px;
+  padding:0 6px;
+  font-size:10px;
+  line-height:1;
+  white-space:nowrap;
+  letter-spacing:-.2px;
+  border-radius:6px;
+}
+@media(max-width:600px){
+  .review-week-controls{
+    width:auto;
+    max-width:100%;
+    margin-left:auto;
+    gap:3px;
+  }
+  .review-week-controls button{
+    width:24px;
+    height:24px;
+    flex:0 0 24px;
+    font-size:15px;
+  }
+  .review-week-label-button{
+    width:146px;
+    min-width:146px;
+    max-width:146px;
+    min-height:24px;
+    flex:0 0 146px;
+    padding:0 5px;
+    font-size:9px;
+  }
 }

@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>LifeFlow</title>
-  <link rel="stylesheet" href="./styles.css?v=20261214-mobile-layout">
+  <link rel="stylesheet" href="./styles.css?v=20261226-marks-sort-position">
 </head>
 <body>
   <div class="app-shell" hidden>
     <aside class="sidebar">
-      <a class="brand" href="#" data-page="today"><span class="brand-mark">L</span><span>LifeFlow</span></a>
+      <a class="brand" href="#" data-page="management"><span class="brand-mark">L</span><span>LifeFlow</span></a>
       <nav class="main-nav" aria-label="主导航">
-        <button class="nav-item active" data-page="today"><span class="nav-icon">◷</span>时间轴</button>
+        <button class="nav-item active" data-page="management"><span class="nav-icon">▦</span>项目管理</button>
+        <button class="nav-item" data-page="today"><span class="nav-icon">◷</span>时间轴</button>
         <button class="nav-item" data-page="projects"><span class="nav-icon">▱</span>项目</button>
         <button class="nav-item" data-page="marks"><span class="nav-icon">◇</span>重要节点</button>
         <button class="nav-item" data-page="review"><span class="nav-icon">⌁</span>回顾</button>
@@ -31,7 +32,7 @@
     <main class="main-area">
       <header class="topbar">
         <button type="button" class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="打开导航菜单" aria-expanded="false">☰</button>
-        <div class="breadcrumb"><span>LifeFlow</span><span>/</span><strong id="breadcrumb-current">时间轴</strong></div>
+        <div class="breadcrumb"><span>LifeFlow</span><span>/</span><strong id="breadcrumb-current">项目管理</strong></div>
         <div class="topbar-actions">
           <button type="button" class="search-trigger" id="search-open" aria-label="搜索 LifeFlow" title="搜索（Ctrl/⌘ + K）">
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.7"></circle><path d="m13 13 4 4"></path></svg>
@@ -40,11 +41,45 @@
         </div>
       </header>
 
-      <section class="page active" id="page-today">
+      <section class="page active" id="page-management">
+        <div class="page-heading management-heading">
+          <div>
+            <p class="management-title-kicker">MANAGEMENT</p><h1>项目管理</h1>
+            <p class="subheading">知君为我新作。</p>
+          </div>
+        </div>
+        <section class="management-ontime-section">
+          <div class="management-ontime-heading"><h2>ontime</h2></div>
+          <div id="management-project-list" class="management-project-list"></div>
+        </section>
+      </section>
+
+      <section class="page" id="page-management-project-detail">
+        <div class="detail-back-row"><button class="back-button" data-page="management">← 项目管理</button></div>
+        <div class="management-detail-heading"><div><p class="eyebrow">PROJECT MANAGEMENT</p><h1><button type="button" id="management-detail-project-name" class="management-project-title-link" title="打开项目详情"></button></h1></div></div>
+        <section class="management-detail-section management-today-section">
+          <div class="management-detail-section-heading"><h2>Today</h2>
+            <div class="management-date-control">
+              <button type="button" id="management-date-label" class="management-date-trigger" aria-haspopup="dialog" aria-expanded="false"></button>
+              <div id="management-date-calendar" class="management-date-calendar" role="dialog" aria-label="选择日期" hidden>
+                <div class="management-calendar-heading"><button type="button" id="management-calendar-prev" aria-label="上个月">‹</button><strong id="management-calendar-month"></strong><button type="button" id="management-calendar-next" aria-label="下个月">›</button></div>
+                <div class="management-calendar-weekdays"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+                <div class="management-calendar-days" id="management-calendar-days"></div>
+                <p class="management-calendar-legend"><i></i> 有记录的日期</p>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="management-detail-section"><div class="management-detail-section-heading"><h2>Note</h2></div><textarea id="management-note" class="management-note" rows="5" placeholder="写下今天的计划、想法或需要留意的事情……"></textarea></section>
+        <section class="management-detail-section"><div class="management-detail-section-heading"><h2>条目</h2></div><div id="management-entry-list" class="management-entry-list"></div><form id="management-entry-form" class="management-entry-form"><span aria-hidden="true">*</span><input id="management-entry-input" maxlength="300" autocomplete="off" placeholder="新建一个条目……" aria-label="新建条目"><button type="submit" aria-label="添加条目">添加</button></form></section>
+        <section class="management-detail-section management-summary-section"><div class="management-detail-section-heading"><h2>今日总结</h2></div><textarea id="management-summary" class="management-summary" rows="5" placeholder="记录今天的进展、结果和想法……"></textarea></section>
+      </section>
+
+      <section class="page" id="page-today">
         <div class="timeline-toolbar">
           <div class="day-heading">
             <div><p class="eyebrow">YOUR DAY</p><h1 id="selected-date-title">时间轴</h1><p class="subheading" id="selected-date-subtitle"></p></div>
-            <button class="primary-button" data-action="new-activity">＋ 记录活动</button>
+            <div class="timeline-record-menu"><button type="button" class="primary-button timeline-record-trigger" id="timeline-record-trigger" aria-haspopup="true" aria-expanded="false">＋ 记录</button><div class="timeline-record-options" id="timeline-record-options" hidden><button type="button" data-action="new-activity">活动</button><button type="button" data-action="new-timeline-mark">标签</button></div></div>
           </div>
         </div>
         <div class="day-controls">
@@ -71,7 +106,7 @@
       </section>
 
       <section class="page" id="page-project-detail">
-        <div class="detail-back-row"><button class="back-button" data-page="projects">← 所有项目</button></div>
+        <div class="detail-back-row"><button class="back-button" data-page="projects">← 所有项目</button><button class="back-button project-management-link" id="project-management-link" data-open-management hidden>项目管理 →</button></div>
         <div id="project-detail-content"></div>
       </section>
 
@@ -81,7 +116,7 @@
       </section>
 
       <section class="page" id="page-marks">
-        <div class="page-heading"><div><p class="eyebrow">MOMENTS THAT MATTER</p><h1>重要节点</h1><p class="subheading">会当水击三千里。</p></div><div class="marks-heading-actions"><button type="button" class="view-toggle" id="marks-view-toggle" aria-label="切换呈现方式" title="切换呈现方式"><span aria-hidden="true">▦</span></button><button class="primary-button" data-action="new-mark">＋ 添加节点</button></div></div>
+        <div class="page-heading marks-page-heading"><div class="marks-heading-copy"><p class="eyebrow">MOMENTS THAT MATTER</p><h1>重要节点</h1><p class="subheading">会当水击三千里。</p></div><div class="marks-heading-actions"><button class="primary-button" data-action="new-mark">＋ 添加节点</button><button type="button" class="view-toggle marks-sort-toggle" id="marks-view-toggle" aria-label="切换呈现方式" title="切换呈现方式"><span aria-hidden="true">▦</span></button></div></div>
         <div class="marks-list" id="all-marks"></div>
       </section>
 
@@ -90,15 +125,15 @@
         <div id="mark-detail-content"></div>
       </section>
 
-      <section class="page" id="page-trash"><div class="page-heading"><div><p class="eyebrow">RECENTLY DELETED</p><h1>回收站</h1><p class="subheading">暂时放在这里的记录，可以随时恢复。</p></div></div><div id="trash-list" class="trash-list"></div></section>
+      <section class="page" id="page-trash"><div class="page-heading"><div><p class="eyebrow">RECENTLY DELETED</p><h1>回收站</h1><p class="subheading">拉杂摧烧之。</p></div></div><div id="trash-list" class="trash-list"></div></section>
 
       <section class="page" id="page-archive">
-        <div class="page-heading"><div><p class="eyebrow">PROJECT ARCHIVE</p><h1>归档</h1></div></div>
+        <div class="page-heading"><div><p class="eyebrow">PROJECT ARCHIVE</p><h1>归档</h1><p class="subheading">还看今朝。</p></div></div>
         <div id="archive-list" class="archive-list"></div>
       </section>
 
       <section class="page" id="page-tags">
-        <div class="page-heading"><div><p class="eyebrow">ORGANIZE YOUR PROJECTS</p><h1>标签管理</h1></div></div>
+        <div class="page-heading"><div><p class="eyebrow">ORGANIZE YOUR PROJECTS</p><h1>标签管理</h1><p class="subheading">为霞尚满天。</p></div></div>
         <form id="tag-create-form" class="tag-create-form"><input id="new-tag-name" maxlength="24" placeholder="添加一个标签" aria-label="新标签名称" required><button class="primary-button" type="submit">＋ 添加</button></form>
         <div id="tag-list" class="tag-list"></div>
       </section>
@@ -112,17 +147,16 @@
           <div class="review-heat-legend"><i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i></div>
         </section>
         <section class="review-section review-selected-day-section">
-          <div class="section-heading"><h2>当日记录</h2><span id="review-selected-date"></span></div>
-          <div id="review-day-timeline" class="review-day-timeline"></div>
+          <div class="section-heading"><h2>当日学习时段</h2><div class="review-selected-date-control"><button type="button" id="review-selected-date" class="review-date-button" aria-label="选择回顾日期" aria-haspopup="dialog"><span id="review-selected-date-label"></span><span aria-hidden="true">▾</span></button><input type="date" id="review-selected-date-picker" aria-label="选择回顾日期"></div></div>
+          <div id="review-day-timeline" class="review-day-curve"></div>
         </section>
         <section class="review-section review-week-section">
-          <div class="section-heading"><h2>每周项目时间</h2><div class="review-week-controls"><button type="button" id="review-week-prev" aria-label="上一周">‹</button><strong id="review-week-label"></strong><input type="date" id="review-week-picker" aria-label="选择日期，跳转到所在周"><button type="button" id="review-week-next" aria-label="下一周">›</button></div></div>
+          <div class="section-heading"><h2>每周项目时长</h2><div class="review-week-controls"><button type="button" id="review-week-prev" aria-label="上一周">‹</button><button type="button" id="review-week-label" class="review-week-label-button" aria-label="选择年份和周次" aria-haspopup="dialog"></button><input type="week" id="review-week-picker" aria-label="选择年份和周次"><button type="button" id="review-week-next" aria-label="下一周">›</button></div></div>
           <div class="review-week-summary">
             <div class="review-week-total-copy"><span>本周记录时长</span><strong id="review-week-total">0 分钟</strong></div>
             <div class="review-week-pie" id="review-week-pie" role="img" aria-label="本周项目时间分配"></div>
           </div>
           <div class="review-week-projects" id="review-week-projects"></div>
-          <div class="review-week-record-section"><div class="review-week-record-heading"><strong id="review-week-record-heading">本周活动</strong></div><div id="review-week-records"></div></div>
         </section>
         <section class="review-section"><div class="section-heading"><h2>最近 6 个月</h2><span>活动记录数量</span></div><div class="month-chart" id="month-chart"></div></section>
         <section class="review-section"><div class="section-heading"><h2>项目记录</h2><span>按活动数量</span></div><div class="project-review-list" id="project-review-list"></div></section>
@@ -172,9 +206,23 @@
         </div>
       </div>
       <label id="note-field">Note<textarea id="record-note" rows="3" placeholder="补充备注（可选）"></textarea></label>
-      <label id="mark-date-field" hidden>节点日期<input id="record-marked" type="date"></label>
+      <label id="mark-date-field" hidden>节点日期<input id="record-marked" type="date"></label><label id="mark-time-field" hidden>节点时刻<input id="record-marked-time" type="time" step="60" required></label>
       <div class="dialog-actions"><button type="button" class="secondary-button" data-close>取消</button><button type="submit" class="primary-button">保存</button></div>
       <p class="form-hint" id="record-form-hint">活动将保存到后端数据库。</p>
+    </form>
+  </dialog>
+  <dialog id="timeline-tag-dialog" class="record-dialog timeline-tag-dialog">
+    <form id="timeline-tag-form">
+      <div class="dialog-heading"><div><p class="eyebrow">TIMELINE NOTE</p><h2 id="timeline-tag-dialog-title">贴一张便签</h2></div><div class="timeline-tag-heading-actions"><button type="button" class="secondary-button" id="timeline-tag-edit" hidden>编辑</button><button type="button" class="close-button" data-close-timeline-tag aria-label="关闭">×</button></div></div>
+      <input type="hidden" id="timeline-tag-id">
+      <label>标题<input id="timeline-tag-title" maxlength="200" required placeholder="给这个时刻一个标题"></label>
+      <label>内容<textarea id="timeline-tag-content" rows="5" placeholder="记下想留在这个时刻的内容……"></textarea></label>
+      <div class="timeline-tag-datetime">
+        <label>日期<input id="timeline-tag-date" type="date" required></label>
+        <label>时刻<input id="timeline-tag-time" type="time" step="60" required></label>
+      </div>
+      <div class="dialog-actions"><button type="button" class="secondary-button" id="timeline-tag-delete" hidden>删除便签</button><span class="dialog-actions-spacer"></span><button type="button" class="secondary-button" id="timeline-tag-cancel-edit" hidden>取消编辑</button><button type="button" class="secondary-button" data-close-timeline-tag>关闭</button><button type="submit" class="primary-button" id="timeline-tag-save">保存</button></div>
+      <p class="form-hint" id="timeline-tag-hint">便签会固定在所选日期和时刻的时间轴上。</p>
     </form>
   </dialog>
   <dialog id="edit-dialog" class="record-dialog edit-dialog"><form id="edit-form"><div class="dialog-heading"><div><p class="eyebrow">EDIT YOUR ARCHIVE</p><h2 id="edit-title">编辑内容</h2></div><button type="button" class="close-button" data-close-edit aria-label="关闭">×</button></div><div id="edit-fields"></div><div class="dialog-actions"><button type="button" class="secondary-button" data-close-edit>取消</button><button type="submit" class="primary-button">保存修改</button></div></form></dialog>
@@ -208,6 +256,6 @@
   </section>
   <script src="./config.js?v=20261212-api-config"></script>
   <script src="./api.js?v=20261212-cookie-session"></script>
-  <script src="./auth.js?v=20261214-mobile-note-bootstrap"></script>
+  <script src="./auth.js?v=20261225-project-management-home"></script>
 </body>
 </html>
