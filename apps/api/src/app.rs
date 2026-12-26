@@ -60,14 +60,23 @@ mod tests {
             .fetch_one(database.pool())
             .await
             .expect("SQLX migration history must exist");
-        assert_eq!(first_count, 11, "all eleven checked-in migrations must run");
+        assert_eq!(first_count, 12, "all twelve checked-in migrations must run");
+        let missing_management_ids: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM projects WHERE management_id IS NULL"
+        ).fetch_one(database.pool()).await.expect("project management IDs must be queryable");
+        assert_eq!(missing_management_ids, 0, "every existing project must have a management page");
+        let missing_record_ids: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM management_daily_records WHERE management_id IS NULL"
+        ).fetch_one(database.pool()).await.expect("daily record management IDs must be queryable");
+        assert_eq!(missing_record_ids, 0, "every existing daily record must be linked to a management page");
+
 
         database.migrate().await.expect("second migration run must succeed");
         let second_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations")
             .fetch_one(database.pool())
             .await
             .expect("SQLX migration history must remain available");
-        assert_eq!(second_count, 11, "restarting must not rerun completed migrations");
+        assert_eq!(second_count, 12, "restarting must not rerun completed migrations");
     }
 
     #[tokio::test]
