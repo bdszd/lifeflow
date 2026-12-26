@@ -2438,3 +2438,16 @@ button.project-action-menu-trigger::after {
   .marks-heading-copy{padding-bottom:46px}
   .marks-heading-actions{flex:none}
 }
+
+
+/* Weekly review selector: smaller controls aligned to the far right. */
+.review-week-section .section-heading{align-items:center}
+.review-week-controls{margin-left:auto;justify-content:flex-end;gap:5px}
+.review-week-controls button{width:29px;height:29px;flex:0 0 29px;font-size:18px;border-radius:7px}
+.review-week-label-button{min-height:29px;padding:0 8px;font-size:11px;font-weight:600;border-radius:7px}
+@media(max-width:600px){
+  .review-week-section .section-heading{align-items:flex-start;flex-direction:column;gap:8px}
+  .review-week-controls{width:auto;max-width:100%;margin-left:auto;gap:4px;flex-wrap:nowrap}
+  .review-week-controls button{width:26px;height:26px;flex:0 0 26px;font-size:16px}
+  .review-week-label-button{flex:0 1 auto;width:auto;max-width:150px;min-height:26px;padding:0 7px;font-size:10px}
+}

@@ -65,6 +65,7 @@ let selectedDate = today();
 let calendarMonth = today().slice(0, 7);
 let selectedProjectId = null;
 let selectedManagementProjectId = null;
+let projectDetailReturnPage = "projects";
 let managementDayState = { projectId: null, date: "", note: "", entries: [], summary: "" };
 let selectedActivityId = null;
 let selectedMarkId = null;
@@ -404,6 +405,7 @@ function renderManagementProjectDetail() {
 $("#management-detail-project-name").addEventListener("click", () => {
   if (!selectedManagementProjectId) return;
   selectedProjectId = selectedManagementProjectId;
+  projectDetailReturnPage = "management-project-detail";
   showPage("project-detail");
 });
 function selectManagementDate(date) {
@@ -596,7 +598,7 @@ function renderProjectDetail(){
  const project=projectById(selectedProjectId);if(!project){showPage("projects");return;}
  const archived=Boolean(project.archived_at);
  const backButton=$("#page-project-detail .detail-back-row .back-button");
- if(backButton){backButton.textContent=archived?"← 返回归档":"← 所有项目";backButton.dataset.page=archived?"archive":"projects";}
+ if(backButton){const returnPage=archived?"archive":projectDetailReturnPage;backButton.textContent=archived?"← 返回归档":returnPage==="management-project-detail"?"← 返回项目管理":"← 所有项目";backButton.dataset.page=returnPage;}
  const versions=ensureProjectOutlineVersions(project),currentVersion=selectedOutlineVersion(project),displayedVersion=versions.find(v=>v.version===project.selected_outline_version)||currentVersion,isCurrent=displayedVersion.version===currentVersion.version;
  const rows=activities.filter(a=>a.project_id===project.id).sort((a,b)=>(b.start_at||"").localeCompare(a.start_at||""));
  const datedRows=rows.filter(a=>a.start_at&&/^\d{4}-\d{2}-\d{2}/.test(a.start_at));
@@ -1697,7 +1699,7 @@ document.addEventListener("click", event => {
     return;
   }
   const projectButton = event.target.closest("[data-project]");
-  if (projectButton) { selectedProjectId = projectButton.dataset.project; showPage("project-detail"); return; }
+  if (projectButton) { selectedProjectId = projectButton.dataset.project; projectDetailReturnPage = "projects"; showPage("project-detail"); return; }
   if (event.target.closest("[data-close]")) $("#record-dialog").close();
 });
 document.addEventListener("keydown", event => {
