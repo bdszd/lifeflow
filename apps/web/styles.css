@@ -2498,3 +2498,21 @@ button.project-action-menu-trigger::after {
   .project-calendar-day-number{font-size:12px}
   .project-calendar-day-duration{font-size:7px}
 }
+
+
+/* Project detail heading: remove decorative project symbol/kicker; place tags beside title. */
+#page-project-detail .detail-heading{align-items:flex-start;gap:20px}
+#page-project-detail .project-heading-editable{flex:1 1 auto;min-width:0}
+#page-project-detail .project-title-row{display:flex;align-items:center;flex-wrap:wrap;column-gap:13px;row-gap:7px}
+#page-project-detail .project-title-row h1{margin:0;min-width:0}
+#page-project-detail .project-title-row .project-detail-tags{margin:0;align-items:center}
+#page-project-detail .project-heading-editable>.subheading{width:calc(100% + 32px);max-width:900px}
+#page-project-detail .project-outline-preview{width:calc(100% + 32px);max-width:none}
+#page-project-detail .project-detail-columns{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px}
+@media(max-width:700px){
+ #page-project-detail .detail-heading{gap:12px}
+ #page-project-detail .project-title-row{column-gap:9px}
+ #page-project-detail .project-heading-editable>.subheading,
+ #page-project-detail .project-outline-preview{width:100%}
+ #page-project-detail .project-detail-columns{grid-template-columns:minmax(0,1fr);gap:22px}
+}

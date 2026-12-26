@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-project-calendar-daily-duration";
+        script.src = "./app.js?v=20261226-project-detail-heading-refine";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
