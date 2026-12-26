@@ -2266,6 +2266,6 @@ button.project-action-menu-trigger::after {
     z-index: 20;
     background: rgba(245,245,247,.78);
     -webkit-backdrop-filter: saturate(160%) blur(9px);
-    backdrop-filter: saturate(180%) blur(12px);
+    backdrop-filter: saturate(160%) blur(9px);
   }
 }
