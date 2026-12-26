@@ -1536,17 +1536,17 @@ body{
 .review-heat-months{height:20px;display:grid;grid-auto-columns:12px;grid-auto-flow:column;gap:4px;color:var(--muted);font-size:10px}
 .review-heat-months span{white-space:nowrap}
 .review-heat-grid{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:4px}
-.review-heat-cell{width:12px;height:12px;padding:0;border:0;border-radius:3px;background:#edf0f1;cursor:pointer}
+.review-heat-cell{width:12px;height:12px;padding:0;border:0;border-radius:3px;background:#edf4f3;cursor:pointer}
 .review-heat-cell.is-outside{visibility:hidden}
-.review-heat-cell.level-1{background:#dce8df}
-.review-heat-cell.level-2{background:#b9d2c1}
-.review-heat-cell.level-3{background:#8fb69d}
-.review-heat-cell.level-4{background:#638e73}
-.review-heat-cell.is-selected{outline:2px solid #526f60;outline-offset:2px}
-.review-heat-cell.is-today{box-shadow:inset 0 0 0 1px #526f60}
+.review-heat-cell.level-1{background:#D7DDF4}
+.review-heat-cell.level-2{background:#BBD4E7}
+.review-heat-cell.level-3{background:#91D5CF}
+.review-heat-cell.level-4{background:#62BFB5}
+.review-heat-cell.is-selected{outline:2px solid #6FAFAE;outline-offset:2px}
+.review-heat-cell.is-today{box-shadow:inset 0 0 0 1px #6FAFAE}
 .review-heat-legend{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:9px;color:var(--muted);font-size:10px}
-.review-heat-legend i{width:12px;height:12px;border-radius:3px;background:#edf0f1}
-.review-heat-legend i.level-1{background:#dce8df}.review-heat-legend i.level-2{background:#b9d2c1}.review-heat-legend i.level-3{background:#8fb69d}.review-heat-legend i.level-4{background:#638e73}
+.review-heat-legend i{width:12px;height:12px;border-radius:3px;background:#edf4f3}
+.review-heat-legend i.level-1{background:#D7DDF4}.review-heat-legend i.level-2{background:#BBD4E7}.review-heat-legend i.level-3{background:#91D5CF}.review-heat-legend i.level-4{background:#62BFB5}
 .review-selected-day-section .section-heading span{font-size:13px;color:var(--body)}
 .review-day-timeline{padding:4px 0 8px}
 .review-day-track{display:grid;gap:0}
@@ -1593,7 +1593,7 @@ body{
 .review-week-project-top strong{display:flex;align-items:center;gap:9px;min-width:0;font-size:16px;font-weight:650}
 .review-week-project-top>span{flex:none;color:var(--body);font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
 .review-week-project-dot{width:9px;height:9px;flex:none;border-radius:50%}
-.review-week-bar{display:block;height:8px;overflow:hidden;border-radius:99px;background:#edf0f2}
+.review-week-bar{display:block;height:8px;overflow:hidden;border-radius:99px;background:#E7F1F0}
 .review-week-bar i{display:block;height:100%;border-radius:inherit}
 .review-week-project-bottom{color:var(--muted);font-size:13px}
 @media(max-width:600px){
@@ -2226,11 +2226,11 @@ button.project-action-menu-trigger::after {
 .review-curve-summary{display:flex;align-items:baseline;gap:10px;margin:2px 0 8px;color:var(--muted);font-size:12px}
 .review-curve-summary strong{color:var(--body);font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
 .review-curve-svg{display:block;width:100%;height:auto;overflow:visible}
-.review-curve-gridline{stroke:#e8edef;stroke-width:1}
-.review-curve-axis-label{fill:#829198;font-size:11px;font-family:inherit}
-.review-curve-area{fill:rgba(139,177,159,.19)}
-.review-curve-line{fill:none;stroke:#739d88;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.review-curve-point{fill:#fff;stroke:#739d88;stroke-width:1.5}
+.review-curve-gridline{stroke:#E1ECEB;stroke-width:1}
+.review-curve-axis-label{fill:#718F91;font-size:11px;font-family:inherit}
+.review-curve-area{fill:#DDF1ED}
+.review-curve-line{fill:none;stroke:#69B8AE;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.review-curve-point{fill:#F7FCFB;stroke:#69B8AE;stroke-width:1.5}
 .review-curve-caption{margin-top:2px;color:var(--muted);font-size:11px;line-height:1.6}
 @media(max-width:600px){.review-curve-summary strong{font-size:19px}.review-curve-axis-label{font-size:10px}}
 
@@ -2253,7 +2253,7 @@ button.project-action-menu-trigger::after {
 .review-day-project-top strong{display:flex;align-items:center;gap:8px;min-width:0;color:var(--body);font-size:13px;font-weight:600}
 .review-day-project-top strong i{width:8px;height:8px;flex:none;border-radius:50%}
 .review-day-project-top>span{flex:none;color:var(--body);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
-.review-day-project-track{height:8px;overflow:hidden;border-radius:99px;background:#edf0f2}
+.review-day-project-track{height:8px;overflow:hidden;border-radius:99px;background:#E7F1F0}
 .review-day-project-track i{display:block;height:100%;border-radius:inherit}
 .review-day-project-bottom{color:var(--muted);font-size:11px}
 
