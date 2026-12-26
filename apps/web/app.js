@@ -715,11 +715,26 @@ function getActivityWeekMinutes(activity, start, end) {
   if (!Number.isFinite(activityStart.getTime()) || !Number.isFinite(activityEnd.getTime()) || activityEnd <= activityStart) return 0;
   return Math.max(0, Math.min(activityEnd.getTime(), end.getTime()) - Math.max(activityStart.getTime(), start.getTime())) / 60000;
 }
+function getIsoWeekInfo(date) {
+  const value=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+  value.setDate(value.getDate()+3-((value.getDay()+6)%7));
+  const year=value.getFullYear();
+  const firstThursday=new Date(year,0,4);
+  firstThursday.setDate(firstThursday.getDate()+3-((firstThursday.getDay()+6)%7));
+  const week=1+Math.round((value-firstThursday)/604800000);
+  return {year,week};
+}
+function getIsoWeekMonday(year,week) {
+  const jan4=new Date(year,0,4);
+  const monday=new Date(year,0,4-((jan4.getDay()+6)%7));
+  monday.setDate(monday.getDate()+(week-1)*7);
+  return monday;
+}
 function renderReviewWeek() {
   const {start,end,startKey,endKey}=getReviewWeekRange();
-  const dateOptions={month:"short",day:"numeric"};
-  $("#review-week-label").textContent=`${start.toLocaleDateString("zh-CN",dateOptions)} — ${new Date(end.getFullYear(),end.getMonth(),end.getDate()-1).toLocaleDateString("zh-CN",dateOptions)}`;
-  $("#review-week-picker").value=localDateString(start);
+  const isoWeek=getIsoWeekInfo(start);
+  $("#review-week-label").textContent=`${isoWeek.year}年第${isoWeek.week}周`;
+  $("#review-week-picker").value=`${isoWeek.year}-W${String(isoWeek.week).padStart(2,"0")}`;
   const totals=new Map();
   activities.forEach(activity=>{
     const minutes=getActivityWeekMinutes(activity,start,end);
@@ -1758,10 +1773,15 @@ $("#review-year-prev").addEventListener("click",()=>{reviewCalendarYear--;render
 $("#review-year-next").addEventListener("click",()=>{reviewCalendarYear++;renderReviewCalendar();});
 $("#review-week-prev").addEventListener("click",()=>{reviewWeekOffset--;renderReviewWeek();});
 $("#review-week-next").addEventListener("click",()=>{reviewWeekOffset++;renderReviewWeek();});
+$("#review-week-label").addEventListener("click",()=>{
+  const picker=$("#review-week-picker");
+  try{if(typeof picker.showPicker==="function")picker.showPicker();else{picker.focus();picker.click();}}
+  catch{picker.focus();picker.click();}
+});
 $("#review-week-picker").addEventListener("change",event=>{
-  if(!event.target.value)return;
-  const chosen=parseLocalDate(event.target.value);
-  const chosenMonday=new Date(chosen.getFullYear(),chosen.getMonth(),chosen.getDate()-((chosen.getDay()+6)%7));
+  const match=/^(\\d{4})-W(\\d{2})$/.exec(event.target.value);
+  if(!match)return;
+  const chosenMonday=getIsoWeekMonday(Number(match[1]),Number(match[2]));
   const current=parseLocalDate(today());
   const currentMonday=new Date(current.getFullYear(),current.getMonth(),current.getDate()-((current.getDay()+6)%7));
   reviewWeekOffset=Math.round((chosenMonday-currentMonday)/604800000);
