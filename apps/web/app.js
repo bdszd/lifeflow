@@ -1363,7 +1363,19 @@ function openDialog(type, projectId = null, activityId = null) {
     $("#record-title").placeholder = isMark ? "这个时刻为什么值得记住？" : "这段时间发生了什么？";
     $("#record-content").placeholder = isMark ? "补充这个节点的意义（可以先留空）" : "记录具体发生的事情（可以先留空）";
   }
-  $("#record-dialog").showModal();
+  const dialog = $("#record-dialog");
+  // Android WebView can leave controls without an editable caret when a native
+  // dialog is opened from a delegated click handler. Restore editability explicitly.
+  form.querySelectorAll("input, select, textarea, button").forEach(control => {
+    control.disabled = false;
+    if ("readOnly" in control) control.readOnly = false;
+  });
+  dialog.showModal();
+  requestAnimationFrame(() => {
+    const titleInput = $("#record-title");
+    titleInput.focus({ preventScroll: true });
+    titleInput.setSelectionRange(titleInput.value.length, titleInput.value.length);
+  });
 }
 $("#record-form").addEventListener("submit", async event => {
   event.preventDefault();
