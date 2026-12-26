@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-review-date-picker";
+        script.src = "./app.js?v=20261226-review-daily-project-summary";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
