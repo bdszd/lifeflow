@@ -887,28 +887,61 @@ function renderReviewCalendar() {
 }
 function renderReviewSelectedDay() {
   const date=reviewSelectedDate;
-  const rows=activities.filter(a=>a.start_at&&a.start_at.slice(0,10)===date).sort(sortActivities);
-  $("#review-selected-date").textContent=parseLocalDate(date).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  const dayStart=parseLocalDate(date);
+  const dayStartMs=dayStart.getTime();
+  const dayEndMs=new Date(dayStart.getFullYear(),dayStart.getMonth(),dayStart.getDate()+1).getTime();
+  const now=Date.now();
+  const rows=activities.filter(activity=>activity.start_at).map(activity=>{
+    const start=new Date(activity.start_at).getTime();
+    const end=activity.end_at?new Date(activity.end_at).getTime():(date===today()?now:start);
+    if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return null;
+    const clippedStart=Math.max(start,dayStartMs);
+    const clippedEnd=Math.min(end,dayEndMs);
+    return clippedEnd>clippedStart?[clippedStart,clippedEnd]:null;
+  }).filter(Boolean).sort((a,b)=>a[0]-b[0]);
+
+  $("#review-selected-date").textContent=dayStart.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
   if(!rows.length){
-    $("#review-day-timeline").innerHTML='<div class="review-day-empty">这一天没有活动记录。</div>';
+    $("#review-day-timeline").innerHTML='<div class="review-day-empty">这一天还没有学习时段。</div>';
     return;
   }
-  $("#review-day-timeline").innerHTML=`<div class="review-day-track">${rows.map(activity=>{
-    const project=projectById(activity.project_id);
-    const tone=["green","orange","blue"].includes(project?.tone)?project.tone:"green";
-    const duration=activity.end_at?formatDuration((new Date(activity.end_at)-new Date(activity.start_at))/60000):"";
-    return `<article class="review-day-event tone-${tone}">
-      <div class="review-day-time"><strong>${timeText(activity.start_at)}</strong><span>${activity.end_at?timeText(activity.end_at):"进行中"}</span></div>
-      <div class="review-day-marker"></div>
-      <button type="button" class="review-day-card" data-activity="${escapeHtml(activity.id)}">
-        <div class="review-day-card-heading"><strong>${escapeHtml(activity.title)}</strong><span>↗</span></div>
-        ${activity.content?`<p>${escapeHtml(activity.content)}</p>`:""}
-        <div class="review-day-meta"><span>${escapeHtml(projectName(activity.project_id))}</span>${duration?`<span>· ${duration}</span>`:""}</div>
-      </button>
-    </article>`;
-  }).join("")}</div>`;
-}
 
+  // Merge overlapping sessions so the same clock time is never counted twice.
+  const merged=[];
+  rows.forEach(([start,end])=>{
+    const last=merged[merged.length-1];
+    if(last&&start<=last[1])last[1]=Math.max(last[1],end);
+    else merged.push([start,end]);
+  });
+  const slotMinutes=30,slotMs=slotMinutes*60000,totalSlots=48;
+  const ratios=Array.from({length:totalSlots},(_,index)=>{
+    const from=dayStartMs+index*slotMs,to=from+slotMs;
+    const occupied=merged.reduce((sum,[start,end])=>sum+Math.max(0,Math.min(end,to)-Math.max(start,from)),0);
+    return Math.min(100,occupied/slotMs*100);
+  });
+  const width=760,height=270,left=48,right=18,top=18,bottom=42;
+  const plotWidth=width-left-right,plotHeight=height-top-bottom;
+  const x=index=>left+(index/(totalSlots-1))*plotWidth;
+  const y=value=>top+(1-value/100)*plotHeight;
+  const points=ratios.map((value,index)=>[x(index),y(value)]);
+  const linePath=points.map(([px,py],index)=>index===0?`M ${px.toFixed(2)} ${py.toFixed(2)}`:`L ${px.toFixed(2)} ${py.toFixed(2)}`).join(" ");
+  const areaPath=`${linePath} L ${x(totalSlots-1).toFixed(2)} ${y(0).toFixed(2)} L ${x(0).toFixed(2)} ${y(0).toFixed(2)} Z`;
+  const yGrid=[0,25,50,75,100].map(value=>{
+    const py=y(value);
+    return `<g><line x1="${left}" y1="${py}" x2="${width-right}" y2="${py}" class="review-curve-gridline"/><text x="${left-10}" y="${py+4}" text-anchor="end" class="review-curve-axis-label">${value}%</text></g>`;
+  }).join("");
+  const xLabels=[0,12,24,36,47].map((index,i)=>{
+    const labels=["00:00","06:00","12:00","18:00","24:00"];
+    return `<text x="${i===4?width-right:x(index)}" y="${height-12}" text-anchor="${i===0?"start":i===4?"end":"middle"}" class="review-curve-axis-label">${labels[i]}</text>`;
+  }).join("");
+  const dots=points.map(([px,py],index)=>`<circle cx="${px}" cy="${py}" r="2.4" class="review-curve-point"><title>${String(Math.floor(index/2)).padStart(2,"0")}:${index%2?"30":"00"} · ${ratios[index].toFixed(0)}%</title></circle>`).join("");
+  const totalMinutes=Math.round(merged.reduce((sum,[start,end])=>sum+end-start,0)/60000);
+  $("#review-day-timeline").innerHTML=`<div class="review-curve-summary"><strong>${formatDuration(totalMinutes)}</strong><span>当天累计学习时间</span></div>
+    <svg class="review-curve-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="一天中每半小时的学习时段占比曲线，纵轴为该半小时内有学习记录的时间比例">
+      ${yGrid}<path d="${areaPath}" class="review-curve-area"/><path d="${linePath}" class="review-curve-line"/>${dots}${xLabels}
+    </svg>
+    <div class="review-curve-caption">每个点代表一个半小时区间；100% 表示这半小时都有学习记录。</div>`;
+}
 
 function beginInlineEdit(el,event){
  if(el.isContentEditable || isArchivedProject(el.dataset.id))return;
