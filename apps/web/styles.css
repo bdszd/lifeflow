@@ -2167,3 +2167,11 @@ body{
 .management-calendar-legend{display:flex;align-items:center;gap:7px;margin:10px 0 0;font-size:10px;color:var(--muted)}
 .management-calendar-legend i{width:5px;height:5px;border-radius:50%;background:#82aaa0}
 @media(max-width:700px){.management-date-calendar{right:0;width:min(264px,calc(100vw - 48px))}}
+
+/* Timeline record dropdown */
+.timeline-record-menu{position:relative;flex:none}
+.timeline-record-trigger{display:inline-flex;align-items:center;gap:0}
+.timeline-record-options{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:112px;padding:5px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(28,43,58,.12)}
+.timeline-record-options[hidden]{display:none!important}
+.timeline-record-options button{display:block;width:100%;padding:9px 12px;border:0;border-radius:7px;background:transparent;color:var(--ink);font-size:12px;text-align:left;white-space:nowrap}
+.timeline-record-options button:hover{background:var(--soft)}
