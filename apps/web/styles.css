@@ -2233,3 +2233,11 @@ button.project-action-menu-trigger::after {
 .review-curve-point{fill:#fff;stroke:#739d88;stroke-width:1.5}
 .review-curve-caption{margin-top:2px;color:var(--muted);font-size:11px;line-height:1.6}
 @media(max-width:600px){.review-curve-summary strong{font-size:19px}.review-curve-axis-label{font-size:10px}}
+
+/* Date selector for the selected-day review chart */
+.review-selected-date-control{position:relative;display:flex;align-items:center}
+.review-date-button{display:inline-flex;align-items:center;gap:8px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--body);font:inherit;font-size:13px;font-weight:550;cursor:pointer}
+.review-date-button:hover{border-color:#a9c3b8;background:#fbfdfb}
+.review-date-button>span:last-child{font-size:11px;color:var(--muted)}
+#review-selected-date-picker{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;right:0;bottom:0}
+@media(max-width:600px){.review-date-button{font-size:12px;padding:6px 8px;gap:6px}}
