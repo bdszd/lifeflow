@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-timeline-sticky-tags";
+        script.src = "./app.js?v=20261226-timeline-tag-readonly-view";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
