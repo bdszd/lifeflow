@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-timeline-record-plus";
+        script.src = "./app.js?v=20261226-marks-toggle-under-create";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;

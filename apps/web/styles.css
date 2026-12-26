@@ -2620,3 +2620,21 @@ button.project-action-menu-trigger::after {
   .day-event .event-body p{font-size:12px !important;line-height:1.5 !important;margin-top:3px !important}
   .day-event .event-meta{font-size:10px !important;line-height:1.3 !important;margin-top:4px !important}
 }
+
+
+/* Marks page: place the view/sort toggle directly beneath the create button. */
+#page-marks .marks-heading-actions{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  align-self:flex-start;
+  gap:8px;
+}
+#page-marks .marks-heading-copy{padding-bottom:0}
+#page-marks .marks-sort-toggle{
+  position:static;
+  align-self:flex-end;
+}
+@media(max-width:700px){
+  #page-marks .marks-heading-actions{gap:7px}
+}
