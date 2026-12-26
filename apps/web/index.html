@@ -207,7 +207,7 @@
         </div>
       </div>
       <label id="note-field">Note<textarea id="record-note" rows="3" placeholder="补充备注（可选）"></textarea></label>
-      <label id="mark-date-field" hidden>节点日期<input id="record-marked" type="date"></label><label id="mark-time-field" hidden>时刻<input id="record-marked-time" type="datetime-local"></label>
+      <label id="mark-date-field" hidden>节点日期<input id="record-marked" type="date"></label><label id="mark-time-field" hidden>节点时刻<input id="record-marked-time" type="time" step="60" required></label>
       <div class="dialog-actions"><button type="button" class="secondary-button" data-close>取消</button><button type="submit" class="primary-button">保存</button></div>
       <p class="form-hint" id="record-form-hint">活动将保存到后端数据库。</p>
     </form>
