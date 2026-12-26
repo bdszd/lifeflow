@@ -303,8 +303,8 @@ function layoutDayTimeline(canvas) {
   const start = 5 * 60;
   const end = 24 * 60;
   const pixelsPerHour = 64;
-  const gap = 18;
-  const itemGap = 8;
+  const gap = 12;
+  const itemGap = 5;
   const baseY = minute => (minute - start) / 60 * pixelsPerHour;
   const events = [...canvas.querySelectorAll(".day-event")];
   const groups = [];

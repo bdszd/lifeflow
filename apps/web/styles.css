@@ -2577,3 +2577,46 @@ button.project-action-menu-trigger::after {
 .project-dot.symbol-pink{background:#F3E5F5}
 .project-dot.symbol-peach{background:#FBE9E7}
 .project-dot.symbol-leaf{background:#C6E2D4}
+
+
+/* Timeline activity cards: give the content more horizontal room and reduce excess height. */
+.day-event .event-body{
+  width:min(740px, calc(100% - 8px));
+  max-width:min(740px, calc(100% - 8px));
+  padding:4px 18px 9px 16px !important;
+}
+.day-event .event-heading-line{
+  column-gap:12px;
+  row-gap:1px;
+}
+.day-event .event-time-inline{
+  font-size:13px !important;
+  line-height:1.3 !important;
+  margin-bottom:1px;
+}
+.day-event .event-title-row h3{
+  font-size:18px !important;
+  line-height:1.3 !important;
+}
+.day-event .event-body p{
+  font-size:14px !important;
+  line-height:1.55 !important;
+  margin:4px 0 0 !important;
+}
+.day-event .event-meta{
+  font-size:12px !important;
+  line-height:1.35 !important;
+  margin-top:5px !important;
+}
+@media(max-width:700px){
+  .day-event .event-body{
+    width:calc(100% - 3px);
+    max-width:calc(100% - 3px);
+    padding:3px 12px 8px 12px !important;
+  }
+  .day-event .event-heading-line{column-gap:8px}
+  .day-event .event-time-inline{font-size:11px !important;line-height:1.3 !important}
+  .day-event .event-title-row h3{font-size:14px !important;line-height:1.35 !important}
+  .day-event .event-body p{font-size:12px !important;line-height:1.5 !important;margin-top:3px !important}
+  .day-event .event-meta{font-size:10px !important;line-height:1.3 !important;margin-top:4px !important}
+}
