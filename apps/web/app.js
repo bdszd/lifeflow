@@ -721,14 +721,12 @@ function renderReviewWeek() {
   $("#review-week-label").textContent=`${start.toLocaleDateString("zh-CN",dateOptions)} — ${new Date(end.getFullYear(),end.getMonth(),end.getDate()-1).toLocaleDateString("zh-CN",dateOptions)}`;
   $("#review-week-picker").value=localDateString(start);
   const totals=new Map();
-  const timedRows=[];
   activities.forEach(activity=>{
     const minutes=getActivityWeekMinutes(activity,start,end);
     if(minutes<=0)return;
     const project=projectById(activity.project_id);
     const key=activity.project_id;
     totals.set(key,(totals.get(key)||0)+minutes);
-    timedRows.push({activity,minutes,project});
   });
   const sorted=[...totals.entries()].sort((a,b)=>b[1]-a[1]);
   const totalMinutes=sorted.reduce((sum,row)=>sum+row[1],0);
@@ -786,18 +784,7 @@ function renderReviewWeek() {
       <span class="review-week-project-bottom"><small>${percent.toFixed(1)}%</small></span>
     </div>`;
   }).join(""):'<div class="review-day-empty">这一周还没有可统计的计时记录。</div>';
-  const visibleRows=timedRows.sort((a,b)=>new Date(a.activity.start_at)-new Date(b.activity.start_at));
-  $("#review-week-record-heading").textContent="本周活动";
-  $("#review-week-records").innerHTML=visibleRows.length?visibleRows.map(({activity,minutes})=>{
-    const startAt=new Date(activity.start_at);
-    const endAt=new Date(activity.end_at);
-    const sameDay=localDateString(startAt)===localDateString(endAt);
-    const dateLabel=startAt.toLocaleDateString("zh-CN",{month:"numeric",day:"numeric",weekday:"short"});
-    const timeLabel=sameDay?`${timeText(activity.start_at)} – ${timeText(activity.end_at)}`:`${dateLabel} ${timeText(activity.start_at)} 起`;
-    return `<button type="button" class="review-week-record" data-activity="${escapeHtml(activity.id)}">
-      <span class="review-week-record-date">${dateLabel}</span><span class="review-week-record-copy"><strong>${escapeHtml(activity.title)}</strong><small>${escapeHtml(projectName(activity.project_id))} · ${timeLabel}</small></span><span class="review-week-record-duration">${formatDuration(minutes)}</span>
-    </button>`;
-  }).join(""):'<div class="review-day-empty">这周没有完整记录起止时间的活动。</div>';
+
 }
 
 async function loadReviewDataFromApi(){
