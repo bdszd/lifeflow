@@ -1413,7 +1413,6 @@ body{
 .project-detail-tag-empty{background:transparent;border:1px dashed #cbd3da;color:#7b8790}
 .project-action-menu-wrap{position:relative}
 .project-action-menu-trigger{display:inline-flex;align-items:center;gap:12px;white-space:nowrap}
-.project-action-menu-trigger span{font-size:15px;color:var(--muted)}
 #item-menu.project-actions-menu{min-width:184px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 32px rgba(28,43,58,.14);z-index:1000}
 #item-menu.project-actions-menu .project-menu-item{display:flex;align-items:center;gap:11px;width:100%;padding:10px 11px;border:0;border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
 #item-menu.project-actions-menu .project-menu-item:hover{background:#f1f4f6}
