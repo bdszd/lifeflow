@@ -206,7 +206,36 @@ mod tests {
     }
 
 
-    #[tokio::test]
+    // Ensures this integration test leaves no rows behind, even if an assertion panics.
+    struct TimelineTagTestCleanup {
+        pool: sqlx::PgPool,
+        username: String,
+        title_prefix: String,
+    }
+
+    impl Drop for TimelineTagTestCleanup {
+        fn drop(&mut self) {
+            let pool = self.pool.clone();
+            let username = self.username.clone();
+            let title_pattern = format!("{}%", self.title_prefix);
+            if let Ok(handle) = tokio::runtime::Handle::try_current() {
+                tokio::task::block_in_place(|| {
+                    handle.block_on(async move {
+                        let _ = sqlx::query("DELETE FROM timeline_tags WHERE title LIKE $1")
+                            .bind(title_pattern)
+                            .execute(&pool)
+                            .await;
+                        let _ = sqlx::query("DELETE FROM users WHERE username = $1")
+                            .bind(username)
+                            .execute(&pool)
+                            .await;
+                    });
+                });
+            }
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
     async fn timeline_tags_http_api_covers_auth_crud_validation_ranges_and_pagination() {
         use crate::modules::auth::repository::AuthRepository;
         use axum::body::to_bytes;
@@ -221,6 +250,12 @@ mod tests {
         database.migrate().await.expect("SQLx migrations must succeed");
 
         let username = format!("timeline-tag-http-test-{}", Uuid::new_v4());
+        let title_prefix = format!("timeline-tag-test-{}-", Uuid::new_v4());
+        let _cleanup = TimelineTagTestCleanup {
+            pool: database.pool().clone(),
+            username: username.clone(),
+            title_prefix: title_prefix.clone(),
+        };
         let auth = AuthRepository::new(database.clone());
         auth.create_initial_user(&username, "test-password-long-enough")
             .await
@@ -298,7 +333,7 @@ mod tests {
         let first_id = Uuid::parse_str(
             first_json["data"]["id"].as_str().expect("created tag must have an id")
         ).unwrap();
-        assert_eq!(first_json["data"]["title"], "first timeline note");
+        assert_eq!(first_json["data"]["title"], format!("{title_prefix}first timeline note"));
         assert_eq!(first_json["data"]["content"], "first content");
         assert_eq!(first_json["data"]["tagged_at"], "2026-12-26T09:00:00Z");
 
@@ -310,7 +345,7 @@ mod tests {
                 .header("cookie", &cookie)
                 .header("origin", "http://127.0.0.1:5500")
                 .body(Body::from(serde_json::json!({
-                    "title": "second timeline note",
+                    "title": format!("{title_prefix}second timeline note"),
                     "content": null,
                     "tagged_at": "2026-12-26T10:00:00Z"
                 }).to_string()))
@@ -333,7 +368,7 @@ mod tests {
                 .header("cookie", &cookie)
                 .header("origin", "http://127.0.0.1:5500")
                 .body(Body::from(serde_json::json!({
-                    "title": "next day note",
+                    "title": format!("{title_prefix}next day note"),
                     "tagged_at": "2026-12-27T00:00:00Z"
                 }).to_string()))
                 .unwrap(),
@@ -359,6 +394,7 @@ mod tests {
         let page_one_json: serde_json::Value = serde_json::from_slice(&page_one_body).unwrap();
         assert_eq!(page_one_json["data"].as_array().unwrap().len(), 1);
         assert_eq!(page_one_json["data"][0]["id"], first_id.to_string());
+        assert_eq!(page_one_json["data"][0]["title"], format!("{title_prefix}first timeline note"));
         assert_eq!(page_one_json["pagination"]["limit"], 1);
         assert_eq!(page_one_json["pagination"]["offset"], 0);
 
@@ -375,6 +411,7 @@ mod tests {
         let page_two_json: serde_json::Value = serde_json::from_slice(&page_two_body).unwrap();
         assert_eq!(page_two_json["data"].as_array().unwrap().len(), 1);
         assert_eq!(page_two_json["data"][0]["id"], second_id.to_string());
+        assert_eq!(page_two_json["data"][0]["title"], format!("{title_prefix}second timeline note"));
 
         let reversed_range = app.clone().oneshot(
             Request::builder()
@@ -521,17 +558,7 @@ mod tests {
             .collect::<Vec<_>>();
         assert_eq!(remaining_ids, vec![second_id.to_string()]);
 
-        // Explicit cleanup keeps this test safe for a shared test database.
-        sqlx::query("DELETE FROM timeline_tags WHERE id = ANY($1)")
-            .bind(vec![first_id, second_id, next_day_id])
-            .execute(database.pool())
-            .await
-            .unwrap();
-        sqlx::query("DELETE FROM users WHERE id = $1")
-            .bind(user_id)
-            .execute(database.pool())
-            .await
-            .unwrap();
+        // _cleanup removes the uniquely-prefixed rows and test account on every exit path.
     }
 
 }
