@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-marks-toggle-under-create";
+        script.src = "./app.js?v=20261226-project-calendar-utc-day";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;

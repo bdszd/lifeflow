@@ -663,7 +663,7 @@ function renderProjectCalendar(rows) {
   });
   const dailyMinutes = new Map();
   intervalsByDate.forEach((intervals, date) => {
-    const dayStart = new Date(date + "T00:00:00").getTime();
+    const dayStart = Date.parse(`${date}T00:00:00Z`);
     const dayEnd = dayStart + 24 * 60 * 60 * 1000;
     const clipped = intervals.map(([start, end]) => [Math.max(start, dayStart), Math.min(end, dayEnd)])
       .filter(([start, end]) => end > start).sort((a, b) => a[0] - b[0]);
