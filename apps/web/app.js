@@ -72,8 +72,40 @@ let selectedMarkId = null;
 let activityReturnPage = "today";
 let markReturnPage = "marks";
 
-function showPage(page) {
+let pageHistoryInitialized = false;
+function capturePageState() {
+  return {
+    lifeflowPage: true,
+    page: currentPage,
+    selectedProjectId,
+    selectedManagementProjectId,
+    projectDetailReturnPage,
+    selectedActivityId,
+    selectedMarkId,
+    activityReturnPage,
+    markReturnPage,
+    selectedDate
+  };
+}
+function showPage(page, options = {}) {
+  const previousPage = currentPage;
   currentPage = page;
+  if (!options.fromHistory) {
+    const state = capturePageState();
+    if (!pageHistoryInitialized) {
+      history.replaceState(state, "", location.href);
+      pageHistoryInitialized = true;
+    } else {
+      const currentState = history.state;
+      const sameView = currentState?.lifeflowPage &&
+        currentState.page === state.page &&
+        currentState.selectedProjectId === state.selectedProjectId &&
+        currentState.selectedManagementProjectId === state.selectedManagementProjectId &&
+        currentState.selectedActivityId === state.selectedActivityId &&
+        currentState.selectedMarkId === state.selectedMarkId;
+      if (!sameView) history.pushState(state, "", location.href);
+    }
+  }
   all(".page").forEach(section => section.classList.toggle("active", section.id === `page-${page}`));
   all(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === page || (page === "project-detail" && button.dataset.page === "projects")));
   const labels = {management:"项目管理","management-project-detail":"项目管理",today:"时间轴",projects:"项目","project-detail":"项目", "activity-detail":"活动",marks:"重要节点","mark-detail":"重要节点",review:"回顾",trash:"回收站",tags:"标签管理",archive:"归档"};
@@ -92,6 +124,20 @@ function showPage(page) {
   if (page === "archive") { renderArchive(); loadProjectsFromApi(); }
   updateTrashCount();
 }
+
+window.addEventListener("popstate", event => {
+  const state = event.state;
+  if (!state?.lifeflowPage || !state.page) return;
+  selectedProjectId = state.selectedProjectId ?? selectedProjectId;
+  selectedManagementProjectId = state.selectedManagementProjectId ?? selectedManagementProjectId;
+  projectDetailReturnPage = state.projectDetailReturnPage || "projects";
+  selectedActivityId = state.selectedActivityId ?? selectedActivityId;
+  selectedMarkId = state.selectedMarkId ?? selectedMarkId;
+  activityReturnPage = state.activityReturnPage || "today";
+  markReturnPage = state.markReturnPage || "marks";
+  selectedDate = state.selectedDate || selectedDate;
+  showPage(state.page, {fromHistory:true});
+});
 
 function openGlobalSearch() {
   const dialog = $("#search-dialog");
