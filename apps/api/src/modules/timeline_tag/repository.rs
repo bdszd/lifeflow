@@ -7,7 +7,7 @@ pub struct TimelineTagRepository { database: Database }
 impl TimelineTagRepository {
     pub fn new(database: Database) -> Self { Self { database } }
     pub async fn list(&self, from: Option<DateTime<Utc>>, to: Option<DateTime<Utc>>, limit: i64, offset: i64) -> Result<Vec<TimelineTag>, Error> {
-        sqlx::query_as::<_, TimelineTag>("SELECT id,title,content,tagged_at,created_at,updated_at FROM timeline_tags WHERE ($1::timestamptz IS NULL OR tagged_at >= $1) AND ($2::timestamptz IS NULL OR tagged_at < $2) ORDER BY tagged_at ASC LIMIT $3 OFFSET $4")
+        sqlx::query_as::<_, TimelineTag>("SELECT id,title,content,tagged_at,created_at,updated_at FROM timeline_tags WHERE ($1::timestamptz IS NULL OR tagged_at >= $1) AND ($2::timestamptz IS NULL OR tagged_at < $2) ORDER BY tagged_at ASC, id ASC LIMIT $3 OFFSET $4")
             .bind(from).bind(to).bind(limit).bind(offset).fetch_all(self.database.pool()).await
     }
     pub async fn create(&self, input: CreateTimelineTag) -> Result<TimelineTag, Error> {
