@@ -2382,3 +2382,47 @@ button.project-action-menu-trigger::after {
 }
 .management-project-title-link:hover{color:var(--blue)}
 .management-project-title-link:focus-visible{outline:2px solid var(--blue);outline-offset:5px;border-radius:3px}
+
+
+/* Restore the original timeline activity scale and join each colored segment cleanly. */
+.day-event {
+  border-radius: 0 !important;
+}
+.day-event:before {
+  border-radius: 0 !important;
+}
+.day-event .event-body {
+  border-radius: 0 10px 10px 0 !important;
+}
+.day-event .event-time-inline {
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+}
+.day-event .event-title-row h3 {
+  font-size: 21px !important;
+  line-height: 1.4 !important;
+}
+.day-event .event-body p {
+  font-size: 17px !important;
+  line-height: 1.8 !important;
+}
+.day-event .event-meta {
+  font-size: 15px !important;
+}
+.day-event:before {
+  opacity: .32 !important;
+}
+.day-event .event-body {
+  background: color-mix(in srgb, color-mix(in srgb, var(--activity-bg, #F0EAFB) 72%, white 28%), transparent 30%) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .day-event:hover .event-body {
+    background: color-mix(in srgb, color-mix(in srgb, var(--activity-bg, #F0EAFB) 72%, white 28%), transparent 30%) !important;
+  }
+}
+@media (max-width: 700px) {
+  .day-event .event-time-inline { font-size: 12px !important; }
+  .day-event .event-title-row h3 { font-size: 16px !important; }
+  .day-event .event-body p { font-size: 15px !important; }
+  .day-event .event-meta { font-size: 13px !important; }
+}
