@@ -70,6 +70,24 @@ Create body:
 }
 ```
 
+
+### Timeline sticky tags
+- `GET /api/timeline-tags?from=<RFC3339>&to=<RFC3339>&limit=50&offset=0`
+- `POST /api/timeline-tags`
+- `PUT /api/timeline-tags/{id}`
+- `DELETE /api/timeline-tags/{id}`
+
+Create/update body:
+```json
+{
+  "title": "Remember this",
+  "content": "A note attached to one exact moment.",
+  "tagged_at": "2026-12-26T14:30:00+08:00"
+}
+```
+
+Timeline sticky tags are independent notes pinned to a single timestamp. They are not Project Marks or Project tags, and they do not require a Project or Activity association.
+
 ### Marks
 - `GET /api/marks?project_id=<uuid>&limit=50&offset=0`
 - `POST /api/marks`
