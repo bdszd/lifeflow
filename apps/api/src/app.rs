@@ -375,7 +375,6 @@ mod tests {
         ).await.unwrap();
         assert_eq!(next_day.status(), StatusCode::CREATED);
         let next_day_body = to_bytes(next_day.into_body(), usize::MAX).await.unwrap();
-        let next_day_json: serde_json::Value = serde_json::from_slice(&next_day_body).unwrap();
 
         // Exercise the exact date-range + pagination contract consumed by the frontend.
         let page_one = app.clone().oneshot(
