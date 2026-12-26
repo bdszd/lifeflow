@@ -227,7 +227,7 @@ mod tests {
             .expect("test user must be created");
         let (user_id, _, _) = auth.find_user(&username).await.unwrap().unwrap();
 
-        let token = format!("timeline-tag-session-{}", Uuid::new_v4());
+        let token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
         let token_hash = Sha256::digest(token.as_bytes())
             .iter()
             .map(|byte| format!("{byte:02x}"))
