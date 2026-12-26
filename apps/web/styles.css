@@ -2264,8 +2264,8 @@ button.project-action-menu-trigger::after {
     position: sticky;
     top: 0;
     z-index: 20;
-    background: rgba(255,255,255,.96);
-    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    background: rgba(245,245,247,.78);
+    -webkit-backdrop-filter: saturate(160%) blur(9px);
     backdrop-filter: saturate(180%) blur(12px);
   }
 }
