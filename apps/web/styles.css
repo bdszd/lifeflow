@@ -2272,3 +2272,15 @@ button.project-action-menu-trigger::after {
 
 .review-week-label-button{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.72);color:var(--body);font:inherit;font-size:13px;font-weight:650;white-space:nowrap;cursor:pointer}
 .review-week-label-button:hover{border-color:#BBD4E7;background:#F7FBFC}
+
+
+/* Keep the weekly review controls inside the available page width. */
+.review-week-section .section-heading{gap:12px;min-width:0}
+.review-week-controls{min-width:0;flex:0 1 auto}
+.review-week-label-button{min-width:0}
+@media(max-width:600px){
+  .review-week-section .section-heading{align-items:flex-start;flex-direction:column;gap:10px}
+  .review-week-controls{width:100%;gap:6px;flex-wrap:nowrap}
+  .review-week-controls button{width:34px;height:34px;flex:0 0 34px}
+  .review-week-label-button{flex:1 1 auto;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;padding:0 8px;font-size:12px}
+}
