@@ -2552,3 +2552,30 @@ button.project-action-menu-trigger::after {
     font-size:11px !important;
   }
 }
+
+
+/* Global project identity palette: soft, distinct colors shared by all project surfaces. */
+:is(.project-symbol,.management-project-symbol).symbol-mint{background:#C6EAE5;color:#477D76}
+:is(.project-symbol,.management-project-symbol).symbol-lavender{background:#D7DDF4;color:#626F9D}
+:is(.project-symbol,.management-project-symbol).symbol-softgreen{background:#EAF6E8;color:#648363}
+:is(.project-symbol,.management-project-symbol).symbol-lemon{background:#F4F6DF;color:#85864F}
+:is(.project-symbol,.management-project-symbol).symbol-sage{background:#EEF5F0;color:#688474}
+:is(.project-symbol,.management-project-symbol).symbol-sky{background:#BBD4E7;color:#527C98}
+:is(.project-symbol,.management-project-symbol).symbol-periwinkle{background:#D4D9EB;color:#68759A}
+:is(.project-symbol,.management-project-symbol).symbol-aqua{background:#C4E7F2;color:#4E8192}
+:is(.project-symbol,.management-project-symbol).symbol-lilac{background:#D9D5F0;color:#756B9B}
+:is(.project-symbol,.management-project-symbol).symbol-pink{background:#F3E5F5;color:#946F98}
+:is(.project-symbol,.management-project-symbol).symbol-peach{background:#FBE9E7;color:#A97870}
+:is(.project-symbol,.management-project-symbol).symbol-leaf{background:#C6E2D4;color:#557F69}
+.project-dot.symbol-mint{background:#C6EAE5}
+.project-dot.symbol-lavender{background:#D7DDF4}
+.project-dot.symbol-softgreen{background:#EAF6E8}
+.project-dot.symbol-lemon{background:#F4F6DF}
+.project-dot.symbol-sage{background:#EEF5F0}
+.project-dot.symbol-sky{background:#BBD4E7}
+.project-dot.symbol-periwinkle{background:#D4D9EB}
+.project-dot.symbol-aqua{background:#C4E7F2}
+.project-dot.symbol-lilac{background:#D9D5F0}
+.project-dot.symbol-pink{background:#F3E5F5}
+.project-dot.symbol-peach{background:#FBE9E7}
+.project-dot.symbol-leaf{background:#C6E2D4}

@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-project-detail-heading-refine";
+        script.src = "./app.js?v=20261226-project-identity-palette";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;

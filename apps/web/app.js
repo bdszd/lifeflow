@@ -43,6 +43,31 @@ function persistState() {
   // All durable LifeFlow records and taxonomy are stored by the API.
 }
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+const projectPalette = [
+  {tone:"mint",symbol:"◈"},
+  {tone:"lavender",symbol:"✳"},
+  {tone:"softgreen",symbol:"✦"},
+  {tone:"lemon",symbol:"◉"},
+  {tone:"sage",symbol:"⌘"},
+  {tone:"sky",symbol:"⬡"},
+  {tone:"periwinkle",symbol:"✧"},
+  {tone:"aqua",symbol:"❖"},
+  {tone:"lilac",symbol:"⊹"},
+  {tone:"pink",symbol:"◌"},
+  {tone:"peach",symbol:"✺"},
+  {tone:"leaf",symbol:"◇"}
+];
+function projectAppearance(project) {
+  const key = String(project?.id || project?.name || "lifeflow");
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const index = (hash >>> 0) % projectPalette.length;
+  return projectPalette[index];
+}
+const withProjectAppearance = project => ({...project, ...projectAppearance(project)});
 const projectById = id => projects.find(project => project.id === id) || timelineProjects.find(project => project.id === id);
 const projectName = id => projectById(id)?.name || "未知项目";
 const isArchivedProject = id => Boolean(projectById(id)?.archived_at);
@@ -196,7 +221,7 @@ async function loadTimelineForDate(date) {
     if (requestSequence !== timelineRequestSequence || date !== selectedDate) return;
     timelineActivities = rows;
     backendActivityIds=new Set([...backendActivityIds,...rows.map(activity=>activity.id)]);
-    timelineProjects = projectRows;
+    timelineProjects = projectRows.map(withProjectAppearance);
     timelineTags = tagRows;
     backendProjectIds = new Set(projectRows.map(project=>project.id));
     renderTimelineActivities();
@@ -533,7 +558,7 @@ async function loadProjectsFromApi() {
     backendProjectIds=new Set(rows.map(project=>project.id));
     projects.splice(0,projects.length,...rows.map(row=>{
       const old=previous.get(row.id)||{};
-      return {...row,tone:old.tone||"green",symbol:old.symbol||"◈",tags:row.tags||[],
+      return {...withProjectAppearance(row),tags:row.tags||[],
         outline_versions:old.outline_versions||[{version:1,content:row.outline||"",created_at:row.created_at}],
         current_outline_version:old.current_outline_version||1,selected_outline_version:old.selected_outline_version||1};
     }));
@@ -561,7 +586,7 @@ async function loadProjectDetailFromApi(projectId){
     const old=projectById(projectId)||{};
     const outlineVersions=outlineRows.map(row=>({version:row.version,content:row.content,created_at:row.created_at,updated_at:row.updated_at}));
     const currentVersion=outlineVersions.reduce((max,row)=>Math.max(max,row.version),1);
-    const mapped={...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:project.tags||[],
+    const mapped={...withProjectAppearance(project),tags:project.tags||[],
       outline_versions:outlineVersions,
       current_outline_version:currentVersion,
       selected_outline_version:Math.min(old.selected_outline_version||currentVersion,currentVersion)};
@@ -900,7 +925,7 @@ async function loadReviewDataFromApi(){
     const backendIds=new Set(projectRows.map(project=>project.id));
     const mergedProjects=projectRows.map(project=>{
       const old=metadata.get(project.id)||{};
-      return {...old,...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:project.tags||[]};
+      return {...withProjectAppearance({...old,...project}),tags:project.tags||[]};
     });
     // The API is authoritative for durable records. Keep only UI-only project
     // presentation metadata; never retain stale browser-side record copies.
@@ -1263,7 +1288,7 @@ async function loadDeletedActivitiesFromApi(){
   const previous=new Map(projects.map(project=>[project.id,project]));
   projects.splice(0,projects.length,...projectRows.map(project=>{
     const old=previous.get(project.id)||{};
-    return {...old,...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:project.tags||[]};
+    return {...withProjectAppearance({...old,...project}),tags:project.tags||[]};
   }));
   backendProjectIds=new Set(projectRows.map(project=>project.id));
   backendActivityTrash=activityRows;backendMarkTrash=markRows;renderTrash();
@@ -1612,7 +1637,7 @@ $("#record-form").addEventListener("submit", async event => {
     const selectedTags = all("#project-tag-options input:checked").map(input=>input.value);
     try{
       const created=await window.LifeFlowApi.createProject({name:title,description:content||null,outline:null,tags:selectedTags});
-      projects.push({...created,tone:"green",symbol:"✳",tags:created.tags||selectedTags,outline_versions:[{version:1,content:"",created_at:created.created_at}],current_outline_version:1,selected_outline_version:1});
+      projects.push({...withProjectAppearance(created),tags:created.tags||selectedTags,outline_versions:[{version:1,content:"",created_at:created.created_at}],current_outline_version:1,selected_outline_version:1});
       backendProjectIds.add(created.id);
       $("#record-dialog").close();showPage("projects");
     }catch(error){hint.textContent=error.message||"项目创建失败，请检查后端服务。";hint.classList.add("form-hint-error");}
