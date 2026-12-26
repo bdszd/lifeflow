@@ -205,4 +205,286 @@ mod tests {
             .unwrap();
     }
 
+
+    #[tokio::test]
+    async fn timeline_tags_http_api_covers_auth_crud_validation_ranges_and_pagination() {
+        use crate::modules::auth::repository::AuthRepository;
+        use axum::body::to_bytes;
+        use sha2::{Digest, Sha256};
+        use uuid::Uuid;
+
+        let database_url = std::env::var("TEST_DATABASE_URL")
+            .expect("TEST_DATABASE_URL must be set for integration tests");
+        let database = Database::connect(&database_url, 4)
+            .await
+            .expect("test database must be reachable");
+        database.migrate().await.expect("SQLx migrations must succeed");
+
+        let username = format!("timeline-tag-http-test-{}", Uuid::new_v4());
+        let auth = AuthRepository::new(database.clone());
+        auth.create_initial_user(&username, "test-password-long-enough")
+            .await
+            .expect("test user must be created");
+        let (user_id, _, _) = auth.find_user(&username).await.unwrap().unwrap();
+
+        let token = format!("timeline-tag-session-{}", Uuid::new_v4());
+        let token_hash = Sha256::digest(token.as_bytes())
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
+        auth.create_session(user_id, &token_hash, 1).await.unwrap();
+
+        let app = build_router(AppState::new(database.clone()));
+        let cookie = format!("lifeflow_session={token}");
+
+        // Timeline tags are private data and must use the same session gate as other APIs.
+        let unauthorized = app.clone().oneshot(
+            Request::builder()
+                .uri("/api/timeline-tags")
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(unauthorized.status(), StatusCode::UNAUTHORIZED);
+
+        let first = app.clone().oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/timeline-tags")
+                .header("content-type", "application/json")
+                .header("cookie", &cookie)
+                .body(Body::from(serde_json::json!({
+                    "title": "  first timeline note  ",
+                    "content": "  first content  ",
+                    "tagged_at": "2026-12-26T09:00:00Z"
+                }).to_string()))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(first.status(), StatusCode::CREATED);
+        let first_body = to_bytes(first.into_body(), usize::MAX).await.unwrap();
+        let first_json: serde_json::Value = serde_json::from_slice(&first_body).unwrap();
+        let first_id = Uuid::parse_str(
+            first_json["data"]["id"].as_str().expect("created tag must have an id")
+        ).unwrap();
+        assert_eq!(first_json["data"]["title"], "first timeline note");
+        assert_eq!(first_json["data"]["content"], "first content");
+        assert_eq!(first_json["data"]["tagged_at"], "2026-12-26T09:00:00Z");
+
+        let second = app.clone().oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/timeline-tags")
+                .header("content-type", "application/json")
+                .header("cookie", &cookie)
+                .body(Body::from(serde_json::json!({
+                    "title": "second timeline note",
+                    "content": null,
+                    "tagged_at": "2026-12-26T10:00:00Z"
+                }).to_string()))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(second.status(), StatusCode::CREATED);
+        let second_body = to_bytes(second.into_body(), usize::MAX).await.unwrap();
+        let second_json: serde_json::Value = serde_json::from_slice(&second_body).unwrap();
+        let second_id = Uuid::parse_str(
+            second_json["data"]["id"].as_str().expect("created tag must have an id")
+        ).unwrap();
+        assert!(second_json["data"]["content"].is_null());
+
+        // The upper bound is exclusive. The next day's midnight must not leak into this day.
+        let next_day = app.clone().oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/timeline-tags")
+                .header("content-type", "application/json")
+                .header("cookie", &cookie)
+                .body(Body::from(serde_json::json!({
+                    "title": "next day note",
+                    "tagged_at": "2026-12-27T00:00:00Z"
+                }).to_string()))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(next_day.status(), StatusCode::CREATED);
+        let next_day_body = to_bytes(next_day.into_body(), usize::MAX).await.unwrap();
+        let next_day_json: serde_json::Value = serde_json::from_slice(&next_day_body).unwrap();
+        let next_day_id = Uuid::parse_str(
+            next_day_json["data"]["id"].as_str().expect("created tag must have an id")
+        ).unwrap();
+
+        // Exercise the exact date-range + pagination contract consumed by the frontend.
+        let page_one = app.clone().oneshot(
+            Request::builder()
+                .uri("/api/timeline-tags?from=2026-12-26T00%3A00%3A00Z&to=2026-12-27T00%3A00%3A00Z&limit=1&offset=0")
+                .header("cookie", &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(page_one.status(), StatusCode::OK);
+        let page_one_body = to_bytes(page_one.into_body(), usize::MAX).await.unwrap();
+        let page_one_json: serde_json::Value = serde_json::from_slice(&page_one_body).unwrap();
+        assert_eq!(page_one_json["data"].as_array().unwrap().len(), 1);
+        assert_eq!(page_one_json["data"][0]["id"], first_id.to_string());
+        assert_eq!(page_one_json["pagination"]["limit"], 1);
+        assert_eq!(page_one_json["pagination"]["offset"], 0);
+
+        let page_two = app.clone().oneshot(
+            Request::builder()
+                .uri("/api/timeline-tags?from=2026-12-26T00%3A00%3A00Z&to=2026-12-27T00%3A00%3A00Z&limit=1&offset=1")
+                .header("cookie", &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(page_two.status(), StatusCode::OK);
+        let page_two_body = to_bytes(page_two.into_body(), usize::MAX).await.unwrap();
+        let page_two_json: serde_json::Value = serde_json::from_slice(&page_two_body).unwrap();
+        assert_eq!(page_two_json["data"].as_array().unwrap().len(), 1);
+        assert_eq!(page_two_json["data"][0]["id"], second_id.to_string());
+
+        let reversed_range = app.clone().oneshot(
+            Request::builder()
+                .uri("/api/timeline-tags?from=2026-12-27T00%3A00%3A00Z&to=2026-12-26T00%3A00%3A00Z")
+                .header("cookie", &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(reversed_range.status(), StatusCode::BAD_REQUEST);
+        let reversed_body = to_bytes(reversed_range.into_body(), usize::MAX).await.unwrap();
+        let reversed_json: serde_json::Value = serde_json::from_slice(&reversed_body).unwrap();
+        assert_eq!(reversed_json["error"]["code"], "invalid_time_range");
+
+        let invalid_limit = app.clone().oneshot(
+            Request::builder()
+                .uri("/api/timeline-tags?limit=101")
+                .header("cookie", &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(invalid_limit.status(), StatusCode::BAD_REQUEST);
+
+        let blank_title = app.clone().oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/timeline-tags")
+                .header("content-type", "application/json")
+                .header("cookie", &cookie)
+                .body(Body::from(serde_json::json!({
+                    "title": "   ",
+                    "tagged_at": "2026-12-26T11:00:00Z"
+                }).to_string()))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(blank_title.status(), StatusCode::BAD_REQUEST);
+        let blank_body = to_bytes(blank_title.into_body(), usize::MAX).await.unwrap();
+        let blank_json: serde_json::Value = serde_json::from_slice(&blank_body).unwrap();
+        assert_eq!(blank_json["error"]["code"], "invalid_title");
+
+        let too_long_content = app.clone().oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/timeline-tags")
+                .header("content-type", "application/json")
+                .header("cookie", &cookie)
+                .body(Body::from(serde_json::json!({
+                    "title": "content boundary",
+                    "content": "x".repeat(20_001),
+                    "tagged_at": "2026-12-26T11:00:00Z"
+                }).to_string()))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(too_long_content.status(), StatusCode::BAD_REQUEST);
+
+        // Update must persist all editable fields and return the canonical database row.
+        let update = app.clone().oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri(format!("/api/timeline-tags/{first_id}"))
+                .header("content-type", "application/json")
+                .header("cookie", &cookie)
+                .body(Body::from(serde_json::json!({
+                    "title": "updated timeline note",
+                    "content": "updated content",
+                    "tagged_at": "2026-12-26T12:30:00Z"
+                }).to_string()))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(update.status(), StatusCode::OK);
+        let update_body = to_bytes(update.into_body(), usize::MAX).await.unwrap();
+        let update_json: serde_json::Value = serde_json::from_slice(&update_body).unwrap();
+        assert_eq!(update_json["data"]["id"], first_id.to_string());
+        assert_eq!(update_json["data"]["title"], "updated timeline note");
+        assert_eq!(update_json["data"]["content"], "updated content");
+        assert_eq!(update_json["data"]["tagged_at"], "2026-12-26T12:30:00Z");
+
+        let missing_update = app.clone().oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri(format!("/api/timeline-tags/{}", Uuid::new_v4()))
+                .header("content-type", "application/json")
+                .header("cookie", &cookie)
+                .body(Body::from(serde_json::json!({
+                    "title": "missing",
+                    "tagged_at": "2026-12-26T12:00:00Z"
+                }).to_string()))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(missing_update.status(), StatusCode::NOT_FOUND);
+
+        let malformed_id = app.clone().oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri("/api/timeline-tags/not-a-uuid")
+                .header("cookie", &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(malformed_id.status(), StatusCode::BAD_REQUEST);
+
+        let delete = app.clone().oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/timeline-tags/{first_id}"))
+                .header("cookie", &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(delete.status(), StatusCode::NO_CONTENT);
+
+        let repeated_delete = app.clone().oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/timeline-tags/{first_id}"))
+                .header("cookie", &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(repeated_delete.status(), StatusCode::NOT_FOUND);
+
+        let remaining = app.clone().oneshot(
+            Request::builder()
+                .uri("/api/timeline-tags?from=2026-12-26T00%3A00%3A00Z&to=2026-12-27T00%3A00%3A00Z")
+                .header("cookie", &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(remaining.status(), StatusCode::OK);
+        let remaining_body = to_bytes(remaining.into_body(), usize::MAX).await.unwrap();
+        let remaining_json: serde_json::Value = serde_json::from_slice(&remaining_body).unwrap();
+        let remaining_ids = remaining_json["data"].as_array().unwrap()
+            .iter()
+            .map(|row| row["id"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(remaining_ids, vec![second_id.to_string()]);
+
+        // Explicit cleanup keeps this test safe for a shared test database.
+        sqlx::query("DELETE FROM timeline_tags WHERE id = ANY($1)")
+            .bind(vec![first_id, second_id, next_day_id])
+            .execute(database.pool())
+            .await
+            .unwrap();
+        sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user_id)
+            .execute(database.pool())
+            .await
+            .unwrap();
+    }
+
 }
