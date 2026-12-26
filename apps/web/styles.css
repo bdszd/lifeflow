@@ -2539,3 +2539,16 @@ button.project-action-menu-trigger::after {
     line-height:20px;
   }
 }
+
+
+/* Normalize English kicker labels across page headings. */
+.page .eyebrow,
+.management-title-kicker{
+  font-size:12px !important;
+}
+@media(max-width:700px){
+  .page .eyebrow,
+  .management-title-kicker{
+    font-size:11px !important;
+  }
+}
