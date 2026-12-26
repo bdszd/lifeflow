@@ -2220,3 +2220,16 @@ button.project-action-menu-trigger::after {
 .timeline-tag-dialog .dialog-actions{align-items:center}
 .timeline-tag-dialog #timeline-tag-save[hidden],
 .timeline-tag-dialog #timeline-tag-hint[hidden]{display:none!important}
+
+/* Daily learning-time distribution curve on the review page */
+.review-day-curve{padding:4px 0 8px;min-width:0}
+.review-curve-summary{display:flex;align-items:baseline;gap:10px;margin:2px 0 8px;color:var(--muted);font-size:12px}
+.review-curve-summary strong{color:var(--body);font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.review-curve-svg{display:block;width:100%;height:auto;overflow:visible}
+.review-curve-gridline{stroke:#e8edef;stroke-width:1}
+.review-curve-axis-label{fill:#829198;font-size:11px;font-family:inherit}
+.review-curve-area{fill:rgba(139,177,159,.19)}
+.review-curve-line{fill:none;stroke:#739d88;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.review-curve-point{fill:#fff;stroke:#739d88;stroke-width:1.5}
+.review-curve-caption{margin-top:2px;color:var(--muted);font-size:11px;line-height:1.6}
+@media(max-width:600px){.review-curve-summary strong{font-size:19px}.review-curve-axis-label{font-size:10px}}
