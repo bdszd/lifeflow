@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-mark-time-picker-fix1";
+        script.src = "./app.js?v=20261226-timeline-sticky-tags";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
