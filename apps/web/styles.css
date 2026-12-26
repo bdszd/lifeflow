@@ -2320,3 +2320,49 @@ button.project-action-menu-trigger::after {
 @media(hover:hover) and (pointer:fine){
   .day-event:hover .event-body{background:var(--activity-bg,#F0EAFB)!important;filter:brightness(.985);box-shadow:0 7px 22px rgba(35,42,52,.07)}
 }
+
+
+/* Unified page-heading typography, based on the Project Management home page. */
+.page-heading h1,
+.day-heading h1,
+.detail-heading h1,
+.management-detail-heading h1 {
+  font-size: 36px !important;
+  line-height: 1.18 !important;
+  letter-spacing: -1.1px !important;
+  font-weight: 650 !important;
+}
+.page-heading .subheading,
+.day-heading .subheading,
+.detail-heading .subheading,
+.management-detail-heading .subheading {
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+  margin-top: 8px !important;
+}
+#page-management .management-heading .management-title-kicker {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+@media (max-width: 700px) {
+  .page-heading h1,
+  .day-heading h1,
+  .detail-heading h1,
+  .management-detail-heading h1 {
+    font-size: 28px !important;
+    line-height: 1.2 !important;
+    letter-spacing: -.7px !important;
+  }
+  .page-heading .subheading,
+  .day-heading .subheading,
+  .detail-heading .subheading,
+  .management-detail-heading .subheading {
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+    margin-top: 7px !important;
+  }
+}
