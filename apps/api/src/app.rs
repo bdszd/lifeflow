@@ -321,7 +321,7 @@ mod tests {
                 .header("cookie", &cookie)
                 .header("origin", "http://127.0.0.1:5500")
                 .body(Body::from(serde_json::json!({
-                    "title": "  first timeline note  ",
+                    "title": format!("  {title_prefix}first timeline note  "),
                     "content": "  first content  ",
                     "tagged_at": "2026-12-26T09:00:00Z"
                 }).to_string()))
@@ -376,9 +376,6 @@ mod tests {
         assert_eq!(next_day.status(), StatusCode::CREATED);
         let next_day_body = to_bytes(next_day.into_body(), usize::MAX).await.unwrap();
         let next_day_json: serde_json::Value = serde_json::from_slice(&next_day_body).unwrap();
-        let next_day_id = Uuid::parse_str(
-            next_day_json["data"]["id"].as_str().expect("created tag must have an id")
-        ).unwrap();
 
         // Exercise the exact date-range + pagination contract consumed by the frontend.
         let page_one = app.clone().oneshot(
@@ -479,7 +476,7 @@ mod tests {
                 .header("cookie", &cookie)
                 .header("origin", "http://127.0.0.1:5500")
                 .body(Body::from(serde_json::json!({
-                    "title": "updated timeline note",
+                    "title": format!("{title_prefix}updated timeline note"),
                     "content": "updated content",
                     "tagged_at": "2026-12-26T12:30:00Z"
                 }).to_string()))
@@ -489,7 +486,7 @@ mod tests {
         let update_body = to_bytes(update.into_body(), usize::MAX).await.unwrap();
         let update_json: serde_json::Value = serde_json::from_slice(&update_body).unwrap();
         assert_eq!(update_json["data"]["id"], first_id.to_string());
-        assert_eq!(update_json["data"]["title"], "updated timeline note");
+        assert_eq!(update_json["data"]["title"], format!("{title_prefix}updated timeline note"));
         assert_eq!(update_json["data"]["content"], "updated content");
         assert_eq!(update_json["data"]["tagged_at"], "2026-12-26T12:30:00Z");
 
