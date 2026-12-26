@@ -627,7 +627,12 @@ function renderActivityDetail() {
   const readOnly=archived;
   $("#activity-detail-content").innerHTML = `
     <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1 ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="title"`}>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}${archived?" · 已归档":""}</p></div>${readOnly?`<span class="archive-readonly-label">档案室 · 只读</span>`:`<div class="detail-actions"><button class="icon-action danger" data-delete-direct="activity" data-id="${activity.id}" aria-label="删除活动" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button></div>`}</div>
-    <div class="activity-detail-meta"><div><span>日期</span><strong>${dateText(activity.start_at)}</strong></div><div><span>开始</span><strong>${timeText(activity.start_at)}</strong></div><div><span>结束</span><strong>${timeText(activity.end_at)}</strong></div></div>
+    <div class="activity-detail-meta">
+      <div><span>日期</span>${readOnly?`<strong>${dateText(activity.start_at)}</strong>`:`<button type="button" class="activity-time-value" data-time-open="start_at">${dateText(activity.start_at)}</button>`}</div>
+      <div><span>开始</span>${readOnly?`<strong>${timeText(activity.start_at)}</strong>`:`<button type="button" class="activity-time-value" data-time-open="start_at">${timeText(activity.start_at)}</button>`}</div>
+      <div><span>结束</span>${readOnly?`<strong>${timeText(activity.end_at)}</strong>`:`<button type="button" class="activity-time-value" data-time-open="end_at">${timeText(activity.end_at)}</button>`}</div>
+      ${readOnly?"":`<div class="activity-time-editor" id="activity-time-editor" hidden><div class="activity-time-editor-fields"><label>日期<input id="activity-time-date" type="date"></label><label>时间<input id="activity-time-clock" type="time" step="60"></label></div><div class="activity-time-editor-actions"><button type="button" class="secondary-button" data-time-cancel>取消</button><button type="button" class="primary-button" data-time-save>保存</button></div></div>`}
+    </div>
     <section class="project-outline"><h2>活动内容</h2><p ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="content"`}>${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p></section>
     <section class="project-outline activity-note-section"><h2>Note</h2><p ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="note"`}>${escapeHtml(activity.note || "还没有添加 Note。")}</p></section>
     ${apiBacked?"":`<section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2></div><p ${archived?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="reflection"`}>${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>`}
@@ -965,6 +970,31 @@ $("#management-entry-form").addEventListener("submit", event => {
   addManagementEntry(input.value);
   input.value = "";
   input.focus();
+});
+let editingActivityTimeField = "start_at";
+function openActivityTimeEditor(field){
+ const item=activityById(selectedActivityId),panel=$("#activity-time-editor");if(!item||!panel)return;
+ editingActivityTimeField=field;const value=item[field]?new Date(item[field]):new Date();
+ $("#activity-time-date").value=[value.getFullYear(),String(value.getMonth()+1).padStart(2,"0"),String(value.getDate()).padStart(2,"0")].join("-");
+ $("#activity-time-clock").value=String(value.getHours()).padStart(2,"0")+":"+String(value.getMinutes()).padStart(2,"0");panel.hidden=false;
+}
+document.addEventListener("click",async event=>{
+ const trigger=event.target.closest("[data-time-open]");
+ if(trigger){event.preventDefault();openActivityTimeEditor(trigger.dataset.timeOpen);return;}
+ if(event.target.closest("[data-time-cancel]")){$("#activity-time-editor").hidden=true;return;}
+ if(!event.target.closest("[data-time-save]"))return;
+ const item=activityById(selectedActivityId);if(!item)return;
+ const date=$("#activity-time-date").value,clock=$("#activity-time-clock").value;
+ if(!date||!clock){alert("请选择完整的日期和时间");return;}
+ const chosen=new Date(date+"T"+clock+":00");if(Number.isNaN(chosen.getTime())){alert("日期或时间无效");return;}
+ const start=editingActivityTimeField==="start_at"?chosen:new Date(item.start_at);
+ const end=editingActivityTimeField==="end_at"?chosen:(item.end_at?new Date(item.end_at):null);
+ if(start&&end&&end<start){alert("结束时间不能早于开始时间");return;}
+ if(!(backendProjectIds.has(item.project_id)||timelineActivities.some(row=>row.id===item.id))){alert("这条活动尚未从后端加载，无法保存。");return;}
+ const saveButton=event.target.closest("[data-time-save]");saveButton.disabled=true;
+ try{const updated=await window.LifeFlowApi.updateActivity(item.id,{title:item.title,content:item.content||null,note:item.note||null,start_at:start.toISOString(),end_at:end?end.toISOString():null});
+ Object.assign(item,updated);timelineActivities=timelineActivities.map(row=>row.id===item.id?updated:row);$("#activity-time-editor").hidden=true;renderActivityDetail();
+ }catch(error){alert(error.message||"时间保存失败");}finally{saveButton.disabled=false;}
 });
 document.addEventListener("click",event=>{const el=event.target.closest("[data-inline-edit]");if(el&&!el.isContentEditable)beginInlineEdit(el,event);});
 document.addEventListener("keydown",event=>{const el=event.target.closest?.("[data-inline-edit][contenteditable=true]");if(!el)return;if(event.key==="Escape"){event.preventDefault();finishInlineEdit(el,false);}else if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();finishInlineEdit(el,true);}});
