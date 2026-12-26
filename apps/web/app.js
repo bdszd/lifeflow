@@ -97,6 +97,37 @@ let selectedMarkId = null;
 let activityReturnPage = "today";
 let markReturnPage = "marks";
 
+const pageStateStorageKey = "lifeflow:last-page-state:v1";
+const validPages = new Set([
+  "management","management-project-detail","today","projects","project-detail",
+  "activity-detail","marks","mark-detail","review","trash","tags","archive"
+]);
+function restoreSavedPageState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(pageStateStorageKey) || "null");
+    if (!saved || !validPages.has(saved.page)) return;
+    currentPage = saved.page;
+    selectedProjectId = saved.selectedProjectId ?? null;
+    selectedManagementProjectId = saved.selectedManagementProjectId ?? null;
+    projectDetailReturnPage = saved.projectDetailReturnPage || "projects";
+    selectedActivityId = saved.selectedActivityId ?? null;
+    selectedMarkId = saved.selectedMarkId ?? null;
+    activityReturnPage = saved.activityReturnPage || "today";
+    markReturnPage = saved.markReturnPage || "marks";
+    if (typeof saved.selectedDate === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(saved.selectedDate)) {
+      selectedDate = saved.selectedDate;
+      calendarMonth = selectedDate.slice(0, 7);
+    }
+  } catch (error) {
+    console.warn("恢复上次页面状态失败：", error);
+  }
+}
+function persistPageState(state = capturePageState()) {
+  try { localStorage.setItem(pageStateStorageKey, JSON.stringify(state)); }
+  catch (error) { console.warn("保存当前页面状态失败：", error); }
+}
+restoreSavedPageState();
+
 let pageHistoryInitialized = false;
 function capturePageState() {
   return {
@@ -126,11 +157,16 @@ function showPage(page, options = {}) {
         currentState.page === state.page &&
         currentState.selectedProjectId === state.selectedProjectId &&
         currentState.selectedManagementProjectId === state.selectedManagementProjectId &&
+        currentState.projectDetailReturnPage === state.projectDetailReturnPage &&
         currentState.selectedActivityId === state.selectedActivityId &&
-        currentState.selectedMarkId === state.selectedMarkId;
-      if (!sameView) history.pushState(state, "", location.href);
+        currentState.selectedMarkId === state.selectedMarkId &&
+        currentState.activityReturnPage === state.activityReturnPage &&
+        currentState.markReturnPage === state.markReturnPage;
+      if (sameView) history.replaceState(state, "", location.href);
+      else history.pushState(state, "", location.href);
     }
   }
+  persistPageState();
   all(".page").forEach(section => section.classList.toggle("active", section.id === `page-${page}`));
   all(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === page || (page === "project-detail" && button.dataset.page === "projects")));
   const labels = {management:"项目管理","management-project-detail":"项目管理",today:"时间轴",projects:"项目","project-detail":"项目", "activity-detail":"活动",marks:"重要节点","mark-detail":"重要节点",review:"回顾",trash:"回收站",tags:"标签管理",archive:"归档"};
@@ -462,7 +498,7 @@ function saveManagementDay() {
 let managementCalendarMonth = today().slice(0, 7);
 function renderManagementProjectDetail() {
   const project = projectById(selectedManagementProjectId);
-  if (!project || project.archived_at) { showPage("management"); return; }
+  if (!project || project.archived_at) { showPage(currentPage); return; }
   const date = managementDayState.projectId === project.id && managementDayState.date ? managementDayState.date : today();
   managementDayState = readManagementDay(project.id, date);
   managementCalendarMonth = date.slice(0, 7);
@@ -1828,9 +1864,9 @@ $("#outline-form").addEventListener("submit",async event=>{
   alert("项目尚未从后端加载，无法保存脉络。请重新读取后再试。");
 });
 document.addEventListener("click",event=>{if(event.target.closest("[data-close-outline]"))$("#outline-dialog").close();});
-$("#previous-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, -1); renderToday(); });
-$("#next-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, 1); renderToday(); });
-$("#jump-today").addEventListener("click", () => { selectedDate = today(); renderToday(); });
+$("#previous-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, -1); persistPageState(); renderToday(); });
+$("#next-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, 1); persistPageState(); renderToday(); });
+$("#jump-today").addEventListener("click", () => { selectedDate = today(); persistPageState(); renderToday(); });
 $("#calendar-toggle").addEventListener("click", () => { const popover = $("#calendar-popover"); popover.hidden = !popover.hidden; });
 $("#calendar-month-label").addEventListener("click", () => {
   const label = $("#calendar-month-label");
@@ -1866,7 +1902,7 @@ $("#calendar-month-input").addEventListener("keydown", event => {
 $("#calendar-month-input").addEventListener("blur", applyCalendarMonth);
 $("#calendar-prev").addEventListener("click", () => { const [y,m] = calendarMonth.split("-").map(Number); const d = new Date(y,m-2,1); calendarMonth = localDateString(d).slice(0,7); renderCalendar(); });
 $("#calendar-next").addEventListener("click", () => { const [y,m] = calendarMonth.split("-").map(Number); const d = new Date(y,m,1); calendarMonth = localDateString(d).slice(0,7); renderCalendar(); });
-$("#calendar-days").addEventListener("click", event => { const button = event.target.closest("[data-calendar-date]"); if (!button) return; selectedDate = button.dataset.calendarDate; calendarMonth = selectedDate.slice(0,7); $("#calendar-popover").hidden = true; renderToday(); });
+$("#calendar-days").addEventListener("click", event => { const button = event.target.closest("[data-calendar-date]"); if (!button) return; selectedDate = button.dataset.calendarDate; calendarMonth = selectedDate.slice(0,7); $("#calendar-popover").hidden = true; persistPageState(); renderToday(); });
 document.addEventListener("click", event => { if (!event.target.closest(".calendar-wrap")) $("#calendar-popover").hidden = true; });
 $("#review-calendar-grid").addEventListener("click",event=>{const button=event.target.closest("[data-review-date]");if(!button)return;reviewSelectedDate=button.dataset.reviewDate;renderReviewCalendar();renderReviewSelectedDay();});
 $("#review-selected-date").addEventListener("click",()=>{

@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-weekly-project-duration-selector";
+        script.src = "./app.js?v=20261226-restore-last-page";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
