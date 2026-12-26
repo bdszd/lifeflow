@@ -261,11 +261,11 @@ mod tests {
         assert_eq!(created_json["data"]["title"], "integration milestone");
 
         // The time-range query includes the new tag and uses an exclusive upper bound.
-        let from = (tagged_at - Duration::minutes(1)).to_rfc3339();
-        let to = (tagged_at + Duration::minutes(1)).to_rfc3339();
+        let from = (tagged_at - Duration::minutes(1)).to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+        let to = (tagged_at + Duration::minutes(1)).to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
         let list = app.clone().oneshot(
             Request::builder()
-                .uri(format!("/api/timeline-tags?from={}&to={}", urlencoding::encode(&from), urlencoding::encode(&to)))
+                .uri(format!("/api/timeline-tags?from={from}&to={to}"))
                 .header("cookie", format!("lifeflow_session={token}"))
                 .body(Body::empty())
                 .unwrap(),
@@ -277,7 +277,7 @@ mod tests {
 
         let invalid_range = app.clone().oneshot(
             Request::builder()
-                .uri(format!("/api/timeline-tags?from={}&to={}", urlencoding::encode(&to), urlencoding::encode(&from)))
+                .uri(format!("/api/timeline-tags?from={to}&to={from}"))
                 .header("cookie", format!("lifeflow_session={token}"))
                 .body(Body::empty())
                 .unwrap(),
