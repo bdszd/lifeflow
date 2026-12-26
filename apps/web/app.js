@@ -5,6 +5,7 @@ let marks = [];
 let trash = [];
 let timelineActivities = [];
 let timelineProjects = [];
+let timelineTags = [];
 let timelineRequestSequence = 0;
 let projectListRequestSequence = 0;
 let projectDetailRequestSequence = 0;
@@ -140,14 +141,16 @@ function renderToday() {
 async function loadTimelineForDate(date) {
   const requestSequence = ++timelineRequestSequence;
   try {
-    const [rows, projectRows] = await Promise.all([
+    const [rows, projectRows, tagRows] = await Promise.all([
       window.LifeFlowApi.listActivitiesForDate(date),
-      window.LifeFlowApi.listProjects()
+      window.LifeFlowApi.listProjects(),
+      window.LifeFlowApi.listTimelineTagsForDate(date)
     ]);
     if (requestSequence !== timelineRequestSequence || date !== selectedDate) return;
     timelineActivities = rows;
     backendActivityIds=new Set([...backendActivityIds,...rows.map(activity=>activity.id)]);
     timelineProjects = projectRows;
+    timelineTags = tagRows;
     backendProjectIds = new Set(projectRows.map(project=>project.id));
     renderTimelineActivities();
   } catch (error) {
@@ -196,9 +199,20 @@ function renderTimelineActivities() {
     </article>`;
   }).join("");
 
+
+  const stickyTags = timelineTags
+    .filter(tag => tag.tagged_at && localDateString(new Date(tag.tagged_at)) === selectedDate)
+    .map(tag => ({tag, date:new Date(tag.tagged_at)}))
+    .filter(row => !Number.isNaN(row.date.getTime()))
+    .filter(row => row.date.getHours()*60+row.date.getMinutes() >= dayStartMinutes)
+    .map(({tag,date}) => {
+      const minutes=date.getHours()*60+date.getMinutes();
+      return `<button type="button" class="timeline-sticky-tag" data-timeline-tag="${escapeHtml(tag.id)}" data-minute="${minutes}" aria-label="便签：${escapeHtml(tag.title)}"><span class="timeline-sticky-pin"></span><span class="timeline-sticky-time">${timeText(tag.tagged_at)}</span><span class="timeline-sticky-label">${escapeHtml(tag.title)}</span></button>`;
+    }).join("");
+
   $("#day-timeline").innerHTML = `<div class="day-timeline-canvas">
     <div class="day-axis" aria-label="每日时间刻度，从05:00到24:00">${ticks}<div class="day-axis-line"></div></div>
-    <div class="day-events">${events || `<div class="empty-day"><div class="empty-mark">◷</div><strong>这一天还没有活动记录</strong><p>发生了什么，可以慢慢补充进来。</p><button class="text-button" data-action="new-activity">记录一段活动</button></div>`}</div>
+    <div class="day-events">${stickyTags}${events || `<div class="empty-day"><div class="empty-mark">◷</div><strong>这一天还没有活动记录</strong><p>发生了什么，可以慢慢补充进来。</p><button class="text-button" data-action="new-activity">记录一段活动</button></div>`}</div>
   </div>`;
   const timelineCanvas = $("#day-timeline .day-timeline-canvas");
   requestAnimationFrame(() => layoutDayTimeline(timelineCanvas));
@@ -272,6 +286,9 @@ function layoutDayTimeline(canvas) {
 
   canvas.querySelectorAll(".day-axis-tick").forEach(tick => {
     tick.style.top = `${yForMinute(Number(tick.dataset.minute))}px`;
+  });
+  canvas.querySelectorAll(".timeline-sticky-tag").forEach(tag => {
+    tag.style.top = `${yForMinute(Number(tag.dataset.minute))}px`;
   });
   canvas.style.height = `${yForMinute(end)}px`;
 
@@ -1365,6 +1382,53 @@ function openDialog(type, projectId = null, activityId = null) {
   }
   $("#record-dialog").showModal();
 }
+
+function openTimelineTagDialog(tag=null) {
+  const dialog=$("#timeline-tag-dialog"), form=$("#timeline-tag-form");
+  form.reset();
+  $("#timeline-tag-id").value=tag?.id||"";
+  $("#timeline-tag-dialog-title").textContent=tag?"编辑便签":"贴一张便签";
+  $("#timeline-tag-title").value=tag?.title||"";
+  $("#timeline-tag-content").value=tag?.content||"";
+  const date=tag?.tagged_at?new Date(tag.tagged_at):new Date(`${selectedDate}T${new Date().getHours().toString().padStart(2,"0")}:${new Date().getMinutes().toString().padStart(2,"0")}`);
+  $("#timeline-tag-date").value=localDateString(date);
+  $("#timeline-tag-time").value=`${String(date.getHours()).padStart(2,"0")}:${String(date.getMinutes()).padStart(2,"0")}`;
+  $("#timeline-tag-delete").hidden=!tag;
+  $("#timeline-tag-hint").textContent="便签会固定在所选日期和时刻的时间轴上。";
+  dialog.showModal();
+}
+all("[data-close-timeline-tag]").forEach(button=>button.addEventListener("click",()=>$("#timeline-tag-dialog").close()));
+$("#timeline-tag-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const id=$("#timeline-tag-id").value;
+  const date=$("#timeline-tag-date").value, time=$("#timeline-tag-time").value;
+  if(!date||!time)return;
+  const save=$("#timeline-tag-save"),hint=$("#timeline-tag-hint");
+  save.disabled=true;
+  try{
+    const input={title:$("#timeline-tag-title").value.trim(),content:$("#timeline-tag-content").value.trim()||null,tagged_at:new Date(`${date}T${time}:00`).toISOString()};
+    if(id)await window.LifeFlowApi.updateTimelineTag(id,input);
+    else await window.LifeFlowApi.createTimelineTag(input);
+    $("#timeline-tag-dialog").close();
+    if(date===selectedDate)renderToday();
+    else {selectedDate=date;calendarMonth=date.slice(0,7);renderToday();}
+  }catch(error){hint.textContent=error.message||"便签保存失败，请检查后端服务。";}
+  finally{save.disabled=false;}
+});
+$("#timeline-tag-delete").addEventListener("click",async()=>{
+  const id=$("#timeline-tag-id").value;if(!id)return;
+  const button=$("#timeline-tag-delete");button.disabled=true;
+  try{await window.LifeFlowApi.deleteTimelineTag(id);$("#timeline-tag-dialog").close();renderToday();}
+  catch(error){$("#timeline-tag-hint").textContent=error.message||"便签删除失败";}
+  finally{button.disabled=false;}
+});
+document.addEventListener("click",event=>{
+  const pin=event.target.closest("[data-timeline-tag]");
+  if(!pin)return;
+  const tag=timelineTags.find(row=>row.id===pin.dataset.timelineTag);
+  if(tag)openTimelineTagDialog(tag);
+});
+
 $("#record-form").addEventListener("submit", async event => {
   event.preventDefault();
   syncActivityTimePickers();
@@ -1492,7 +1556,14 @@ document.addEventListener("click", event => {
     return;
   }
   const actionButton = event.target.closest("[data-action]");
-  if (actionButton) { $("#item-menu").hidden=true; const action=actionButton.dataset.action.replace("new-", ""); openDialog(action === "timeline-mark" ? "mark" : action, actionButton.dataset.projectId || selectedProjectId); return; }
+  if (actionButton) {
+    $("#item-menu").hidden=true;
+    const rawAction=actionButton.dataset.action;
+    if (rawAction === "new-timeline-mark") { openTimelineTagDialog(); return; }
+    const action=rawAction.replace("new-", "");
+    openDialog(action, actionButton.dataset.projectId || selectedProjectId);
+    return;
+  }
   const createVersion=event.target.closest("[data-create-outline-version]");if(createVersion){const p=projectById(selectedProjectId);if(!p||p.archived_at)return;if(!backendProjectIds.has(p.id)){alert("项目尚未连接后端，暂时无法创建脉络版本。");return;}createVersion.disabled=true;window.LifeFlowApi.createProjectOutlineVersion(p.id).then(next=>{const row={version:next.version,content:next.content,created_at:next.created_at,updated_at:next.updated_at};p.outline_versions=[row,...ensureProjectOutlineVersions(p).filter(v=>v.version!==row.version)];p.current_outline_version=row.version;p.selected_outline_version=row.version;p.outline=row.content;renderProjectDetail();openOutlineEditor(p,row,true);}).catch(error=>alert(error.message||"创建脉络版本失败")).finally(()=>{createVersion.disabled=false;});return;}
   if(event.target.closest("[data-open-outline]")){const p=projectById(selectedProjectId);if(!p||p.archived_at)return;const v=ensureProjectOutlineVersions(p).find(v=>v.version===p.selected_outline_version)||selectedOutlineVersion(p);openOutlineEditor(p,v,v.version===p.current_outline_version);return;}
   if(event.target.closest("[data-edit-outline]")){const p=projectById(selectedProjectId);if(p)openOutlineEditor(p,selectedOutlineVersion(p),true);return;}
