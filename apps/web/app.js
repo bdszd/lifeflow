@@ -766,7 +766,7 @@ function renderReviewWeek() {
       const anchor=side==="right"?"start":"end";
       const direction=side==="right"?1:-1;
       const curve=`M ${item.x1.toFixed(1)} ${item.y1.toFixed(1)} C ${(item.x2+direction*8).toFixed(1)} ${(item.y2).toFixed(1)}, ${(endX-direction*12).toFixed(1)} ${y.toFixed(1)}, ${endX} ${y.toFixed(1)}`;
-      labels.push(`<path d="${curve}" fill="none" stroke="#AEB4BF" stroke-width="1" stroke-linecap="round" opacity=".58"/><text x="${textX}" y="${(y+4).toFixed(1)}" text-anchor="${anchor}" fill="currentColor" font-size="12" font-weight="600">${escapeHtml(projectName(item.projectId))} ${item.percent.toFixed(1)}%</text>`);
+      labels.push(`<path d="${curve}" fill="none" stroke="#BBD4E7" stroke-width="1" stroke-linecap="round" opacity=".58"/><text x="${textX}" y="${(y+4).toFixed(1)}" text-anchor="${anchor}" fill="currentColor" font-size="12" font-weight="600">${escapeHtml(projectName(item.projectId))} ${item.percent.toFixed(1)}%</text>`);
     });
   });
   const chartSvg=pieSegments.length
