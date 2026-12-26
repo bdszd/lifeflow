@@ -11,6 +11,7 @@ pub fn build_router(state: AppState) -> Router {
         .nest("/api/projects", modules::project::routes())
         .nest("/api/activities", modules::activity::routes())
         .nest("/api/marks", modules::mark::routes())
+        .nest("/api/timeline-tags", modules::timeline_tag::routes())
         .nest("/api/auth", modules::auth::protected_routes())
         .route_layer(middleware::from_fn_with_state(state.clone(), require_auth));
 
