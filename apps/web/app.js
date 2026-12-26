@@ -490,20 +490,42 @@ function readManagementDay(projectId, date) {
       summary: typeof saved.summary === "string" ? saved.summary : "" };
   } catch (error) { console.warn("读取项目管理内容失败：", error); return fallback; }
 }
-function saveManagementDay() {
+async function saveManagementDay() {
   if (!managementDayState.projectId || !managementDayState.date) return;
-  try { localStorage.setItem(managementStorageKey(managementDayState.projectId, managementDayState.date), JSON.stringify(managementDayState)); }
-  catch (error) { console.warn("保存项目管理内容失败：", error); }
+  const snapshot = {...managementDayState, entries:[...managementDayState.entries]};
+  try { localStorage.setItem(managementStorageKey(snapshot.projectId, snapshot.date), JSON.stringify(snapshot)); }
+  catch (error) { console.warn("缓存项目管理内容失败：", error); }
+  const project = projectById(snapshot.projectId);
+  if (!project?.management_id || !backendProjectIds.has(project.id)) return;
+  try {
+    await window.LifeFlowApi.saveManagementDay(project.management_id, project.id, snapshot.date, snapshot);
+    const hint = document.querySelector("#management-sync-hint");
+    if (hint) hint.textContent = "";
+  } catch (error) {
+    console.error("项目管理记录同步失败：", error);
+    const hint = document.querySelector("#management-sync-hint");
+    if (hint) hint.textContent = "同步失败，内容暂存在本地；请检查网络后再次编辑。";
+  }
 }
 let managementCalendarMonth = today().slice(0, 7);
-function renderManagementProjectDetail() {
+async function renderManagementProjectDetail() {
   const project = projectById(selectedManagementProjectId);
   if (!project || project.archived_at) { showPage(currentPage); return; }
   const date = managementDayState.projectId === project.id && managementDayState.date ? managementDayState.date : today();
   managementDayState = readManagementDay(project.id, date);
-  managementCalendarMonth = date.slice(0, 7);
   $("#management-detail-project-name").textContent = project.name;
-  $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  if (project.management_id && backendProjectIds.has(project.id)) {
+    try {
+      const remote = await window.LifeFlowApi.getManagementDay(project.management_id, project.id, date);
+      if (selectedManagementProjectId !== project.id || managementDayState.date !== date) return;
+      managementDayState = remote
+        ? {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||""}
+        : {projectId:project.id,date,note:"",entries:[],summary:""};
+      localStorage.setItem(managementStorageKey(project.id,date),JSON.stringify(managementDayState));
+    } catch(error) { console.error("读取项目管理记录失败：",error); }
+  }
+  managementCalendarMonth = date.slice(0, 7);
   $("#management-note").value = managementDayState.note;
   $("#management-summary").value = managementDayState.summary;
   renderManagementEntries();
@@ -515,12 +537,24 @@ $("#management-detail-project-name").addEventListener("click", () => {
   projectDetailReturnPage = "management-project-detail";
   showPage("project-detail");
 });
-function selectManagementDate(date) {
+async function selectManagementDate(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-  saveManagementDay();
-  managementDayState = readManagementDay(selectedManagementProjectId, date);
+  await saveManagementDay();
+  const projectId = selectedManagementProjectId;
+  const project = projectById(projectId);
+  managementDayState = readManagementDay(projectId, date);
+  if (project?.management_id && backendProjectIds.has(projectId)) {
+    try {
+      const remote = await window.LifeFlowApi.getManagementDay(project.management_id,projectId,date);
+      if (selectedManagementProjectId !== projectId || managementDayState.date !== date) return;
+      managementDayState = remote
+        ? {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||""}
+        : {projectId,date,note:"",entries:[],summary:""};
+      localStorage.setItem(managementStorageKey(projectId,date),JSON.stringify(managementDayState));
+    } catch(error) { console.error("读取项目管理记录失败：",error); }
+  }
   managementCalendarMonth = date.slice(0, 7);
-  $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
   $("#management-note").value = managementDayState.note;
   $("#management-summary").value = managementDayState.summary;
   renderManagementEntries();
