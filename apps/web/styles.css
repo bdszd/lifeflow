@@ -2194,3 +2194,5 @@ button.project-action-menu-trigger::after {
   content: none !important;
   display: none !important;
 }
+
+.activity-detail-meta>div{min-width:82px}.activity-time-value{display:block;padding:0;border:0;background:transparent;color:var(--ink);font-size:15px;font-weight:500;text-align:left;border-bottom:1px dashed transparent}.activity-time-value:hover{border-bottom-color:var(--muted)}.activity-time-editor{flex:1 1 100%;min-width:0;padding:14px 0 2px;border-top:1px solid var(--line);margin-top:2px}.activity-time-editor[hidden]{display:none!important}.activity-time-editor-fields{display:flex;flex-wrap:wrap;gap:14px}.activity-time-editor-fields label{display:grid;gap:7px;color:var(--muted);font-size:12px}.activity-time-editor-fields input{min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:16px}.activity-time-editor-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:13px}.activity-time-editor-actions button{min-height:38px;padding:0 14px;border-radius:8px}
