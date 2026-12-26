@@ -2256,3 +2256,16 @@ button.project-action-menu-trigger::after {
 .review-day-project-track{height:8px;overflow:hidden;border-radius:99px;background:#edf0f2}
 .review-day-project-track i{display:block;height:100%;border-radius:inherit}
 .review-day-project-bottom{color:var(--muted);font-size:11px}
+
+
+/* Keep the mobile page navigation reachable while scrolling. */
+@media (max-width: 700px) {
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(255,255,255,.96);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    backdrop-filter: saturate(180%) blur(12px);
+  }
+}
