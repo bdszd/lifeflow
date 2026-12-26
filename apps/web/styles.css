@@ -74,7 +74,7 @@ h1{font-size:34px;line-height:1.18;letter-spacing:-1.1px;font-weight:650;margin:
 .project-card-main{display:block;min-width:0;flex:1}.project-card-main strong{display:block;font-size:13px;font-weight:600}.project-card-main small{display:block;font-size:11px;line-height:1.6;color:var(--muted);margin-top:6px}
 .project-card-meta{display:block;font-size:10px;color:#a1a1a6;margin-top:13px}
 .card-chevron{color:#b5b5ba;font-size:13px;padding-top:2px}
-.detail-back-row{margin:-22px 0 27px}.back-button{font-size:11px;color:var(--blue);padding:6px 0}
+.detail-back-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:-22px 0 27px}.back-button{font-size:11px;color:var(--blue);padding:6px 0}.project-management-link{margin-left:auto}
 .detail-heading{display:flex;align-items:center;gap:15px;margin-bottom:28px}.detail-heading>div{flex:1;min-width:0}.detail-heading h1{font-size:30px}.detail-heading .eyebrow{margin-bottom:7px}
 .project-outline{padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:28px}
 .project-outline h2{font-size:13px;font-weight:600;margin:0 0 10px}.project-outline p{font-size:12px;line-height:1.85;color:#6e6e73;margin:0;white-space:pre-wrap}
@@ -1413,7 +1413,6 @@ body{
 .project-detail-tag-empty{background:transparent;border:1px dashed #cbd3da;color:#7b8790}
 .project-action-menu-wrap{position:relative}
 .project-action-menu-trigger{display:inline-flex;align-items:center;gap:12px;white-space:nowrap}
-.project-action-menu-trigger span{font-size:15px;color:var(--muted)}
 #item-menu.project-actions-menu{min-width:184px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 32px rgba(28,43,58,.14);z-index:1000}
 #item-menu.project-actions-menu .project-menu-item{display:flex;align-items:center;gap:11px;width:100%;padding:10px 11px;border:0;border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
 #item-menu.project-actions-menu .project-menu-item:hover{background:#f1f4f6}

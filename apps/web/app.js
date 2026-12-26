@@ -63,6 +63,7 @@ let currentPage = "today";
 let selectedDate = today();
 let calendarMonth = today().slice(0, 7);
 let selectedProjectId = null;
+let selectedManagementProjectId = null;
 let selectedActivityId = null;
 let selectedMarkId = null;
 let activityReturnPage = "today";
@@ -451,6 +452,8 @@ function selectedOutlineVersion(project){const versions=ensureProjectOutlineVers
 function renderProjectDetail(){
  const project=projectById(selectedProjectId);if(!project){showPage("projects");return;}
  const archived=Boolean(project.archived_at);
+ const managementLink=$("#project-management-link");
+ if(managementLink)managementLink.hidden=archived;
  const backButton=$("#page-project-detail .detail-back-row .back-button");
  if(backButton){backButton.textContent=archived?"← 返回归档":"← 所有项目";backButton.dataset.page=archived?"archive":"projects";}
  const versions=ensureProjectOutlineVersions(project),currentVersion=selectedOutlineVersion(project),displayedVersion=versions.find(v=>v.version===project.selected_outline_version)||currentVersion,isCurrent=displayedVersion.version===currentVersion.version;
@@ -482,7 +485,7 @@ function renderProjectDetail(){
  const trajectoryDetails=selectedTrajectoryDay?`<div class="project-trajectory-details"><div class="project-trajectory-details-heading"><strong>${selectedTrajectoryDay.date.replace(/^(\\d{4})-(\\d{2})-(\\d{2})$/,"$1年$2月$3日")}</strong><button type="button" class="project-trajectory-close" data-trajectory-close aria-label="收起详情">×</button></div><div class="project-trajectory-detail-items">${selectedTrajectoryDay.activities.map(activity=>`<button type="button" class="project-trajectory-detail-item" data-activity="${escapeHtml(activity.id)}"><i class="trajectory-activity-dot"></i><span><strong>${escapeHtml(activity.title)}</strong><small>活动记录 · ${timeText(activity.start_at)}</small></span><b>↗</b></button>`).join("")}${selectedTrajectoryDay.marks.map(mark=>`<button type="button" class="project-trajectory-detail-item is-mark" data-mark="${escapeHtml(mark.id)}"><i class="trajectory-mark-diamond"></i><span><strong>${escapeHtml(mark.title)}</strong><small>重要节点</small></span><b>↗</b></button>`).join("")}</div></div>`:"";
  const trajectoryHtml=trajectoryDays.length?`<section class="project-trajectory-section"><div class="project-trajectory-rail"><div class="project-trajectory-origin"><span class="project-trajectory-origin-symbol">${escapeHtml(project.symbol||"◈")}</span><span><strong>${escapeHtml(project.name)}</strong><small>${firstTrajectoryDate} — ${lastTrajectoryDate}</small></span></div><div class="project-trajectory-scroll"><div class="project-trajectory-track" style="width:${trajectoryWidth}px"><i class="project-trajectory-line"></i>${trajectoryNodes}</div></div></div>${trajectoryDetails}</section>`:"";
  $("#project-detail-content").innerHTML=`
- <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable"><div class="project-eyebrow-row"><p class="eyebrow">PROJECT</p><div class="project-detail-tags">${(project.tags||[]).map(id=>tags.find(t=>t.id===id)).filter(Boolean).map(t=>`<button type="button" class="tag-chip project-detail-tag-button" ${archived?"":`data-edit="project" data-id="${project.id}"`} aria-label="项目标签：${escapeHtml(t.name)}">${escapeHtml(t.name)}</button>`).join("")||`<button type="button" class="tag-chip project-detail-tag-button project-detail-tag-empty" ${archived?"":`data-edit="project" data-id="${project.id}"`}>${archived?"无标签":"添加标签"}</button>`}</div></div><h1 ${archived?"":`data-inline-edit="project" data-id="${project.id}" data-field="name"`}>${escapeHtml(project.name)}</h1><p class="subheading" ${archived?"":`data-inline-edit="project" data-id="${project.id}" data-field="description"`}>${escapeHtml(project.description||"尚未补充项目描述")}</p></div>${archived?`<span class="archive-readonly-label">档案室 · 只读</span>`:`<div class="detail-actions project-detail-actions"><div class="project-action-menu-wrap"><button type="button" class="primary-button project-action-menu-trigger" data-project-actions="${project.id}" aria-haspopup="true" aria-expanded="false">记录选项 <span aria-hidden="true">⌄</span></button></div></div>`}</div>
+ <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable"><div class="project-eyebrow-row"><p class="eyebrow">PROJECT</p><div class="project-detail-tags">${(project.tags||[]).map(id=>tags.find(t=>t.id===id)).filter(Boolean).map(t=>`<button type="button" class="tag-chip project-detail-tag-button" ${archived?"":`data-edit="project" data-id="${project.id}"`} aria-label="项目标签：${escapeHtml(t.name)}">${escapeHtml(t.name)}</button>`).join("")||`<button type="button" class="tag-chip project-detail-tag-button project-detail-tag-empty" ${archived?"":`data-edit="project" data-id="${project.id}"`}>${archived?"无标签":"添加标签"}</button>`}</div></div><h1 ${archived?"":`data-inline-edit="project" data-id="${project.id}" data-field="name"`}>${escapeHtml(project.name)}</h1><p class="subheading" ${archived?"":`data-inline-edit="project" data-id="${project.id}" data-field="description"`}>${escapeHtml(project.description||"尚未补充项目描述")}</p></div>${archived?`<span class="archive-readonly-label">档案室 · 只读</span>`:`<div class="detail-actions project-detail-actions"><div class="project-action-menu-wrap"><button type="button" class="primary-button project-action-menu-trigger" data-project-actions="${project.id}" aria-haspopup="true" aria-expanded="false">记录选项</button></div></div>`}</div>
  <section class="project-outline project-outline-editable"><div class="project-outline-heading"><h2>项目脉络</h2><div class="outline-version-controls"><label class="outline-version-picker"><select ${archived?"disabled":""} data-outline-version aria-label="选择项目脉络版本">${versions.map(v=>`<option value="${v.version}" ${v.version===displayedVersion.version?"selected":""}>v${v.version}${v.version===currentVersion.version?" · 当前":""}</option>`).join("")}</select><span aria-hidden="true">▾</span></label>${archived?"":`<button type="button" class="secondary-button outline-create-version" data-create-outline-version>创建新版本</button>`}</div></div><button type="button" class="project-outline-preview markdown-content ${outlineLines>5?"is-collapsed":""}" ${archived?"":`data-open-outline`}>${renderMarkdown(outlineText)}</button><div class="project-outline-footer"><span>v${displayedVersion.version}${isCurrent?" · 当前版本":" · 历史存档"}</span></div></section>
  <div class="project-detail-columns"><section class="detail-section project-activity-section"><div class="section-heading"><h2>活动记录</h2></div><div class="project-calendar"><div class="project-calendar-header"><button type="button" data-project-calendar-prev aria-label="上个月">‹</button><button type="button" data-project-calendar-next aria-label="下个月">›</button><input class="project-calendar-date-picker" type="date" value="${projectCalendarSelectedDate}" aria-label="选择日期"></div><div class="project-calendar-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="project-calendar-grid">${renderProjectCalendar(rows)}</div></div><div class="project-calendar-records"><div class="project-calendar-selected-date"><span>${projectCalendarSelectedDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/,"$1年$2月$3日")}</span></div>${selectedDayRows.length?selectedDayRows.map(a=>`<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${timeText(a.start_at)}${a.end_at?` – ${timeText(a.end_at)}`:""}</span><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(a.content||"")}</small></button>`).join(""):'<p class="empty-state">这一天还没有活动记录。</p>'}</div>${undatedRows.length?`<div class="project-calendar-undated"><span>未记录日期</span>${undatedRows.map(a=>`<button class="record-line" data-activity="${a.id}"><strong>${escapeHtml(a.title)}</strong></button>`).join("")}</div>`:""}</section><section class="detail-section"><div class="section-heading"><h2>重要节点</h2><span>${projectMarks.length}</span></div>${projectMarks.length?projectMarks.map(m=>`<button class="record-line mark-line" data-mark="${m.id}"><span class="record-line-date">${escapeHtml(m.marked_at||"日期未记录")}</span><strong>${escapeHtml(m.title)}</strong><small>查看节点 ↗</small></button>`).join(""):'<p class="empty-state">还没有主动标记的重要节点。</p>'}</section></div>${trajectoryHtml}`;
 }
@@ -971,6 +974,14 @@ function showProjectActionsMenu(projectId,trigger){
  menu.innerHTML=`${addItem}${archiveItem}`;
  const rect=trigger.getBoundingClientRect();menu.hidden=false;menu.classList.add("project-actions-menu");menu.style.left=Math.min(rect.right-190,innerWidth-206)+"px";menu.style.top=Math.min(rect.bottom+7,innerHeight-150)+"px";trigger.setAttribute("aria-expanded","true");
 }
+// Handle the project action trigger in capture phase so other page-level handlers cannot swallow it.
+document.addEventListener("click",event=>{
+ const target=event.target instanceof Element?event.target:null;
+ const trigger=target?.closest("[data-project-actions]");
+ if(!trigger)return;
+ event.preventDefault();event.stopPropagation();
+ showProjectActionsMenu(trigger.dataset.projectActions,trigger);
+},true);
 function showItemMenu(type,id,x,y){
  const menu=$("#item-menu");menu.classList.remove("project-actions-menu");menu.innerHTML=`<button data-menu-edit="${type}" data-id="${id}">✎　编辑可修改内容</button>${type==="project"?"":`<button class="danger" data-menu-delete="${type}" data-id="${id}">⌫　移入回收站</button>`}`;
  menu.hidden=false;menu.style.left=Math.min(x,innerWidth-210)+"px";menu.style.top=Math.min(y,innerHeight-100)+"px";
@@ -987,7 +998,6 @@ document.addEventListener("contextmenu",e=>{
  e.preventDefault();showItemMenu(type,id,e.clientX,e.clientY);
 });
 document.addEventListener("click",e=>{
- const projectActions=e.target.closest("[data-project-actions]");if(projectActions){e.stopPropagation();showProjectActionsMenu(projectActions.dataset.projectActions,projectActions);return;}
  const archiveButton=e.target.closest("[data-archive-project]");
  if(archiveButton){
   const project=projectById(archiveButton.dataset.archiveProject);if(!project)return;
@@ -1284,6 +1294,14 @@ document.addEventListener("click", event => {
   if (event.target.closest("#marks-view-toggle")) {
     marksByProject = !marksByProject;
     renderMarks();
+    return;
+  }
+  const managementLink = event.target.closest("[data-open-management]");
+  if (managementLink) {
+    const project = projectById(selectedProjectId);
+    if (!project || project.archived_at) return;
+    selectedManagementProjectId = project.id;
+    showPage("management-project-detail");
     return;
   }
   const pageButton = event.target.closest("[data-page]");
