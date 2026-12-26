@@ -900,7 +900,8 @@ function renderReviewSelectedDay() {
     return clippedEnd>clippedStart?[clippedStart,clippedEnd]:null;
   }).filter(Boolean).sort((a,b)=>a[0]-b[0]);
 
-  $("#review-selected-date").textContent=dayStart.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  $("#review-selected-date-label").textContent=dayStart.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  $("#review-selected-date-picker").value=date;
   if(!rows.length){
     $("#review-day-timeline").innerHTML='<div class="review-day-empty">这一天还没有学习时段。</div>';
     return;
@@ -1718,6 +1719,18 @@ $("#calendar-next").addEventListener("click", () => { const [y,m] = calendarMont
 $("#calendar-days").addEventListener("click", event => { const button = event.target.closest("[data-calendar-date]"); if (!button) return; selectedDate = button.dataset.calendarDate; calendarMonth = selectedDate.slice(0,7); $("#calendar-popover").hidden = true; renderToday(); });
 document.addEventListener("click", event => { if (!event.target.closest(".calendar-wrap")) $("#calendar-popover").hidden = true; });
 $("#review-calendar-grid").addEventListener("click",event=>{const button=event.target.closest("[data-review-date]");if(!button)return;reviewSelectedDate=button.dataset.reviewDate;renderReviewCalendar();renderReviewSelectedDay();});
+$("#review-selected-date").addEventListener("click",()=>{
+  const picker=$("#review-selected-date-picker");
+  try{if(typeof picker.showPicker==="function")picker.showPicker();else{picker.focus();picker.click();}}
+  catch{picker.focus();picker.click();}
+});
+$("#review-selected-date-picker").addEventListener("change",event=>{
+  if(!event.target.value)return;
+  reviewSelectedDate=event.target.value;
+  reviewCalendarYear=Number(reviewSelectedDate.slice(0,4));
+  renderReviewCalendar();
+  renderReviewSelectedDay();
+});
 $("#review-year-prev").addEventListener("click",()=>{reviewCalendarYear--;renderReviewCalendar();});
 $("#review-year-next").addEventListener("click",()=>{reviewCalendarYear++;renderReviewCalendar();});
 $("#review-week-prev").addEventListener("click",()=>{reviewWeekOffset--;renderReviewWeek();});
