@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-review-daily-project-summary";
+        script.src = "./app.js?v=20261226-review-iso-week";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
