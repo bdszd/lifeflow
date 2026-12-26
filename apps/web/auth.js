@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-timeline-record-direct-binding";
+        script.src = "./app.js?v=20261226-activity-time-picker";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
