@@ -252,6 +252,7 @@ mod tests {
                 .uri("/api/timeline-tags")
                 .header("content-type", "application/json")
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::from(serde_json::json!({
                     "title": "  first timeline note  ",
                     "content": "  first content  ",
@@ -275,6 +276,7 @@ mod tests {
                 .uri("/api/timeline-tags")
                 .header("content-type", "application/json")
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::from(serde_json::json!({
                     "title": "second timeline note",
                     "content": null,
@@ -297,6 +299,7 @@ mod tests {
                 .uri("/api/timeline-tags")
                 .header("content-type", "application/json")
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::from(serde_json::json!({
                     "title": "next day note",
                     "tagged_at": "2026-12-27T00:00:00Z"
@@ -315,6 +318,7 @@ mod tests {
             Request::builder()
                 .uri("/api/timeline-tags?from=2026-12-26T00%3A00%3A00Z&to=2026-12-27T00%3A00%3A00Z&limit=1&offset=0")
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::empty())
                 .unwrap(),
         ).await.unwrap();
@@ -330,6 +334,7 @@ mod tests {
             Request::builder()
                 .uri("/api/timeline-tags?from=2026-12-26T00%3A00%3A00Z&to=2026-12-27T00%3A00%3A00Z&limit=1&offset=1")
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::empty())
                 .unwrap(),
         ).await.unwrap();
@@ -343,6 +348,7 @@ mod tests {
             Request::builder()
                 .uri("/api/timeline-tags?from=2026-12-27T00%3A00%3A00Z&to=2026-12-26T00%3A00%3A00Z")
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::empty())
                 .unwrap(),
         ).await.unwrap();
@@ -355,6 +361,7 @@ mod tests {
             Request::builder()
                 .uri("/api/timeline-tags?limit=101")
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::empty())
                 .unwrap(),
         ).await.unwrap();
@@ -366,6 +373,7 @@ mod tests {
                 .uri("/api/timeline-tags")
                 .header("content-type", "application/json")
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::from(serde_json::json!({
                     "title": "   ",
                     "tagged_at": "2026-12-26T11:00:00Z"
@@ -383,6 +391,7 @@ mod tests {
                 .uri("/api/timeline-tags")
                 .header("content-type", "application/json")
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::from(serde_json::json!({
                     "title": "content boundary",
                     "content": "x".repeat(20_001),
@@ -399,6 +408,7 @@ mod tests {
                 .uri(format!("/api/timeline-tags/{first_id}"))
                 .header("content-type", "application/json")
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::from(serde_json::json!({
                     "title": "updated timeline note",
                     "content": "updated content",
@@ -420,6 +430,7 @@ mod tests {
                 .uri(format!("/api/timeline-tags/{}", Uuid::new_v4()))
                 .header("content-type", "application/json")
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::from(serde_json::json!({
                     "title": "missing",
                     "tagged_at": "2026-12-26T12:00:00Z"
@@ -433,6 +444,7 @@ mod tests {
                 .method("DELETE")
                 .uri("/api/timeline-tags/not-a-uuid")
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::empty())
                 .unwrap(),
         ).await.unwrap();
@@ -443,6 +455,7 @@ mod tests {
                 .method("DELETE")
                 .uri(format!("/api/timeline-tags/{first_id}"))
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::empty())
                 .unwrap(),
         ).await.unwrap();
@@ -453,6 +466,7 @@ mod tests {
                 .method("DELETE")
                 .uri(format!("/api/timeline-tags/{first_id}"))
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::empty())
                 .unwrap(),
         ).await.unwrap();
@@ -462,6 +476,7 @@ mod tests {
             Request::builder()
                 .uri("/api/timeline-tags?from=2026-12-26T00%3A00%3A00Z&to=2026-12-27T00%3A00%3A00Z")
                 .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
                 .body(Body::empty())
                 .unwrap(),
         ).await.unwrap();
