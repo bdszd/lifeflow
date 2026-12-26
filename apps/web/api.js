@@ -82,6 +82,21 @@
     return rows;
   }
 
+  async function listTimelineTags(params = {}) {
+    return listAll("/api/timeline-tags", params);
+  }
+  async function createTimelineTag(input) {
+    const payload = await request("/api/timeline-tags", {method:"POST", body:JSON.stringify(input)});
+    return payload.data;
+  }
+  async function updateTimelineTag(id, input) {
+    const payload = await request(`/api/timeline-tags/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)});
+    return payload.data;
+  }
+  async function deleteTimelineTag(id) {
+    await request(`/api/timeline-tags/${encodeURIComponent(id)}`, {method:"DELETE"});
+  }
+
   async function listActivities() { return listAll("/api/activities"); }
   async function listActivitiesForDate(date) {
     const [year, month, day] = date.split("-").map(Number);
@@ -120,5 +135,5 @@
   async function updateActivity(id, input) { const payload = await request(`/api/activities/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)}); return payload.data; }
   async function createActivity(input) { const payload = await request("/api/activities", {method:"POST", body:JSON.stringify(input)}); return payload.data; }
 
-  window.LifeFlowApi = {login, getCurrentUser, validateSession, logout, changePassword, listActivities, listActivitiesForDate, listProjects, listTags, createTag, deleteTag, reorderProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
+  window.LifeFlowApi = {login, getCurrentUser, validateSession, logout, changePassword, listTimelineTags, createTimelineTag, updateTimelineTag, deleteTimelineTag, listActivities, listActivitiesForDate, listProjects, listTags, createTag, deleteTag, reorderProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
 })();
