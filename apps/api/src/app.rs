@@ -196,4 +196,152 @@ mod tests {
             .unwrap();
     }
 
+
+    #[tokio::test]
+    async fn timeline_tags_http_crud_is_authenticated_and_filterable() {
+        use crate::modules::auth::repository::AuthRepository;
+        use axum::body::to_bytes;
+        use chrono::{Duration, Utc};
+        use sha2::{Digest, Sha256};
+        use uuid::Uuid;
+
+        let database_url = std::env::var("TEST_DATABASE_URL")
+            .expect("TEST_DATABASE_URL must be set for integration tests");
+        let database = Database::connect(&database_url, 4)
+            .await
+            .expect("test database must be reachable");
+        database.migrate().await.expect("SQLx migrations must succeed");
+
+        let username = format!("timeline-tag-test-{}", Uuid::new_v4());
+        let auth = AuthRepository::new(database.clone());
+        auth.create_initial_user(&username, "test-password-long-enough")
+            .await
+            .expect("test user must be created");
+        let (user_id, _, _) = auth.find_user(&username).await.unwrap().unwrap();
+
+        let token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
+        let token_hash = Sha256::digest(token.as_bytes())
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
+        auth.create_session(user_id, &token_hash, 1).await.unwrap();
+
+        let app = build_router(AppState::new(database.clone()));
+
+        // The entire Timeline Tag namespace is protected by the same session middleware.
+        let unauthorized = app.clone().oneshot(
+            Request::builder()
+                .uri("/api/timeline-tags")
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(unauthorized.status(), StatusCode::UNAUTHORIZED);
+
+        let tagged_at = Utc::now();
+        let create = app.clone().oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/timeline-tags")
+                .header("content-type", "application/json")
+                .header("cookie", format!("lifeflow_session={token}"))
+                .body(Body::from(serde_json::json!({
+                    "title": "  integration milestone  ",
+                    "content": "created through HTTP",
+                    "tagged_at": tagged_at.to_rfc3339()
+                }).to_string()))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(create.status(), StatusCode::CREATED);
+        let created_body = to_bytes(create.into_body(), usize::MAX).await.unwrap();
+        let created_json: serde_json::Value = serde_json::from_slice(&created_body).unwrap();
+        let tag_id = created_json["data"]["id"]
+            .as_str()
+            .expect("created timeline tag must include its id")
+            .to_owned();
+        assert_eq!(created_json["data"]["title"], "integration milestone");
+
+        // The time-range query includes the new tag and uses an exclusive upper bound.
+        let from = (tagged_at - Duration::minutes(1)).to_rfc3339();
+        let to = (tagged_at + Duration::minutes(1)).to_rfc3339();
+        let list = app.clone().oneshot(
+            Request::builder()
+                .uri(format!("/api/timeline-tags?from={}&to={}", urlencoding::encode(&from), urlencoding::encode(&to)))
+                .header("cookie", format!("lifeflow_session={token}"))
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(list.status(), StatusCode::OK);
+        let list_body = to_bytes(list.into_body(), usize::MAX).await.unwrap();
+        let list_json: serde_json::Value = serde_json::from_slice(&list_body).unwrap();
+        assert!(list_json["data"].as_array().unwrap().iter().any(|row| row["id"] == tag_id));
+
+        let invalid_range = app.clone().oneshot(
+            Request::builder()
+                .uri(format!("/api/timeline-tags?from={}&to={}", urlencoding::encode(&to), urlencoding::encode(&from)))
+                .header("cookie", format!("lifeflow_session={token}"))
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(invalid_range.status(), StatusCode::BAD_REQUEST);
+
+        let update = app.clone().oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri(format!("/api/timeline-tags/{tag_id}"))
+                .header("content-type", "application/json")
+                .header("cookie", format!("lifeflow_session={token}"))
+                .body(Body::from(serde_json::json!({
+                    "title": "updated milestone",
+                    "content": "updated through HTTP",
+                    "tagged_at": tagged_at.to_rfc3339()
+                }).to_string()))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(update.status(), StatusCode::OK);
+        let update_body = to_bytes(update.into_body(), usize::MAX).await.unwrap();
+        let update_json: serde_json::Value = serde_json::from_slice(&update_body).unwrap();
+        assert_eq!(update_json["data"]["title"], "updated milestone");
+
+        let invalid_title = app.clone().oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/timeline-tags")
+                .header("content-type", "application/json")
+                .header("cookie", format!("lifeflow_session={token}"))
+                .body(Body::from(serde_json::json!({
+                    "title": "   ",
+                    "content": null,
+                    "tagged_at": tagged_at.to_rfc3339()
+                }).to_string()))
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(invalid_title.status(), StatusCode::BAD_REQUEST);
+
+        let delete = app.clone().oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/timeline-tags/{tag_id}"))
+                .header("cookie", format!("lifeflow_session={token}"))
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(delete.status(), StatusCode::NO_CONTENT);
+
+        let missing = app.oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/timeline-tags/{tag_id}"))
+                .header("cookie", format!("lifeflow_session={token}"))
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+
+        sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user_id)
+            .execute(database.pool())
+            .await
+            .unwrap();
+    }
+
 }
