@@ -2196,3 +2196,21 @@ button.project-action-menu-trigger::after {
 }
 
 .activity-detail-meta>div{min-width:82px}.activity-time-value{display:block;padding:0;border:0;background:transparent;color:var(--ink);font-size:15px;font-weight:500;text-align:left;border-bottom:1px dashed transparent}.activity-time-value:hover{border-bottom-color:var(--muted)}.activity-time-editor{flex:1 1 100%;min-width:0;padding:14px 0 2px;border-top:1px solid var(--line);margin-top:2px}.activity-time-editor[hidden]{display:none!important}.activity-time-editor-fields{display:flex;flex-wrap:wrap;gap:14px}.activity-time-editor-fields label{display:grid;gap:7px;color:var(--muted);font-size:12px}.activity-time-editor-fields input{min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:16px}.activity-time-editor-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:13px}.activity-time-editor-actions button{min-height:38px;padding:0 14px;border-radius:8px}
+
+
+/* Independent sticky notes pinned to exact timeline moments */
+.timeline-sticky-tag{
+  position:absolute;left:0;z-index:3;display:flex;align-items:center;gap:7px;
+  min-height:24px;max-width:100%;padding:2px 9px 2px 0;border:0;background:transparent;
+  color:#526b77;text-align:left;cursor:pointer;transform:translateY(-50%);
+}
+.timeline-sticky-tag:hover .timeline-sticky-label{text-decoration:underline;text-underline-offset:3px}
+.timeline-sticky-pin{width:9px;height:9px;flex:none;border:2px solid #789da8;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(120,157,168,.13)}
+.timeline-sticky-time{flex:none;font-size:10px;font-variant-numeric:tabular-nums;color:#8a9ba1}
+.timeline-sticky-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;color:#536d78}
+.timeline-tag-dialog{width:min(520px,calc(100vw - 30px))}
+.timeline-tag-datetime{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.timeline-tag-datetime label{display:grid;gap:7px;font-size:12px;color:var(--body)}
+.timeline-tag-datetime input{width:100%;min-width:0;min-height:42px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:14px}
+.dialog-actions-spacer{flex:1}
+@media(max-width:600px){.timeline-sticky-tag{gap:5px}.timeline-sticky-label{max-width:44vw;font-size:11px}.timeline-tag-datetime{gap:9px}}
