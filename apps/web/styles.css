@@ -2485,8 +2485,8 @@ button.project-action-menu-trigger::after {
 .project-activity-section .project-calendar-day.is-selected{width:100%;max-width:48px}
 .project-calendar-day-number{font-size:13px;font-weight:600;line-height:1.15}
 .project-calendar-day-duration{
-  display:block;max-width:100%;color:inherit;font-size:8px;line-height:1.1;
-  font-weight:550;letter-spacing:-.25px;white-space:nowrap;font-variant-numeric:tabular-nums;
+  display:block;max-width:100%;color:#626b75;font-size:7.5px;line-height:1.1;
+  font-weight:600;letter-spacing:-.2px;white-space:nowrap;font-variant-numeric:tabular-nums;
 }
 @media(max-width:520px){
   .project-activity-section .project-calendar-day,
@@ -2494,7 +2494,7 @@ button.project-action-menu-trigger::after {
   .project-activity-section .project-calendar-day.has-records,
   .project-activity-section .project-calendar-day.is-selected{max-width:42px}
   .project-calendar-day-number{font-size:12px}
-  .project-calendar-day-duration{font-size:7px}
+  .project-calendar-day-duration{font-size:6.5px}
 }
 
 
