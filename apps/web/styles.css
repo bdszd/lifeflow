@@ -2214,3 +2214,20 @@ button.project-action-menu-trigger::after {
 .timeline-tag-datetime input{width:100%;min-width:0;min-height:42px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:14px}
 .dialog-actions-spacer{flex:1}
 @media(max-width:600px){.timeline-sticky-tag{gap:5px}.timeline-sticky-label{max-width:44vw;font-size:11px}.timeline-tag-datetime{gap:9px}}
+
+
+/* Timeline note: open in a calm read-only view; editing is opt-in. */
+.timeline-tag-heading-actions{display:flex;align-items:center;gap:10px}
+.timeline-tag-dialog:not(.is-editing) input[readonly],
+.timeline-tag-dialog:not(.is-editing) textarea[readonly]{
+  border-color:transparent;background:transparent;padding-left:0;padding-right:0;
+  color:var(--ink);box-shadow:none;resize:none;cursor:default;
+}
+.timeline-tag-dialog:not(.is-editing) textarea[readonly]{min-height:110px}
+.timeline-tag-dialog:not(.is-editing) input[readonly]:focus,
+.timeline-tag-dialog:not(.is-editing) textarea[readonly]:focus{outline:none}
+.timeline-tag-dialog:not(.is-editing) .timeline-tag-datetime input[readonly]{font-variant-numeric:tabular-nums}
+.timeline-tag-dialog:not(.is-editing) label{margin-bottom:12px}
+.timeline-tag-dialog .dialog-actions{align-items:center}
+.timeline-tag-dialog #timeline-tag-save[hidden],
+.timeline-tag-dialog #timeline-tag-hint[hidden]{display:none!important}
