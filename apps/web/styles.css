@@ -2313,3 +2313,10 @@ button.project-action-menu-trigger::after {
 .project-review-row:nth-child(13n+12)>div i{background:#EEF5F0}
 .month-column:nth-child(13n+13) .month-bar-track i,
 .project-review-row:nth-child(13n+13)>div i{background:#F0FBF8}
+
+/* Each timeline activity gets a stable, softly tinted color from its own ID. */
+.day-event:before{background:var(--activity-accent,#B9A8DD)!important;opacity:.52}
+.day-event .event-body{background:var(--activity-bg,#F0EAFB)!important}
+@media(hover:hover) and (pointer:fine){
+  .day-event:hover .event-body{background:var(--activity-bg,#F0EAFB)!important;filter:brightness(.985);box-shadow:0 7px 22px rgba(35,42,52,.07)}
+}

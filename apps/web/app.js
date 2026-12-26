@@ -185,15 +185,23 @@ function renderTimelineActivities() {
     const date = new Date(activity.start_at);
     const minutes = date.getHours() * 60 + date.getMinutes();
     const duration = activity.end_at ? formatDuration((new Date(activity.end_at) - date) / 60000) : "";
-    const tone = ["green","orange","blue"].includes(project?.tone) ? project.tone : "green";
-    return `<article class="day-event activity-clickable tone-${tone}" data-activity="${activity.id}" data-minute="${minutes}" tabindex="0" role="button">
+    const activityPalette = [
+      ["#F0EAFB","#B9A8DD"], ["#E5F5F4","#91C9C4"],
+      ["#FBEAEC","#D9A2AD"], ["#EAF1FB","#A8BDDF"],
+      ["#F2ECF8","#C2ADD8"], ["#EAF4E9","#A8C5A5"],
+      ["#F9F1E4","#D7BC91"], ["#E8F3F8","#9FC5D8"]
+    ];
+    let colorHash = 0;
+    for (const char of String(activity.id)) colorHash = (colorHash * 31 + char.charCodeAt(0)) >>> 0;
+    const [activityBg, activityAccent] = activityPalette[colorHash % activityPalette.length];
+    return `<article class="day-event activity-clickable" style="--activity-bg:${activityBg};--activity-accent:${activityAccent}" data-activity="${activity.id}" data-minute="${minutes}" tabindex="0" role="button">
       <div class="event-body">
         <div class="event-heading-line">
           <div class="event-time-inline">${timeText(activity.start_at)}${activity.end_at ? ` – ${timeText(activity.end_at)}` : ""}</div>
           <div class="event-title-row"><h3>${escapeHtml(activity.title)}</h3><span class="event-chevron">↗</span></div>
         </div>
         ${activity.content ? `<p>${escapeHtml(activity.content)}</p>` : ""}
-        <div class="event-meta"><span class="project-dot symbol-${tone}"></span><span>${escapeHtml(projectName(activity.project_id))}</span>${duration ? `<span class="meta-separator">·</span><span>${duration}</span>` : ""}
+        <div class="event-meta"><span class="project-dot" style="background:${activityAccent}"></span><span>${escapeHtml(projectName(activity.project_id))}</span>${duration ? `<span class="meta-separator">·</span><span>${duration}</span>` : ""}
         </div>
       </div>
     </article>`;
