@@ -59,14 +59,14 @@ mod tests {
             .fetch_one(database.pool())
             .await
             .expect("SQLx migration history must exist");
-        assert_eq!(first_count, 9, "all nine checked-in migrations must run");
+        assert_eq!(first_count, 10, "all ten checked-in migrations must run");
 
         database.migrate().await.expect("second migration run must succeed");
         let second_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations")
             .fetch_one(database.pool())
             .await
             .expect("SQLx migration history must remain available");
-        assert_eq!(second_count, 9, "restarting must not rerun completed migrations");
+        assert_eq!(second_count, 10, "restarting must not rerun completed migrations");
     }
 
     #[tokio::test]
