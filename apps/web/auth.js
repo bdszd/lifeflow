@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-review-daily-time-curve";
+        script.src = "./app.js?v=20261226-review-date-picker";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
