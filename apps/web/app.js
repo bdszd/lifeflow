@@ -1336,6 +1336,7 @@ function openDialog(type, projectId = null, activityId = null) {
   $("#note-field").hidden = !isActivity;
   $("#time-fields").hidden = !isActivity;
   $("#mark-date-field").hidden = !isMark;
+  $("#mark-time-field").hidden = !isMark;
   $("#record-project").required = isActivity || isMark;
   const availableProjects = (isActivity ? timelineProjects : projects).filter(project=>!project.archived_at);
   $("#record-project").innerHTML = '<option value="">选择一个项目</option>' + availableProjects.map(project => `<option value="${project.id}">${escapeHtml(project.name)}</option>`).join("");
@@ -1351,6 +1352,8 @@ function openDialog(type, projectId = null, activityId = null) {
   setActivityTimePicker("start", selectedDate === today() ? "" : `${selectedDate}T09:00`);
   setActivityTimePicker("end", "");
   $("#record-marked").value = selectedDate;
+  const nowForMark = new Date();
+  $("#record-marked-time").value = String(nowForMark.getHours()).padStart(2,"0")+":"+String(nowForMark.getMinutes()).padStart(2,"0");
   if (isProject) {
     renderProjectTagOptions([]);
     $("#project-field").hidden = true;
@@ -1432,7 +1435,7 @@ $("#record-form").addEventListener("submit", async event => {
       activity_id:activityId,
       title,
       content:content || null,
-      marked_at:$("#record-marked").value ? new Date(`${$("#record-marked").value}T00:00:00`).toISOString() : null
+      marked_at:$("#record-marked").value && $("#record-marked-time").value ? new Date(`${$("#record-marked").value}T${$("#record-marked-time").value}:00`).toISOString() : null
     });
     marks = marks.filter(mark=>mark.id!==created.id).concat(created);
     $("#record-dialog").close();
