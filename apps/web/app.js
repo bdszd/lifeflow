@@ -1383,24 +1383,46 @@ function openDialog(type, projectId = null, activityId = null) {
   $("#record-dialog").showModal();
 }
 
+function setTimelineTagEditable(editable) {
+  ["#timeline-tag-title","#timeline-tag-content","#timeline-tag-date","#timeline-tag-time"].forEach(selector=>{
+    $(selector).readOnly=!editable;
+  });
+  $("#timeline-tag-dialog").classList.toggle("is-editing",editable);
+  $("#timeline-tag-edit").hidden=!$("#timeline-tag-id").value||editable;
+  $("#timeline-tag-cancel-edit").hidden=!editable||!$("#timeline-tag-id").value;
+  $("#timeline-tag-delete").hidden=!editable||!$("#timeline-tag-id").value;
+  $("#timeline-tag-save").hidden=!editable;
+  $("#timeline-tag-hint").hidden=!editable;
+}
 function openTimelineTagDialog(tag=null) {
   const dialog=$("#timeline-tag-dialog"), form=$("#timeline-tag-form");
   form.reset();
   $("#timeline-tag-id").value=tag?.id||"";
-  $("#timeline-tag-dialog-title").textContent=tag?"编辑便签":"贴一张便签";
+  $("#timeline-tag-dialog-title").textContent=tag?"时间便签":"贴一张便签";
   $("#timeline-tag-title").value=tag?.title||"";
   $("#timeline-tag-content").value=tag?.content||"";
   const date=tag?.tagged_at?new Date(tag.tagged_at):new Date(`${selectedDate}T${new Date().getHours().toString().padStart(2,"0")}:${new Date().getMinutes().toString().padStart(2,"0")}`);
   $("#timeline-tag-date").value=localDateString(date);
   $("#timeline-tag-time").value=`${String(date.getHours()).padStart(2,"0")}:${String(date.getMinutes()).padStart(2,"0")}`;
-  $("#timeline-tag-delete").hidden=!tag;
+  $("#timeline-tag-edit").hidden=!tag;
+  $("#timeline-tag-delete").hidden=true;
+  $("#timeline-tag-save").hidden=!!tag;
+  $("#timeline-tag-cancel-edit").hidden=true;
   $("#timeline-tag-hint").textContent="便签会固定在所选日期和时刻的时间轴上。";
+  setTimelineTagEditable(!tag);
   dialog.showModal();
 }
+$("#timeline-tag-edit").addEventListener("click",()=>setTimelineTagEditable(true));
+$("#timeline-tag-cancel-edit").addEventListener("click",()=>{
+  const id=$("#timeline-tag-id").value;
+  const tag=timelineTags.find(row=>row.id===id);
+  if(tag)openTimelineTagDialog(tag);
+});
 all("[data-close-timeline-tag]").forEach(button=>button.addEventListener("click",()=>$("#timeline-tag-dialog").close()));
 $("#timeline-tag-form").addEventListener("submit",async event=>{
   event.preventDefault();
   const id=$("#timeline-tag-id").value;
+  if(id && $("#timeline-tag-save").hidden)return;
   const date=$("#timeline-tag-date").value, time=$("#timeline-tag-time").value;
   if(!date||!time)return;
   const save=$("#timeline-tag-save"),hint=$("#timeline-tag-hint");
