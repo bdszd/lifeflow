@@ -1,4 +1,4 @@
-use chrono::{NaiveDate, DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
@@ -6,6 +6,7 @@ use uuid::Uuid;
 #[derive(Debug, Serialize, FromRow)]
 pub struct ManagementDailyRecord {
     pub id: Uuid,
+    pub management_id: Uuid,
     pub project_id: Uuid,
     pub record_date: NaiveDate,
     pub note: String,
