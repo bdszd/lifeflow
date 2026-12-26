@@ -1433,7 +1433,7 @@ function openDialog(type, projectId = null, activityId = null) {
   if (projectId) $("#record-project").value = projectId;
   $("#record-activity").innerHTML = '<option value="">不关联具体活动</option>' + activities.filter(a => !projectId || a.project_id === projectId).map(a => `<option value="${a.id}">${escapeHtml(a.title)}</option>`).join("");
   if (activityId) $("#record-activity").value = activityId;
-  setActivityTimePicker("start", selectedDate === today() ? "" : `${selectedDate}T09:00`);
+  setActivityTimePicker("start", today());
   setActivityTimePicker("end", "");
   $("#record-marked").value = selectedDate;
   const nowForMark = new Date();
