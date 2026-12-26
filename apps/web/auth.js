@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-timeline-record-menu";
+        script.src = "./app.js?v=20261226-timeline-record-direct-binding";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
