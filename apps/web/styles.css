@@ -2366,3 +2366,19 @@ button.project-action-menu-trigger::after {
     margin-top: 7px !important;
   }
 }
+
+
+/* The project name in its management workspace links to the regular project page. */
+.management-project-title-link{
+  display:inline;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  letter-spacing:inherit;
+  text-align:left;
+  cursor:pointer;
+}
+.management-project-title-link:hover{color:var(--blue)}
+.management-project-title-link:focus-visible{outline:2px solid var(--blue);outline-offset:5px;border-radius:3px}

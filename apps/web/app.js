@@ -401,6 +401,11 @@ function renderManagementProjectDetail() {
   renderManagementEntries();
   renderManagementCalendar();
 }
+$("#management-detail-project-name").addEventListener("click", () => {
+  if (!selectedManagementProjectId) return;
+  selectedProjectId = selectedManagementProjectId;
+  showPage("project-detail");
+});
 function selectManagementDate(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
   saveManagementDay();
