@@ -2638,3 +2638,53 @@ button.project-action-menu-trigger::after {
 @media(max-width:700px){
   #page-marks .marks-heading-actions{gap:7px}
 }
+
+
+/* Weekly project duration selector: compact arrows, readable full week label. */
+.review-week-controls{
+  flex:0 0 auto;
+  gap:4px;
+}
+.review-week-controls button{
+  width:26px;
+  height:26px;
+  flex:0 0 26px;
+  font-size:16px;
+  border-radius:6px;
+}
+.review-week-label-button{
+  width:154px;
+  min-width:154px;
+  max-width:154px;
+  min-height:26px;
+  flex:0 0 154px;
+  padding:0 6px;
+  font-size:10px;
+  line-height:1;
+  white-space:nowrap;
+  letter-spacing:-.2px;
+  border-radius:6px;
+}
+@media(max-width:600px){
+  .review-week-controls{
+    width:auto;
+    max-width:100%;
+    margin-left:auto;
+    gap:3px;
+  }
+  .review-week-controls button{
+    width:24px;
+    height:24px;
+    flex:0 0 24px;
+    font-size:15px;
+  }
+  .review-week-label-button{
+    width:146px;
+    min-width:146px;
+    max-width:146px;
+    min-height:24px;
+    flex:0 0 146px;
+    padding:0 5px;
+    font-size:9px;
+  }
+}

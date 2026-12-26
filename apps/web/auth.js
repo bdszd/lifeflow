@@ -21,7 +21,7 @@
         gate.hidden = true;
         shell.hidden = false;
         const script = document.createElement("script");
-        script.src = "./app.js?v=20261226-project-calendar-utc-day";
+        script.src = "./app.js?v=20261226-weekly-project-duration-selector";
         script.onerror = () => {
           appLoaded = false;
           shell.hidden = true;
