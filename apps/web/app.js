@@ -114,6 +114,9 @@ function restoreSavedPageState() {
     selectedMarkId = saved.selectedMarkId ?? null;
     activityReturnPage = saved.activityReturnPage || "today";
     markReturnPage = saved.markReturnPage || "marks";
+    if (typeof saved.managementDate === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(saved.managementDate) && selectedManagementProjectId) {
+      managementDayState = readManagementDay(selectedManagementProjectId, saved.managementDate);
+    }
     if (typeof saved.selectedDate === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(saved.selectedDate)) {
       selectedDate = saved.selectedDate;
       calendarMonth = selectedDate.slice(0, 7);
@@ -135,6 +138,7 @@ function capturePageState() {
     page: currentPage,
     selectedProjectId,
     selectedManagementProjectId,
+    managementDate: managementDayState.projectId === selectedManagementProjectId ? managementDayState.date : "",
     projectDetailReturnPage,
     selectedActivityId,
     selectedMarkId,
@@ -197,6 +201,9 @@ window.addEventListener("popstate", event => {
   activityReturnPage = state.activityReturnPage || "today";
   markReturnPage = state.markReturnPage || "marks";
   selectedDate = state.selectedDate || selectedDate;
+  if (typeof state.managementDate === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(state.managementDate) && selectedManagementProjectId) {
+    managementDayState = readManagementDay(selectedManagementProjectId, state.managementDate);
+  }
   showPage(state.page, {fromHistory:true});
 });
 
@@ -583,6 +590,7 @@ async function selectManagementDate(date) {
   const projectId = selectedManagementProjectId;
   const project = projectById(projectId);
   managementDayState = readManagementDay(projectId, date);
+  persistPageState();
   if (project?.management_id && backendProjectIds.has(projectId)) {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id,projectId,date);
