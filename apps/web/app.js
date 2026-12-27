@@ -549,6 +549,22 @@ let managementCalendarDates = new Set();
 let managementCalendarRequestSequence = 0;
 let managementDayLoadSequence = 0;
 let managementSaveDebounceTimer = null;
+function cacheManagementDayDraft() {
+  if (!managementDayState.projectId || !managementDayState.date) return;
+  const snapshot = {
+    ...managementDayState,
+    entries: [...managementDayState.entries],
+    pendingSync: true
+  };
+  try {
+    localStorage.setItem(
+      managementStorageKey(snapshot.projectId, snapshot.date),
+      JSON.stringify(snapshot)
+    );
+  } catch (error) {
+    console.warn("即时缓存项目管理草稿失败：", error);
+  }
+}
 function scheduleManagementDaySave(delay = 400) {
   if (managementSaveDebounceTimer) clearTimeout(managementSaveDebounceTimer);
   managementSaveDebounceTimer = setTimeout(() => {
@@ -1575,12 +1591,14 @@ async function finishInlineEdit(el,save=true){
 $("#management-note").addEventListener("input", event => {
   if (!managementProjectStatusVerified) return;
   managementDayState.note = event.target.value;
+  cacheManagementDayDraft();
   scheduleManagementDaySave();
   renderManagementCalendar();
 });
 $("#management-summary").addEventListener("input", event => {
   if (!managementProjectStatusVerified) return;
   managementDayState.summary = event.target.value;
+  cacheManagementDayDraft();
   scheduleManagementDaySave();
   renderManagementCalendar();
 });
