@@ -488,6 +488,24 @@ function renderManagement() {
 function managementStorageKey(projectId, date) {
   return `lifeflow-management:${projectId}:${date}`;
 }
+
+function managementSelectedDateKey(projectId) {
+  return `lifeflow-management-selected-date:${projectId}`;
+}
+function readManagementSelectedDate(projectId) {
+  try {
+    const date = localStorage.getItem(managementSelectedDateKey(projectId)) || "";
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "";
+  } catch (error) {
+    console.warn("读取项目管理选中日期失败：", error);
+    return "";
+  }
+}
+function writeManagementSelectedDate(projectId, date) {
+  if (!projectId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  try { localStorage.setItem(managementSelectedDateKey(projectId), date); }
+  catch (error) { console.warn("保存项目管理选中日期失败：", error); }
+}
 function readManagementDay(projectId, date) {
   const fallback = { projectId, date, note: "", entries: [], summary: "", pendingSync: false };
   try {
@@ -544,12 +562,52 @@ async function saveManagementDay() {
   }
 }
 let managementCalendarMonth = today().slice(0, 7);
+
+let managementProjectSwitchSequence = 0;
+async function openManagementProject(projectId) {
+  const project = projectById(projectId);
+  if (!project || project.archived_at) return;
+
+  const switchSequence = ++managementProjectSwitchSequence;
+  const previousProjectId = selectedManagementProjectId;
+  if (currentPage === "management-project-detail" &&
+      managementDayState.projectId === previousProjectId &&
+      managementDayState.date) {
+    // Read the live controls before leaving the current project. Input events
+    // normally keep these values in state; this also protects against a very
+    // fast navigation immediately after the last keystroke.
+    const note = $("#management-note")?.value ?? managementDayState.note;
+    const summary = $("#management-summary")?.value ?? managementDayState.summary;
+    const changed = note !== managementDayState.note || summary !== managementDayState.summary;
+    if (changed) {
+      managementDayState.note = note;
+      managementDayState.summary = summary;
+    }
+    if (changed || managementDayState.pendingSync) await saveManagementDay();
+    const key = managementStorageKey(managementDayState.projectId, managementDayState.date);
+    const queued = managementSaveQueues.get(key);
+    if (queued) await queued.catch(() => {});
+  }
+
+  if (switchSequence !== managementProjectSwitchSequence) return;
+  selectedManagementProjectId = project.id;
+  const date = managementDayState.projectId === project.id && managementDayState.date
+    ? managementDayState.date
+    : (readManagementSelectedDate(project.id) || today());
+  managementDayState = readManagementDay(project.id, date);
+  writeManagementSelectedDate(project.id, date);
+  persistPageState();
+  showPage("management-project-detail");
+}
 async function renderManagementProjectDetail() {
   const loadSequence = ++managementDayLoadSequence;
   const project = projectById(selectedManagementProjectId);
   if (!project || project.archived_at) { showPage(currentPage); return; }
-  const date = managementDayState.projectId === project.id && managementDayState.date ? managementDayState.date : today();
+  const date = managementDayState.projectId === project.id && managementDayState.date
+    ? managementDayState.date
+    : (readManagementSelectedDate(project.id) || today());
   managementDayState = readManagementDay(project.id, date);
+  writeManagementSelectedDate(project.id, date);
   $("#management-detail-project-name").textContent = project.name;
   $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
   const syncHint = document.querySelector("#management-sync-hint");
@@ -591,6 +649,7 @@ async function selectManagementDate(date) {
   const projectId = selectedManagementProjectId;
   const project = projectById(projectId);
   managementDayState = readManagementDay(projectId, date);
+  writeManagementSelectedDate(projectId, date);
   persistPageState();
   if (history.state?.lifeflowPage) history.replaceState(capturePageState(), "", location.href);
   if (project?.management_id && backendProjectIds.has(projectId)) {
@@ -1888,8 +1947,7 @@ document.addEventListener("click", event => {
   if (managementLink) {
     const project = projectById(selectedProjectId);
     if (!project || project.archived_at) return;
-    selectedManagementProjectId = project.id;
-    showPage("management-project-detail");
+    openManagementProject(project.id);
     return;
   }
   const pageButton = event.target.closest("[data-page]");
@@ -1930,8 +1988,7 @@ document.addEventListener("click", event => {
   if (markButton) { openMark(markButton.dataset.mark, currentPage); return; }
   const managementProjectButton = event.target.closest("[data-management-project]");
   if (managementProjectButton) {
-    selectedManagementProjectId = managementProjectButton.dataset.managementProject;
-    showPage("management-project-detail");
+    openManagementProject(managementProjectButton.dataset.managementProject);
     return;
   }
   const removeManagementEntry = event.target.closest("[data-remove-management-entry]");
