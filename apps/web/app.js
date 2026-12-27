@@ -899,7 +899,7 @@ function managementDatesWithContent(projectId) {
       const key=localStorage.key(i);
       if (!key || !key.startsWith(prefix)) continue;
       const value=JSON.parse(localStorage.getItem(key)||"null");
-      if (value && (String(value.note||"").trim() || String(value.summary||"").trim() || (Array.isArray(value.entries)&&value.entries.length))) dates.add(key.slice(prefix.length));
+      if (managementDayHasContent(value)) dates.add(key.slice(prefix.length));
     }
   } catch(error) { console.warn("读取日历日期失败：",error); }
   return dates;
