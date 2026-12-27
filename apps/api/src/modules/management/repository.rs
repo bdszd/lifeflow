@@ -33,14 +33,28 @@ impl ManagementRepository {
     }
 
     pub async fn save(&self, management_id: Uuid, project_id: Uuid, date: NaiveDate, input: SaveManagementDailyRecord) -> Result<Option<ManagementDailyRecord>, Error> {
-        sqlx::query_as::<_, ManagementDailyRecord>(
+        // Serialize management writes with Project archival/restoration. The
+        // project row lock is held until the daily record is committed.
+        let mut tx = self.database.pool().begin().await?;
+        let active_project = sqlx::query_scalar::<_, Uuid>(
+            "SELECT id FROM projects
+             WHERE id=$1 AND management_id=$2 AND archived_at IS NULL
+             FOR UPDATE"
+        )
+        .bind(project_id)
+        .bind(management_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+
+        if active_project.is_none() {
+            tx.rollback().await?;
+            return Ok(None);
+        }
+
+        let row = sqlx::query_as::<_, ManagementDailyRecord>(
             "INSERT INTO management_daily_records
                 (management_id, project_id, record_date, note, elements, summary)
-             SELECT $1, $2, $3, $4, $5, $6
-             WHERE EXISTS (
-                SELECT 1 FROM projects
-                WHERE id=$2 AND management_id=$1 AND archived_at IS NULL
-             )
+             VALUES ($1, $2, $3, $4, $5, $6)
              ON CONFLICT (management_id, record_date)
              DO UPDATE SET
                 note=EXCLUDED.note,
@@ -48,7 +62,17 @@ impl ManagementRepository {
                 summary=EXCLUDED.summary,
                 updated_at=NOW()
              RETURNING id, management_id, project_id, record_date, note, elements, summary, created_at, updated_at"
-        ).bind(management_id).bind(project_id).bind(date).bind(input.note).bind(input.elements).bind(input.summary)
-         .fetch_optional(self.database.pool()).await
+        )
+        .bind(management_id)
+        .bind(project_id)
+        .bind(date)
+        .bind(input.note)
+        .bind(input.elements)
+        .bind(input.summary)
+        .fetch_one(&mut *tx)
+        .await?;
+
+        tx.commit().await?;
+        Ok(Some(row))
     }
 }
