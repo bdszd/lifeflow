@@ -594,12 +594,12 @@ function renderManagementConflictActions() {
   hint.querySelectorAll("[data-management-conflict]").forEach(button => button.remove());
   const serverButton = document.createElement("button");
   serverButton.type = "button";
-  serverButton.className = "quiet-button";
+  serverButton.className = "management-conflict-action";
   serverButton.dataset.managementConflict = "server";
   serverButton.textContent = "采用服务器版本";
   const localButton = document.createElement("button");
   localButton.type = "button";
-  localButton.className = "quiet-button";
+  localButton.className = "management-conflict-action";
   localButton.dataset.managementConflict = "local";
   localButton.textContent = "保留本地并覆盖";
   hint.append(document.createTextNode(" "), serverButton, localButton);
