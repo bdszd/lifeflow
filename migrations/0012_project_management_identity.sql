@@ -20,7 +20,8 @@ ALTER TABLE management_daily_records
     ALTER COLUMN management_id SET NOT NULL;
 
 ALTER TABLE management_daily_records
-    DROP CONSTRAINT management_daily_records_project_date_key;
+    DROP CONSTRAINT IF EXISTS management_daily_records_project_date_key,
+    DROP CONSTRAINT IF EXISTS management_daily_records_project_id_record_date_key;
 
 ALTER TABLE management_daily_records
     ADD CONSTRAINT management_daily_records_management_date_key
