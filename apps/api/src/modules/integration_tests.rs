@@ -161,8 +161,8 @@ async fn project_activity_mark_repositories_round_trip() {
         summary: "".into(),
     }).await.unwrap().is_none(), "archived Projects must reject management writes");
     let historical_record = management.get(project.management_id, project.id, management_date).await.unwrap().unwrap();
-    assert_eq!(historical_record.note, "management identity round trip");
-    assert_eq!(historical_record.elements, vec!["first item".to_string()]);
+    assert_eq!(historical_record.note, "updated management note");
+    assert_eq!(historical_record.elements, vec!["first item".to_string(), "second item".to_string()]);
     assert!(ActivityRepository::new(database.clone())
         .get(activity.id).await.unwrap().is_some());
     assert_eq!(
