@@ -517,6 +517,13 @@ function readManagementDay(projectId, date) {
       pendingSync: saved.pendingSync === true };
   } catch (error) { console.warn("读取项目管理内容失败：", error); return fallback; }
 }
+function managementDayHasContent(day) {
+  return Boolean(day && (
+    day.note.trim() ||
+    day.summary.trim() ||
+    day.entries.some(entry => entry.trim())
+  ));
+}
 let managementSaveQueues = new Map();
 let managementCalendarDates = new Set();
 let managementCalendarRequestSequence = 0;
@@ -621,6 +628,11 @@ async function renderManagementProjectDetail() {
       } else if (remote) {
         managementDayState = {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false};
         localStorage.setItem(managementStorageKey(project.id,date),JSON.stringify(managementDayState));
+      } else if (managementDayHasContent(managementDayState)) {
+        // A successful empty response is not proof that the local draft is obsolete.
+        // Restore it to the server instead of silently leaving it stranded locally.
+        managementDayState.pendingSync = true;
+        await saveManagementDay();
       }
     } catch(error) {
       console.error("读取项目管理记录失败：",error);
@@ -661,6 +673,9 @@ async function selectManagementDate(date) {
       } else if (remote) {
         managementDayState = {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false};
         localStorage.setItem(managementStorageKey(projectId,date),JSON.stringify(managementDayState));
+      } else if (managementDayHasContent(managementDayState)) {
+        managementDayState.pendingSync = true;
+        await saveManagementDay();
       }
     } catch(error) {
       console.error("读取项目管理记录失败：",error);
