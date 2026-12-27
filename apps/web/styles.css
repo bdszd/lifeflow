@@ -2708,21 +2708,21 @@ button.project-action-menu-trigger::after {
 }
 
 
-/* Marks page: compact lavender view-mode toggle. */
+/* Marks page: compact light-gray view-mode toggle. */
 #page-marks .marks-sort-toggle {
   width: 29px;
   height: 29px;
   flex: 0 0 29px;
-  border: 1px solid rgba(183, 178, 216, .72);
+  border: 1px solid #E5E5EA;
   border-radius: 8px;
-  background: rgba(215, 221, 244, .62);
-  color: #626F9D;
+  background: #F5F5F7;
+  color: #55565C;
   font-size: 16px;
 }
 #page-marks .marks-sort-toggle:hover {
-  border-color: #C4C9E5;
-  background: rgba(212, 217, 235, .82);
-  color: #59658F;
+  border-color: #D1D1D6;
+  background: #EBEBEF;
+  color: #3F4046;
 }
 @media (max-width: 700px) {
   #page-marks .marks-sort-toggle {
