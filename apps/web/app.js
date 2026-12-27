@@ -507,14 +507,15 @@ function writeManagementSelectedDate(projectId, date) {
   catch (error) { console.warn("保存项目管理选中日期失败：", error); }
 }
 function readManagementDay(projectId, date) {
-  const fallback = { projectId, date, note: "", entries: [], summary: "", pendingSync: false };
+  const fallback = { projectId, date, note: "", entries: [], summary: "", pendingSync: false, remoteUpdatedAt: null };
   try {
     const saved = JSON.parse(localStorage.getItem(managementStorageKey(projectId, date)) || "null");
     if (!saved || typeof saved !== "object") return fallback;
     return { ...fallback, note: typeof saved.note === "string" ? saved.note : "",
       entries: Array.isArray(saved.entries) ? saved.entries.filter(x => typeof x === "string") : [],
       summary: typeof saved.summary === "string" ? saved.summary : "",
-      pendingSync: saved.pendingSync === true };
+      pendingSync: saved.pendingSync === true,
+      remoteUpdatedAt: typeof saved.remoteUpdatedAt === "string" ? saved.remoteUpdatedAt : null };
   } catch (error) { console.warn("读取项目管理内容失败：", error); return fallback; }
 }
 function managementDayHasContent(day) {
@@ -541,14 +542,20 @@ async function saveManagementDay() {
   if (hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) hint.textContent = "正在同步…";
   const previous = managementSaveQueues.get(key) || Promise.resolve();
   const pending = previous.catch(() => {}).then(async () => {
-    await window.LifeFlowApi.saveManagementDay(project.management_id, project.id, snapshot.date, snapshot);
+    // Earlier saves in this same per-day queue may have advanced the server version.
+    // Read the latest cached token at execution time, not when the user typed.
+    const latest = readManagementDay(snapshot.projectId, snapshot.date);
+    const requestSnapshot = {...snapshot, remoteUpdatedAt: latest.remoteUpdatedAt || snapshot.remoteUpdatedAt || null};
+    const saved = await window.LifeFlowApi.saveManagementDay(project.management_id, project.id, snapshot.date, requestSnapshot);
     const cached = readManagementDay(snapshot.projectId, snapshot.date);
+    cached.remoteUpdatedAt = saved.updated_at || cached.remoteUpdatedAt || null;
     const sameContent = cached.note === snapshot.note && cached.summary === snapshot.summary &&
       cached.entries.length === snapshot.entries.length && cached.entries.every((entry, index) => entry === snapshot.entries[index]);
-    if (sameContent) {
-      cached.pendingSync = false;
-      try { localStorage.setItem(key, JSON.stringify(cached)); } catch (error) { console.warn("更新项目管理同步状态失败：", error); }
-      if (managementDayState.projectId === snapshot.projectId && managementDayState.date === snapshot.date) managementDayState.pendingSync = false;
+    if (sameContent) cached.pendingSync = false;
+    try { localStorage.setItem(key, JSON.stringify(cached)); } catch (error) { console.warn("更新项目管理同步状态失败：", error); }
+    if (managementDayState.projectId === snapshot.projectId && managementDayState.date === snapshot.date) {
+      managementDayState.remoteUpdatedAt = cached.remoteUpdatedAt;
+      if (sameContent) managementDayState.pendingSync = false;
     }
     if (selectedManagementProjectId === snapshot.projectId) {
       managementCalendarDates.add(snapshot.date);
@@ -563,7 +570,11 @@ async function saveManagementDay() {
   } catch (error) {
     console.error("项目管理记录同步失败：", error);
     const hint = document.querySelector("#management-sync-hint");
-    if (managementSaveQueues.get(key) === pending && hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) hint.textContent = "同步失败，内容暂存在本地；请检查网络后再次编辑。";
+    if (managementSaveQueues.get(key) === pending && hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) {
+      hint.textContent = error?.status === 409
+        ? "检测到其他设备已更新这一天的记录。本地草稿已保留，未覆盖服务器内容；请先重新载入并核对冲突。"
+        : "同步失败，内容暂存在本地；请检查网络后再次编辑。";
+    }
   } finally {
     if (managementSaveQueues.get(key) === pending) managementSaveQueues.delete(key);
   }
@@ -626,7 +637,7 @@ async function renderManagementProjectDetail() {
       if (managementDayState.pendingSync) {
         await saveManagementDay();
       } else if (remote) {
-        managementDayState = {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false};
+        managementDayState = {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null};
         localStorage.setItem(managementStorageKey(project.id,date),JSON.stringify(managementDayState));
       } else if (managementDayHasContent(managementDayState)) {
         // A successful empty response is not proof that the local draft is obsolete.
@@ -671,7 +682,7 @@ async function selectManagementDate(date) {
       if (managementDayState.pendingSync) {
         await saveManagementDay();
       } else if (remote) {
-        managementDayState = {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false};
+        managementDayState = {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null};
         localStorage.setItem(managementStorageKey(projectId,date),JSON.stringify(managementDayState));
       } else if (managementDayHasContent(managementDayState)) {
         managementDayState.pendingSync = true;
