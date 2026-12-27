@@ -7,6 +7,12 @@ use crate::{
 };
 use sqlx::Error;
 
+pub enum SaveManagementResult {
+    Saved(ManagementDailyRecord),
+    Conflict,
+    ProjectUnavailable,
+}
+
 #[derive(Clone)]
 pub struct ManagementRepository {
     database: Database,
@@ -32,7 +38,7 @@ impl ManagementRepository {
         ).bind(management_id).bind(project_id).bind(limit).bind(offset).fetch_all(self.database.pool()).await
     }
 
-    pub async fn save(&self, management_id: Uuid, project_id: Uuid, date: NaiveDate, input: SaveManagementDailyRecord) -> Result<Option<ManagementDailyRecord>, Error> {
+    pub async fn save(&self, management_id: Uuid, project_id: Uuid, date: NaiveDate, input: SaveManagementDailyRecord) -> Result<SaveManagementResult, Error> {
         // Serialize management writes with Project archival/restoration. The
         // project row lock is held until the daily record is committed.
         let mut tx = self.database.pool().begin().await?;
@@ -48,7 +54,7 @@ impl ManagementRepository {
 
         if active_project.is_none() {
             tx.rollback().await?;
-            return Ok(None);
+            return Ok(SaveManagementResult::ProjectUnavailable);
         }
 
         let row = sqlx::query_as::<_, ManagementDailyRecord>(
@@ -61,6 +67,8 @@ impl ManagementRepository {
                 elements=EXCLUDED.elements,
                 summary=EXCLUDED.summary,
                 updated_at=NOW()
+             WHERE $7::timestamptz IS NOT NULL
+               AND management_daily_records.updated_at = $7
              RETURNING id, management_id, project_id, record_date, note, elements, summary, created_at, updated_at"
         )
         .bind(management_id)
@@ -69,10 +77,16 @@ impl ManagementRepository {
         .bind(input.note)
         .bind(input.elements)
         .bind(input.summary)
-        .fetch_one(&mut *tx)
+        .bind(input.expected_updated_at)
+        .fetch_optional(&mut *tx)
         .await?;
 
+        let Some(row) = row else {
+            tx.rollback().await?;
+            return Ok(SaveManagementResult::Conflict);
+        };
+
         tx.commit().await?;
-        Ok(Some(row))
+        Ok(SaveManagementResult::Saved(row))
     }
 }
