@@ -18,6 +18,9 @@ pub struct ManagementDailyRecord {
 
 #[derive(Debug, Deserialize)]
 pub struct SaveManagementDailyRecord {
+    // Version observed by the client; None means no record existed when editing began.
+    #[serde(default)]
+    pub expected_updated_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub note: String,
     #[serde(default)]
