@@ -25,7 +25,7 @@ impl ManagementRepository {
     pub async fn get(&self, management_id: Uuid, project_id: Uuid, date: NaiveDate) -> Result<Option<ManagementDailyRecord>, Error> {
         sqlx::query_as::<_, ManagementDailyRecord>(
             "SELECT id, management_id, project_id, record_date, note, elements, summary, created_at, updated_at
-             FROM management_daily_records
+             FROM managements
              WHERE management_id=$1 AND project_id=$2 AND record_date=$3"
         ).bind(management_id).bind(project_id).bind(date).fetch_optional(self.database.pool()).await
     }
@@ -33,7 +33,7 @@ impl ManagementRepository {
     pub async fn list(&self, management_id: Uuid, project_id: Uuid, limit: i64, offset: i64) -> Result<Vec<ManagementDailyRecord>, Error> {
         sqlx::query_as::<_, ManagementDailyRecord>(
             "SELECT id, management_id, project_id, record_date, note, elements, summary, created_at, updated_at
-             FROM management_daily_records
+             FROM managements
              WHERE management_id=$1 AND project_id=$2
              ORDER BY record_date DESC LIMIT $3 OFFSET $4"
         ).bind(management_id).bind(project_id).bind(limit).bind(offset).fetch_all(self.database.pool()).await
@@ -59,7 +59,7 @@ impl ManagementRepository {
         }
 
         let row = sqlx::query_as::<_, ManagementDailyRecord>(
-            "INSERT INTO management_daily_records
+            "INSERT INTO managements
                 (management_id, project_id, record_date, note, elements, summary)
              VALUES ($1, $2, $3, $4, $5, $6)
              ON CONFLICT (management_id, record_date)
@@ -69,7 +69,7 @@ impl ManagementRepository {
                 summary=EXCLUDED.summary,
                 updated_at=NOW()
              WHERE $7::timestamptz IS NOT NULL
-               AND management_daily_records.updated_at = $7
+               AND managements.updated_at = $7
              RETURNING id, management_id, project_id, record_date, note, elements, summary, created_at, updated_at"
         )
         .bind(management_id)
