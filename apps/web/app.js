@@ -2165,13 +2165,6 @@ document.addEventListener("click", event => {
     openManagementProject(managementProjectButton.dataset.managementProject);
     return;
   }
-  const removeManagementEntry = event.target.closest("[data-remove-management-entry]");
-  if (removeManagementEntry) {
-    managementDayState.entries.splice(Number(removeManagementEntry.dataset.removeManagementEntry), 1);
-    saveManagementDay();
-    renderManagementEntries();
-    return;
-  }
   const projectButton = event.target.closest("[data-project]");
   if (projectButton) { selectedProjectId = projectButton.dataset.project; projectDetailReturnPage = "projects"; showPage("project-detail"); return; }
   if (event.target.closest("[data-close]")) $("#record-dialog").close();
