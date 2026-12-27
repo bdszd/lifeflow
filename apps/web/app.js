@@ -462,11 +462,13 @@ function formatDuration(minutes) {
   return hours ? `${hours} 小时${rest ? ` ${rest} 分钟` : ""}` : `${rest} 分钟`;
 }
 function renderManagement() {
-  const activeProjects = projects.filter(project => !project.archived_at);
+  // Management is a view of projects that have a real management identity.
+  // A missing ID is a data-integrity issue; never expose a broken entry here.
+  const activeProjects = projects.filter(project => !project.archived_at && project.management_id);
   const container = $("#management-project-list");
   if (!container) return;
   if (!activeProjects.length) {
-    container.innerHTML = '<p class="management-project-empty">还没有进行中的项目。</p>';
+    container.innerHTML = '<p class="management-project-empty">还没有可管理的进行中项目。</p>';
     return;
   }
   container.innerHTML = activeProjects.map(project => {
@@ -957,7 +959,12 @@ async function loadProjectsFromApi() {
   }catch(error){
     if(sequence!==projectListRequestSequence)return;
     console.error("读取项目失败：",error);
-    container.innerHTML=`<div class="empty-state"><strong>暂时无法读取项目</strong><p>${escapeHtml(error.message||"请确认 API 服务已启动。")}</p><button type="button" class="secondary-button" data-retry-projects>重新连接</button></div>`;
+    const message=`<div class="empty-state"><strong>暂时无法读取项目</strong><p>${escapeHtml(error.message||"请确认 API 服务已启动。")}</p><button type="button" class="secondary-button" data-retry-projects>重新连接</button></div>`;
+    if (container) container.innerHTML=message;
+    if (currentPage === "management") {
+      const managementContainer=$("#management-project-list");
+      if (managementContainer) managementContainer.innerHTML=message;
+    }
   }
 }
 async function loadProjectDetailFromApi(projectId){
