@@ -541,7 +541,22 @@ function setManagementReadOnly(readOnly, message = "") {
 let managementCalendarDates = new Set();
 let managementCalendarRequestSequence = 0;
 let managementDayLoadSequence = 0;
+let managementSaveDebounceTimer = null;
+function scheduleManagementDaySave(delay = 400) {
+  if (managementSaveDebounceTimer) clearTimeout(managementSaveDebounceTimer);
+  managementSaveDebounceTimer = setTimeout(() => {
+    managementSaveDebounceTimer = null;
+    saveManagementDay();
+  }, delay);
+}
+
 async function saveManagementDay() {
+  // A direct save (date/project navigation, entry changes, conflict resolution)
+  // supersedes any pending keystroke debounce.
+  if (managementSaveDebounceTimer) {
+    clearTimeout(managementSaveDebounceTimer);
+    managementSaveDebounceTimer = null;
+  }
   if (!managementDayState.projectId || !managementDayState.date) return;
   if (currentPage === "management-project-detail" &&
       selectedManagementProjectId === managementDayState.projectId &&
@@ -1534,8 +1549,18 @@ async function finishInlineEdit(el,save=true){
  el.contentEditable="false";el.removeAttribute("role");el.removeAttribute("aria-multiline");el.classList.remove("is-inline-editing");delete el.dataset.originalValue;
  if(save)showPage(currentPage);else el.textContent=String(item?.[field]||"");
 }
-$("#management-note").addEventListener("input", event => { if (!managementProjectStatusVerified) return; managementDayState.note = event.target.value; saveManagementDay(); renderManagementCalendar(); });
-$("#management-summary").addEventListener("input", event => { if (!managementProjectStatusVerified) return; managementDayState.summary = event.target.value; saveManagementDay(); renderManagementCalendar(); });
+$("#management-note").addEventListener("input", event => {
+  if (!managementProjectStatusVerified) return;
+  managementDayState.note = event.target.value;
+  scheduleManagementDaySave();
+  renderManagementCalendar();
+});
+$("#management-summary").addEventListener("input", event => {
+  if (!managementProjectStatusVerified) return;
+  managementDayState.summary = event.target.value;
+  scheduleManagementDaySave();
+  renderManagementCalendar();
+});
 $("#management-date-label").addEventListener("click", () => {
   const calendar = $("#management-date-calendar");
   calendar.hidden = !calendar.hidden;
