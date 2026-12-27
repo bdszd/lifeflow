@@ -65,7 +65,7 @@ impl ProjectRepository {
 
     pub async fn list(&self, include_archived: bool, limit: i64, offset: i64) -> Result<Vec<Project>, Error> {
         sqlx::query_as::<_, Project>(
-            "SELECT p.id,p.name,p.description,p.outline,p.created_at,p.updated_at,p.archived_at,p.sort_order,
+            "SELECT p.id,p.management_id,p.name,p.description,p.outline,p.created_at,p.updated_at,p.archived_at,p.sort_order,
                     COALESCE(ARRAY(SELECT pt.tag_id FROM project_tags pt WHERE pt.project_id=p.id ORDER BY pt.created_at,pt.tag_id), ARRAY[]::uuid[]) AS tags
              FROM projects p
              WHERE ($1::boolean OR p.archived_at IS NULL)
@@ -78,7 +78,7 @@ impl ProjectRepository {
 
     pub async fn get(&self, id: Uuid) -> Result<Option<Project>, Error> {
         sqlx::query_as::<_, Project>(
-            "SELECT p.id,p.name,p.description,p.outline,p.created_at,p.updated_at,p.archived_at,p.sort_order,
+            "SELECT p.id,p.management_id,p.name,p.description,p.outline,p.created_at,p.updated_at,p.archived_at,p.sort_order,
                     COALESCE(ARRAY(SELECT pt.tag_id FROM project_tags pt WHERE pt.project_id=p.id ORDER BY pt.created_at,pt.tag_id), ARRAY[]::uuid[]) AS tags
              FROM projects p WHERE p.id=$1"
         ).bind(id).fetch_optional(self.database.pool()).await
@@ -99,7 +99,7 @@ impl ProjectRepository {
         let project = sqlx::query_as::<_, Project>(
             "INSERT INTO projects(name,description,outline,sort_order)
              SELECT $1,$2,$3,COALESCE(MAX(sort_order)+1,0) FROM projects WHERE archived_at IS NULL
-             RETURNING id,name,description,outline,created_at,updated_at,archived_at,sort_order,
+             RETURNING id,management_id,name,description,outline,created_at,updated_at,archived_at,sort_order,
                        ARRAY[]::uuid[] AS tags"
         )
         .bind(input.name).bind(input.description).bind(input.outline)
@@ -119,7 +119,7 @@ impl ProjectRepository {
         let project = sqlx::query_as::<_, Project>(
             "UPDATE projects SET name=$2,description=$3,outline=$4,updated_at=NOW()
              WHERE id=$1 AND archived_at IS NULL
-             RETURNING id,name,description,outline,created_at,updated_at,archived_at,sort_order,
+             RETURNING id,management_id,name,description,outline,created_at,updated_at,archived_at,sort_order,
                        ARRAY[]::uuid[] AS tags"
         )
         .bind(id).bind(input.name).bind(input.description).bind(input.outline)
@@ -147,7 +147,7 @@ impl ProjectRepository {
              sort_order=CASE WHEN NOT $2 AND archived_at IS NOT NULL THEN COALESCE((SELECT MAX(sort_order)+1 FROM projects WHERE archived_at IS NULL),0) ELSE sort_order END,
              archived_at=CASE WHEN $2 THEN COALESCE(archived_at,NOW()) ELSE NULL END,
              updated_at=NOW() WHERE id=$1
-             RETURNING id,name,description,outline,created_at,updated_at,archived_at,sort_order,
+             RETURNING id,management_id,name,description,outline,created_at,updated_at,archived_at,sort_order,
                        COALESCE(ARRAY(SELECT pt.tag_id FROM project_tags pt WHERE pt.project_id=projects.id), ARRAY[]::uuid[]) AS tags"
         ).bind(id).bind(archived).fetch_optional(&mut *tx).await?;
         tx.commit().await?;

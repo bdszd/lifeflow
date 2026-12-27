@@ -6,6 +6,7 @@ use uuid::Uuid;
 #[derive(Debug, Serialize, FromRow)]
 pub struct Project {
     pub id: Uuid,
+    pub management_id: Uuid,
     pub name: String,
     pub description: Option<String>,
     pub outline: Option<String>,

@@ -120,5 +120,31 @@
   async function updateActivity(id, input) { const payload = await request(`/api/activities/${encodeURIComponent(id)}`, {method:"PUT", body:JSON.stringify(input)}); return payload.data; }
   async function createActivity(input) { const payload = await request("/api/activities", {method:"POST", body:JSON.stringify(input)}); return payload.data; }
 
-  window.LifeFlowApi = {login, getCurrentUser, validateSession, logout, changePassword, listActivities, listActivitiesForDate, listProjects, listTags, createTag, deleteTag, reorderProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
+
+  async function listTimelineTagsForDate(date) {
+    const [year, month, day] = date.split("-").map(Number);
+    const from = new Date(year, month - 1, day, 0, 0, 0, 0);
+    const to = new Date(year, month - 1, day + 1, 0, 0, 0, 0);
+    return listAll("/api/timeline-tags", {from:from.toISOString(),to:to.toISOString()});
+  }
+  async function createTimelineTag(input) { const payload = await request("/api/timeline-tags", {method:"POST",body:JSON.stringify(input)}); return payload.data; }
+  async function updateTimelineTag(id,input) { const payload = await request(`/api/timeline-tags/${encodeURIComponent(id)}`, {method:"PUT",body:JSON.stringify(input)}); return payload.data; }
+  async function deleteTimelineTag(id) { await request(`/api/timeline-tags/${encodeURIComponent(id)}`, {method:"DELETE"}); }
+
+  async function getManagementDay(managementId, projectId, date) {
+    const payload = await request(`/api/management/managements/${encodeURIComponent(managementId)}/projects/${encodeURIComponent(projectId)}/days/${encodeURIComponent(date)}`);
+    return payload.data;
+  }
+  async function listManagementDays(managementId, projectId) {
+    return listAll(`/api/management/managements/${encodeURIComponent(managementId)}/projects/${encodeURIComponent(projectId)}/days`);
+  }
+  async function saveManagementDay(managementId, projectId, date, input) {
+    const payload = await request(`/api/management/managements/${encodeURIComponent(managementId)}/projects/${encodeURIComponent(projectId)}/days/${encodeURIComponent(date)}`, {
+      method:"PUT",
+      body:JSON.stringify({expected_updated_at:input.remoteUpdatedAt || null, note:input.note || "", elements:Array.isArray(input.entries) ? input.entries : [], summary:input.summary || ""})
+    });
+    return payload.data;
+  }
+
+  window.LifeFlowApi = {getManagementDay, listManagementDays, saveManagementDay, login, getCurrentUser, validateSession, logout, changePassword, listActivities, listActivitiesForDate, listTimelineTagsForDate, createTimelineTag, updateTimelineTag, deleteTimelineTag, listProjects, listTags, createTag, deleteTag, reorderProjects, getProject, listProjectOutlineVersions, createProjectOutlineVersion, updateProjectOutlineVersion, createProject, updateProject, archiveProject, restoreProject, listActivitiesForProject, listMarks, listMarksForProject, getActivity, updateActivity, createActivity, listDeletedActivities, listDeletedMarks, createMark, updateMark, deleteMark, restoreMark, deleteActivity, restoreActivity};
 })();

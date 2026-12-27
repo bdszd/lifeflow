@@ -5,6 +5,7 @@ let marks = [];
 let trash = [];
 let timelineActivities = [];
 let timelineProjects = [];
+let timelineTags = [];
 let timelineRequestSequence = 0;
 let projectListRequestSequence = 0;
 let projectDetailRequestSequence = 0;
@@ -42,6 +43,31 @@ function persistState() {
   // All durable LifeFlow records and taxonomy are stored by the API.
 }
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+const projectPalette = [
+  {tone:"mint",symbol:"◈"},
+  {tone:"lavender",symbol:"✳"},
+  {tone:"softgreen",symbol:"✦"},
+  {tone:"lemon",symbol:"◉"},
+  {tone:"sage",symbol:"⌘"},
+  {tone:"sky",symbol:"⬡"},
+  {tone:"periwinkle",symbol:"✧"},
+  {tone:"aqua",symbol:"❖"},
+  {tone:"lilac",symbol:"⊹"},
+  {tone:"pink",symbol:"◌"},
+  {tone:"peach",symbol:"✺"},
+  {tone:"leaf",symbol:"◇"}
+];
+function projectAppearance(project) {
+  const key = String(project?.id || project?.name || "lifeflow");
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const index = (hash >>> 0) % projectPalette.length;
+  return projectPalette[index];
+}
+const withProjectAppearance = project => ({...project, ...projectAppearance(project)});
 const projectById = id => projects.find(project => project.id === id) || timelineProjects.find(project => project.id === id);
 const projectName = id => projectById(id)?.name || "未知项目";
 const isArchivedProject = id => Boolean(projectById(id)?.archived_at);
@@ -63,20 +89,116 @@ let currentPage = "today";
 let selectedDate = today();
 let calendarMonth = today().slice(0, 7);
 let selectedProjectId = null;
+let selectedManagementProjectId = null;
+let projectDetailReturnPage = "projects";
+let managementDayState = { projectId: null, date: "", note: "", entries: [], summary: "" };
 let selectedActivityId = null;
 let selectedMarkId = null;
 let activityReturnPage = "today";
 let markReturnPage = "marks";
 
-function showPage(page) {
+const pageStateStorageKey = "lifeflow:last-page-state:v1";
+const validPages = new Set([
+  "management","management-project-detail","today","projects","project-detail",
+  "activity-detail","marks","mark-detail","review","trash","tags","archive"
+]);
+function restoreSavedPageState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(pageStateStorageKey) || "null");
+    if (!saved || !validPages.has(saved.page)) return;
+    currentPage = saved.page;
+    selectedProjectId = saved.selectedProjectId ?? null;
+    selectedManagementProjectId = saved.selectedManagementProjectId ?? null;
+    projectDetailReturnPage = saved.projectDetailReturnPage || "projects";
+    selectedActivityId = saved.selectedActivityId ?? null;
+    selectedMarkId = saved.selectedMarkId ?? null;
+    activityReturnPage = saved.activityReturnPage || "today";
+    markReturnPage = saved.markReturnPage || "marks";
+    if (typeof saved.managementDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(saved.managementDate) && selectedManagementProjectId) {
+      managementDayState = readManagementDay(selectedManagementProjectId, saved.managementDate);
+    }
+    if (typeof saved.selectedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(saved.selectedDate)) {
+      selectedDate = saved.selectedDate;
+      calendarMonth = selectedDate.slice(0, 7);
+    }
+  } catch (error) {
+    console.warn("恢复上次页面状态失败：", error);
+  }
+}
+function persistPageState(state = capturePageState()) {
+  try { localStorage.setItem(pageStateStorageKey, JSON.stringify(state)); }
+  catch (error) { console.warn("保存当前页面状态失败：", error); }
+}
+restoreSavedPageState();
+
+let pageHistoryInitialized = false;
+let pageHistoryIndex = Number.isInteger(history.state?.historyIndex) ? history.state.historyIndex : 0;
+function capturePageState() {
+  return {
+    lifeflowPage: true,
+    historyIndex: pageHistoryIndex,
+    page: currentPage,
+    selectedProjectId,
+    selectedManagementProjectId,
+    managementDate: managementDayState.projectId === selectedManagementProjectId ? managementDayState.date : "",
+    projectDetailReturnPage,
+    selectedActivityId,
+    selectedMarkId,
+    activityReturnPage,
+    markReturnPage,
+    selectedDate
+  };
+}
+function showPage(page, options = {}) {
+  const previousPage = currentPage;
   currentPage = page;
+  if (!options.fromHistory) {
+    const state = {...capturePageState(), historyIndex:pageHistoryIndex};
+    if (!pageHistoryInitialized) {
+      history.replaceState(state, "", location.href);
+      pageHistoryInitialized = true;
+    } else {
+      const currentState = history.state;
+      const sameView = currentState?.lifeflowPage &&
+        currentState.page === state.page &&
+        currentState.selectedProjectId === state.selectedProjectId &&
+        currentState.selectedManagementProjectId === state.selectedManagementProjectId &&
+        currentState.managementDate === state.managementDate &&
+        currentState.projectDetailReturnPage === state.projectDetailReturnPage &&
+        currentState.selectedActivityId === state.selectedActivityId &&
+        currentState.selectedMarkId === state.selectedMarkId &&
+        currentState.activityReturnPage === state.activityReturnPage &&
+        currentState.markReturnPage === state.markReturnPage;
+      if (sameView) history.replaceState(state, "", location.href);
+      else {
+        pageHistoryIndex += 1;
+        state.historyIndex = pageHistoryIndex;
+        history.pushState(state, "", location.href);
+      }
+    }
+  }
+  persistPageState();
   all(".page").forEach(section => section.classList.toggle("active", section.id === `page-${page}`));
   all(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === page || (page === "project-detail" && button.dataset.page === "projects")));
-  const labels = {today:"时间轴",projects:"项目","project-detail":"项目", "activity-detail":"活动",marks:"重要节点","mark-detail":"重要节点",review:"回顾",trash:"回收站",tags:"标签管理",archive:"归档"};
+  const labels = {management:"项目管理","management-project-detail":"项目管理",today:"时间轴",projects:"项目","project-detail":"项目", "activity-detail":"活动",marks:"重要节点","mark-detail":"重要节点",review:"回顾",trash:"回收站",tags:"标签管理",archive:"归档"};
   $("#breadcrumb-current").textContent = labels[page] || "LifeFlow";
+  if (page === "management") { renderManagement(); loadProjectsFromApi(); }
+  if (page === "management-project-detail") renderManagementProjectDetail();
   if (page === "today") renderToday();
   if (page === "projects") { renderProjects(); loadProjectsFromApi(); }
-  if (page === "project-detail") { renderProjectDetail(); loadProjectDetailFromApi(selectedProjectId); }
+  if (page === "project-detail") {
+    if (projectById(selectedProjectId)) {
+      renderProjectDetail();
+      loadProjectDetailFromApi(selectedProjectId);
+    } else {
+      const content = $("#project-detail-content");
+      if (content) content.innerHTML = '<div class="empty-state"><strong>正在恢复项目…</strong><p>正在读取这个项目的记录。</p></div>';
+      // On a full page reload the in-memory project list is empty. Restore it
+      // before rendering the selected detail, otherwise the detail renderer
+      // mistakes an unloaded project for a missing one and sends the user home.
+      loadProjectsFromApi();
+    }
+  }
   if (page === "activity-detail") renderActivityDetail();
   if (page === "marks") { renderMarks(); loadReviewDataFromApi(); }
   if (page === "mark-detail") renderMarkDetail();
@@ -86,6 +208,24 @@ function showPage(page) {
   if (page === "archive") { renderArchive(); loadProjectsFromApi(); }
   updateTrashCount();
 }
+
+window.addEventListener("popstate", event => {
+  const state = event.state;
+  if (Number.isInteger(state?.historyIndex)) pageHistoryIndex = state.historyIndex;
+  if (!state?.lifeflowPage || !state.page) return;
+  selectedProjectId = state.selectedProjectId ?? selectedProjectId;
+  selectedManagementProjectId = state.selectedManagementProjectId ?? selectedManagementProjectId;
+  projectDetailReturnPage = state.projectDetailReturnPage || "projects";
+  selectedActivityId = state.selectedActivityId ?? selectedActivityId;
+  selectedMarkId = state.selectedMarkId ?? selectedMarkId;
+  activityReturnPage = state.activityReturnPage || "today";
+  markReturnPage = state.markReturnPage || "marks";
+  selectedDate = state.selectedDate || selectedDate;
+  if (typeof state.managementDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(state.managementDate) && selectedManagementProjectId) {
+    managementDayState = readManagementDay(selectedManagementProjectId, state.managementDate);
+  }
+  showPage(state.page, {fromHistory:true});
+});
 
 function openGlobalSearch() {
   const dialog = $("#search-dialog");
@@ -136,14 +276,16 @@ function renderToday() {
 async function loadTimelineForDate(date) {
   const requestSequence = ++timelineRequestSequence;
   try {
-    const [rows, projectRows] = await Promise.all([
+    const [rows, projectRows, tagRows] = await Promise.all([
       window.LifeFlowApi.listActivitiesForDate(date),
-      window.LifeFlowApi.listProjects()
+      window.LifeFlowApi.listProjects(),
+      window.LifeFlowApi.listTimelineTagsForDate(date)
     ]);
     if (requestSequence !== timelineRequestSequence || date !== selectedDate) return;
     timelineActivities = rows;
     backendActivityIds=new Set([...backendActivityIds,...rows.map(activity=>activity.id)]);
-    timelineProjects = projectRows;
+    timelineProjects = projectRows.map(withProjectAppearance);
+    timelineTags = tagRows;
     backendProjectIds = new Set(projectRows.map(project=>project.id));
     renderTimelineActivities();
   } catch (error) {
@@ -178,23 +320,42 @@ function renderTimelineActivities() {
     const date = new Date(activity.start_at);
     const minutes = date.getHours() * 60 + date.getMinutes();
     const duration = activity.end_at ? formatDuration((new Date(activity.end_at) - date) / 60000) : "";
-    const tone = ["green","orange","blue"].includes(project?.tone) ? project.tone : "green";
-    return `<article class="day-event activity-clickable tone-${tone}" data-activity="${activity.id}" data-minute="${minutes}" tabindex="0" role="button">
+    const activityPalette = [
+      ["#F0EAFB","#B9A8DD"], ["#E5F5F4","#91C9C4"],
+      ["#FBEAEC","#D9A2AD"], ["#EAF1FB","#A8BDDF"],
+      ["#F2ECF8","#C2ADD8"], ["#EAF4E9","#A8C5A5"],
+      ["#F9F1E4","#D7BC91"], ["#E8F3F8","#9FC5D8"]
+    ];
+    let colorHash = 0;
+    for (const char of String(activity.id)) colorHash = (colorHash * 31 + char.charCodeAt(0)) >>> 0;
+    const [activityBg, activityAccent] = activityPalette[colorHash % activityPalette.length];
+    return `<article class="day-event activity-clickable" style="--activity-bg:${activityBg};--activity-accent:${activityAccent}" data-activity="${activity.id}" data-minute="${minutes}" tabindex="0" role="button">
       <div class="event-body">
         <div class="event-heading-line">
           <div class="event-time-inline">${timeText(activity.start_at)}${activity.end_at ? ` – ${timeText(activity.end_at)}` : ""}</div>
           <div class="event-title-row"><h3>${escapeHtml(activity.title)}</h3><span class="event-chevron">↗</span></div>
         </div>
         ${activity.content ? `<p>${escapeHtml(activity.content)}</p>` : ""}
-        <div class="event-meta"><span class="project-dot symbol-${tone}"></span><span>${escapeHtml(projectName(activity.project_id))}</span>${duration ? `<span class="meta-separator">·</span><span>${duration}</span>` : ""}
+        <div class="event-meta"><span class="project-dot" style="background:${activityAccent}"></span><span>${escapeHtml(projectName(activity.project_id))}</span>${duration ? `<span class="meta-separator">·</span><span>${duration}</span>` : ""}
         </div>
       </div>
     </article>`;
   }).join("");
 
+
+  const stickyTags = timelineTags
+    .filter(tag => tag.tagged_at && localDateString(new Date(tag.tagged_at)) === selectedDate)
+    .map(tag => ({tag, date:new Date(tag.tagged_at)}))
+    .filter(row => !Number.isNaN(row.date.getTime()))
+    .filter(row => row.date.getHours()*60+row.date.getMinutes() >= dayStartMinutes)
+    .map(({tag,date}) => {
+      const minutes=date.getHours()*60+date.getMinutes();
+      return `<button type="button" class="timeline-sticky-tag" data-timeline-tag="${escapeHtml(tag.id)}" data-minute="${minutes}" aria-label="便签：${escapeHtml(tag.title)}"><span class="timeline-sticky-pin"></span><span class="timeline-sticky-time">${timeText(tag.tagged_at)}</span><span class="timeline-sticky-label">${escapeHtml(tag.title)}</span></button>`;
+    }).join("");
+
   $("#day-timeline").innerHTML = `<div class="day-timeline-canvas">
     <div class="day-axis" aria-label="每日时间刻度，从05:00到24:00">${ticks}<div class="day-axis-line"></div></div>
-    <div class="day-events">${events || `<div class="empty-day"><div class="empty-mark">◷</div><strong>这一天还没有活动记录</strong><p>发生了什么，可以慢慢补充进来。</p><button class="text-button" data-action="new-activity">记录一段活动</button></div>`}</div>
+    <div class="day-events">${events || stickyTags ? `${stickyTags}${events}` : `<div class="empty-day"><div class="empty-mark">◷</div><strong>这一天还没有活动记录</strong><p>发生了什么，可以慢慢补充进来。</p><button class="text-button" data-action="new-activity">记录一段活动</button></div>`}</div>
   </div>`;
   const timelineCanvas = $("#day-timeline .day-timeline-canvas");
   requestAnimationFrame(() => layoutDayTimeline(timelineCanvas));
@@ -205,8 +366,8 @@ function layoutDayTimeline(canvas) {
   const start = 5 * 60;
   const end = 24 * 60;
   const pixelsPerHour = 64;
-  const gap = 18;
-  const itemGap = 8;
+  const gap = 12;
+  const itemGap = 5;
   const baseY = minute => (minute - start) / 60 * pixelsPerHour;
   const events = [...canvas.querySelectorAll(".day-event")];
   const groups = [];
@@ -269,6 +430,9 @@ function layoutDayTimeline(canvas) {
   canvas.querySelectorAll(".day-axis-tick").forEach(tick => {
     tick.style.top = `${yForMinute(Number(tick.dataset.minute))}px`;
   });
+  canvas.querySelectorAll(".timeline-sticky-tag").forEach(tag => {
+    tag.style.top = `${yForMinute(Number(tag.dataset.minute))}px`;
+  });
   canvas.style.height = `${yForMinute(end)}px`;
 
   // Watch actual card height changes (text wrapping, font loading, hover width).
@@ -316,6 +480,544 @@ function formatDuration(minutes) {
   const rest = total % 60;
   return hours ? `${hours} 小时${rest ? ` ${rest} 分钟` : ""}` : `${rest} 分钟`;
 }
+function renderManagement() {
+  // Management is a view of projects that have a real management identity.
+  // A missing ID is a data-integrity issue; never expose a broken entry here.
+  const activeProjects = projects.filter(project => !project.archived_at && project.management_id);
+  const container = $("#management-project-list");
+  if (!container) return;
+  if (!activeProjects.length) {
+    container.innerHTML = '<p class="management-project-empty">还没有可管理的进行中项目。</p>';
+    return;
+  }
+  container.innerHTML = activeProjects.map(project => {
+    const count = activities.filter(activity => activity.project_id === project.id).length;
+    const latest = activities
+      .filter(activity => activity.project_id === project.id)
+      .sort((a,b) => (b.start_at || "").localeCompare(a.start_at || ""))[0];
+    return `<button class="management-project-item" data-management-project="${escapeHtml(project.id)}">
+      <span class="management-project-symbol symbol-${escapeHtml(project.tone || "green")}">${escapeHtml(project.symbol || "◈")}</span>
+      <span class="management-project-copy">
+        <strong>${escapeHtml(project.name)}</strong>
+        <small>${escapeHtml(project.description || "尚未补充项目描述")}</small>
+        <span class="management-project-meta">${count} 段活动${latest?.start_at ? ` · 最近记录于 ${dateText(latest.start_at).replace(/星期./,"")}` : ""}</span>
+      </span>
+      <span class="management-project-arrow">↗</span>
+    </button>`;
+  }).join("");
+}
+function managementStorageKey(projectId, date) {
+  return `lifeflow-management:${projectId}:${date}`;
+}
+
+function managementSelectedDateKey(projectId) {
+  return `lifeflow-management-selected-date:${projectId}`;
+}
+function readManagementSelectedDate(projectId) {
+  try {
+    const date = localStorage.getItem(managementSelectedDateKey(projectId)) || "";
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "";
+  } catch (error) {
+    console.warn("读取项目管理选中日期失败：", error);
+    return "";
+  }
+}
+function writeManagementSelectedDate(projectId, date) {
+  if (!projectId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  try { localStorage.setItem(managementSelectedDateKey(projectId), date); }
+  catch (error) { console.warn("保存项目管理选中日期失败：", error); }
+}
+function readManagementDay(projectId, date) {
+  const fallback = { projectId, date, note: "", entries: [], summary: "", pendingSync: false, remoteUpdatedAt: null, conflict: false };
+  try {
+    const saved = JSON.parse(localStorage.getItem(managementStorageKey(projectId, date)) || "null");
+    if (!saved || typeof saved !== "object") return fallback;
+    return { ...fallback, note: typeof saved.note === "string" ? saved.note : "",
+      entries: Array.isArray(saved.entries) ? saved.entries.filter(x => typeof x === "string") : [],
+      summary: typeof saved.summary === "string" ? saved.summary : "",
+      pendingSync: saved.pendingSync === true,
+      remoteUpdatedAt: typeof saved.remoteUpdatedAt === "string" ? saved.remoteUpdatedAt : null,
+      conflict: saved.conflict === true };
+  } catch (error) { console.warn("读取项目管理内容失败：", error); return fallback; }
+}
+function managementDayHasContent(day) {
+  return Boolean(day && (
+    String(day.note || "").trim() ||
+    String(day.summary || "").trim() ||
+    (Array.isArray(day.entries) && day.entries.some(entry => String(entry || "").trim()))
+  ));
+}
+function managementRecordHasContent(record) {
+  return Boolean(record && (
+    String(record.note || "").trim() ||
+    String(record.summary || "").trim() ||
+    (Array.isArray(record.elements) && record.elements.some(entry => String(entry || "").trim()))
+  ));
+}
+let managementSaveQueues = new Map();
+let managementConflictDraft = null;
+let managementProjectStatusVerified = true;
+function setManagementReadOnly(readOnly, message = "") {
+  const controls = [$("#management-note"), $("#management-summary"), $("#management-entry-input"), ...all("#management-entry-form button"), ...all("#management-entry-list [data-remove-management-entry]")];
+  controls.filter(Boolean).forEach(control => { control.disabled = readOnly; });
+  const hint = $("#management-sync-hint");
+  if (readOnly && hint) hint.querySelectorAll("[data-management-conflict], [data-management-retry]").forEach(button => button.remove());
+  if (hint && message) hint.textContent = message;
+  if (!readOnly && hint && hint.textContent.startsWith("项目状态暂时无法验证")) hint.textContent = "";
+}
+let managementCalendarDates = new Set();
+let managementCalendarRequestSequence = 0;
+let managementDayLoadSequence = 0;
+let managementSaveDebounceTimer = null;
+function cacheManagementDayDraft() {
+  if (!managementDayState.projectId || !managementDayState.date) return;
+  const snapshot = {
+    ...managementDayState,
+    entries: [...managementDayState.entries],
+    pendingSync: true
+  };
+  try {
+    localStorage.setItem(
+      managementStorageKey(snapshot.projectId, snapshot.date),
+      JSON.stringify(snapshot)
+    );
+  } catch (error) {
+    console.warn("即时缓存项目管理草稿失败：", error);
+  }
+}
+function scheduleManagementDaySave(delay = 400) {
+  if (managementSaveDebounceTimer) clearTimeout(managementSaveDebounceTimer);
+  managementSaveDebounceTimer = setTimeout(() => {
+    managementSaveDebounceTimer = null;
+    saveManagementDay();
+  }, delay);
+}
+
+async function saveManagementDay() {
+  // A direct save (date/project navigation, entry changes, conflict resolution)
+  // supersedes any pending keystroke debounce.
+  if (managementSaveDebounceTimer) {
+    clearTimeout(managementSaveDebounceTimer);
+    managementSaveDebounceTimer = null;
+  }
+  if (!managementDayState.projectId || !managementDayState.date) return;
+  const recordProject = projectById(managementDayState.projectId);
+  if (recordProject?.archived_at) return;
+  if (currentPage === "management-project-detail" &&
+      selectedManagementProjectId === managementDayState.projectId &&
+      backendProjectIds.has(managementDayState.projectId) &&
+      !managementProjectStatusVerified) {
+    managementDayState.pendingSync = true;
+    try { localStorage.setItem(managementStorageKey(managementDayState.projectId, managementDayState.date), JSON.stringify(managementDayState)); }
+    catch (error) { console.warn("缓存只读状态下的管理草稿失败：", error); }
+    return;
+  }
+  const snapshot = {...managementDayState, entries:[...managementDayState.entries], pendingSync: true};
+  const key = managementStorageKey(snapshot.projectId, snapshot.date);
+  const hasConflict = managementDayState.conflict ||
+    (managementConflictDraft?.projectId === snapshot.projectId && managementConflictDraft?.date === snapshot.date);
+  managementDayState.pendingSync = true;
+  if (hasConflict) {
+    // Continue capturing edits locally while a conflict is unresolved, but
+    // never send them until the user explicitly chooses a conflict resolution.
+    snapshot.conflict = true;
+    managementDayState.conflict = true;
+    managementConflictDraft = snapshot;
+    try { localStorage.setItem(key, JSON.stringify(snapshot)); }
+    catch (error) { console.warn("缓存冲突中的项目管理内容失败：", error); }
+    return;
+  }
+  try { localStorage.setItem(key, JSON.stringify(snapshot)); }
+  catch (error) { console.warn("缓存项目管理内容失败：", error); }
+  const project = projectById(snapshot.projectId);
+  if (!project?.management_id || !backendProjectIds.has(project.id)) return;
+  const hint = document.querySelector("#management-sync-hint");
+  if (hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) hint.textContent = "正在同步…";
+  const previous = managementSaveQueues.get(key) || Promise.resolve();
+  const pending = previous.catch(() => {}).then(async () => {
+    if (managementConflictDraft?.projectId === snapshot.projectId && managementConflictDraft?.date === snapshot.date) return;
+    // Earlier saves in this same per-day queue may have advanced the server version.
+    // Read the latest cached token at execution time, not when the user typed.
+    const latest = readManagementDay(snapshot.projectId, snapshot.date);
+    const requestSnapshot = {...snapshot, remoteUpdatedAt: latest.remoteUpdatedAt || snapshot.remoteUpdatedAt || null};
+    const saved = await window.LifeFlowApi.saveManagementDay(project.management_id, project.id, snapshot.date, requestSnapshot);
+    const cached = readManagementDay(snapshot.projectId, snapshot.date);
+    cached.remoteUpdatedAt = saved.updated_at || cached.remoteUpdatedAt || null;
+    const sameContent = cached.note === snapshot.note && cached.summary === snapshot.summary &&
+      cached.entries.length === snapshot.entries.length && cached.entries.every((entry, index) => entry === snapshot.entries[index]);
+    if (sameContent) cached.pendingSync = false;
+    try { localStorage.setItem(key, JSON.stringify(cached)); } catch (error) { console.warn("更新项目管理同步状态失败：", error); }
+    if (managementDayState.projectId === snapshot.projectId && managementDayState.date === snapshot.date) {
+      managementDayState.remoteUpdatedAt = cached.remoteUpdatedAt;
+      if (sameContent) managementDayState.pendingSync = false;
+    }
+    if (selectedManagementProjectId === snapshot.projectId) {
+      if (managementDayHasContent(snapshot)) managementCalendarDates.add(snapshot.date);
+      else managementCalendarDates.delete(snapshot.date);
+      renderManagementCalendar();
+    }
+  });
+  managementSaveQueues.set(key, pending);
+  try {
+    await pending;
+    const hint = document.querySelector("#management-sync-hint");
+    if (managementSaveQueues.get(key) === pending && hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) hint.textContent = "";
+  } catch (error) {
+    console.error("项目管理记录同步失败：", error);
+    const hint = document.querySelector("#management-sync-hint");
+    if (managementSaveQueues.get(key) === pending && hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) {
+      if (error?.status === 409) {
+        managementConflictDraft = {...readManagementDay(snapshot.projectId, snapshot.date), entries:[...snapshot.entries]};
+        managementConflictDraft.note = snapshot.note;
+        managementConflictDraft.summary = snapshot.summary;
+        managementConflictDraft.pendingSync = true;
+        managementConflictDraft.conflict = true;
+        try { localStorage.setItem(key, JSON.stringify(managementConflictDraft)); } catch (storageError) { console.warn("保存冲突草稿失败：", storageError); }
+        managementDayState = {...managementConflictDraft, entries:[...managementConflictDraft.entries]};
+        hint.textContent = "这一天已在其他设备上更新。你的本地草稿已保留，请选择采用服务器版本，或明确用本地草稿覆盖。";
+        renderManagementConflictActions();
+      } else {
+        hint.textContent = "同步失败，内容已暂存在本地。网络恢复后可以手动重试。";
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "management-conflict-action";
+        retry.dataset.managementRetry = "true";
+        retry.textContent = "重新同步";
+        hint.append(document.createTextNode(" "), retry);
+      }
+    }
+  } finally {
+    if (managementSaveQueues.get(key) === pending) managementSaveQueues.delete(key);
+  }
+}
+function renderManagementConflictActions() {
+  const hint = document.querySelector("#management-sync-hint");
+  if (!hint || !managementConflictDraft) return;
+  hint.querySelectorAll("[data-management-conflict]").forEach(button => button.remove());
+  const serverButton = document.createElement("button");
+  serverButton.type = "button";
+  serverButton.className = "management-conflict-action";
+  serverButton.dataset.managementConflict = "server";
+  serverButton.textContent = "采用服务器版本";
+  const localButton = document.createElement("button");
+  localButton.type = "button";
+  localButton.className = "management-conflict-action";
+  localButton.dataset.managementConflict = "local";
+  localButton.textContent = "保留本地并覆盖";
+  hint.append(document.createTextNode(" "), serverButton, localButton);
+}
+document.querySelector("#management-sync-hint").addEventListener("click", async event => {
+  const retryButton = event.target.closest("[data-management-retry]");
+  if (retryButton) {
+    retryButton.disabled = true;
+    await saveManagementDay();
+    return;
+  }
+  const button = event.target.closest("[data-management-conflict]");
+  if (!button || !managementConflictDraft) return;
+  const draft = {...managementConflictDraft, entries:[...managementConflictDraft.entries]};
+  const project = projectById(draft.projectId);
+  if (!project?.management_id || !backendProjectIds.has(project.id)) return;
+  const hint = document.querySelector("#management-sync-hint");
+  hint.querySelectorAll("[data-management-conflict]").forEach(item => { item.disabled = true; });
+  try {
+    const remote = await window.LifeFlowApi.getManagementDay(project.management_id, project.id, draft.date);
+    if (button.dataset.managementConflict === "server") {
+      managementDayState = remote
+        ? {projectId:project.id,date:draft.date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null}
+        : {projectId:project.id,date:draft.date,note:"",entries:[],summary:"",pendingSync:false,remoteUpdatedAt:null};
+      managementConflictDraft = null;
+      managementDayState.conflict = false;
+      localStorage.setItem(managementStorageKey(project.id,draft.date),JSON.stringify(managementDayState));
+      if (selectedManagementProjectId === project.id && managementDayState.date === draft.date) {
+        $("#management-note").value = managementDayState.note;
+        $("#management-summary").value = managementDayState.summary;
+        renderManagementEntries();
+      }
+      hint.textContent = "已采用服务器版本。";
+      renderManagementCalendar();
+      return;
+    }
+    // Rebase only after an explicit user choice; never silently overwrite.
+    draft.remoteUpdatedAt = remote?.updated_at || null;
+    draft.pendingSync = true;
+    draft.conflict = false;
+    managementConflictDraft = null;
+    managementDayState = draft;
+    localStorage.setItem(managementStorageKey(project.id,draft.date),JSON.stringify(draft));
+    if (selectedManagementProjectId === project.id && managementDayState.date === draft.date) {
+      $("#management-note").value = draft.note;
+      $("#management-summary").value = draft.summary;
+      renderManagementEntries();
+    }
+    hint.textContent = "正在用本地草稿覆盖服务器版本…";
+    await saveManagementDay();
+  } catch (error) {
+    console.error("处理项目管理记录冲突失败：",error);
+    hint.textContent = "处理冲突失败，本地草稿仍然保留。请检查网络后重试。";
+    renderManagementConflictActions();
+  }
+});
+
+let managementCalendarMonth = today().slice(0, 7);
+
+let managementProjectSwitchSequence = 0;
+async function openManagementProject(projectId) {
+  const project = projectById(projectId);
+  if (!project) return;
+
+  const switchSequence = ++managementProjectSwitchSequence;
+  const previousProjectId = selectedManagementProjectId;
+  if (currentPage === "management-project-detail" &&
+      managementDayState.projectId === previousProjectId &&
+      managementDayState.date) {
+    // Read the live controls before leaving the current project. Input events
+    // normally keep these values in state; this also protects against a very
+    // fast navigation immediately after the last keystroke.
+    const note = $("#management-note")?.value ?? managementDayState.note;
+    const summary = $("#management-summary")?.value ?? managementDayState.summary;
+    const changed = note !== managementDayState.note || summary !== managementDayState.summary;
+    if (changed) {
+      managementDayState.note = note;
+      managementDayState.summary = summary;
+    }
+    if (changed || managementSaveDebounceTimer || (managementDayState.pendingSync && !managementDayState.conflict)) await saveManagementDay();
+    const key = managementStorageKey(managementDayState.projectId, managementDayState.date);
+    const queued = managementSaveQueues.get(key);
+    if (queued) await queued.catch(() => {});
+  }
+
+  if (switchSequence !== managementProjectSwitchSequence) return;
+  selectedManagementProjectId = project.id;
+  const date = managementDayState.projectId === project.id && managementDayState.date
+    ? managementDayState.date
+    : (readManagementSelectedDate(project.id) || today());
+  managementDayState = readManagementDay(project.id, date);
+  writeManagementSelectedDate(project.id, date);
+  persistPageState();
+  showPage("management-project-detail");
+}
+async function renderManagementProjectDetail() {
+  const loadSequence = ++managementDayLoadSequence;
+  const project = projectById(selectedManagementProjectId);
+  if (!project) {
+    managementDayLoadSequence++;
+    selectedManagementProjectId = null;
+    showPage("management");
+    return;
+  }
+
+  const archived = Boolean(project.archived_at);
+  managementProjectStatusVerified = !archived && !backendProjectIds.has(project.id);
+  setManagementReadOnly(archived || !managementProjectStatusVerified,
+    archived ? "该项目已归档，项目管理记录仅供查看。" : "");
+
+  // Active projects must be verified before editing. An archived project is
+  // intentionally kept on this page and is only allowed to read its history.
+  if (backendProjectIds.has(project.id) && !archived) {
+    try {
+      const freshProject = await window.LifeFlowApi.getProject(project.id);
+      if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== project.id) return;
+      if (!freshProject) throw new Error("项目不存在");
+      Object.assign(project, freshProject);
+      if (freshProject.archived_at) {
+        managementProjectStatusVerified = false;
+        setManagementReadOnly(true, "该项目已归档，项目管理记录仅供查看。");
+      } else if (!freshProject.management_id) {
+        managementProjectStatusVerified = false;
+        setManagementReadOnly(true, "这个项目尚未建立管理页面关联，当前内容仅显示本地缓存，暂时不能编辑或同步。请先修复项目的 management_id。");
+      } else {
+        managementProjectStatusVerified = true;
+        setManagementReadOnly(false);
+      }
+    } catch (error) {
+      console.warn("刷新项目管理状态失败，管理页进入只读模式：", error);
+      managementProjectStatusVerified = false;
+      setManagementReadOnly(true, "项目状态暂时无法验证。当前显示本地缓存，已暂停编辑和同步；联网后重新打开即可恢复。");
+    }
+  }
+
+  const isArchived = Boolean(project.archived_at);
+  if (isArchived) {
+    managementProjectStatusVerified = false;
+    setManagementReadOnly(true, "该项目已归档，项目管理记录仅供查看。");
+  }
+  const date = managementDayState.projectId === project.id && managementDayState.date
+    ? managementDayState.date
+    : (readManagementSelectedDate(project.id) || today());
+  managementDayState = readManagementDay(project.id, date);
+  managementConflictDraft = managementDayState.conflict ? {...managementDayState, entries:[...managementDayState.entries]} : null;
+  writeManagementSelectedDate(project.id, date);
+  $("#management-detail-project-name").textContent = project.name;
+  $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  const syncHint = document.querySelector("#management-sync-hint");
+  if (syncHint) syncHint.textContent = isArchived
+    ? "该项目已归档 · 档案室只读"
+    : managementDayState.conflict ? "这一天存在尚未处理的编辑冲突。你的本地草稿已保留。" : "";
+  if (project.management_id && backendProjectIds.has(project.id)) {
+    try {
+      const remote = await window.LifeFlowApi.getManagementDay(project.management_id, project.id, date);
+      if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== project.id || managementDayState.date !== date) return;
+      if (isArchived) {
+        // The archived view is a historical reader: server records are
+        // authoritative and local unsynced drafts must never be replayed.
+        managementDayState = remote
+          ? {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null}
+          : {projectId:project.id,date,note:"",entries:[],summary:"",pendingSync:false,remoteUpdatedAt:null};
+        managementConflictDraft = null;
+        localStorage.setItem(managementStorageKey(project.id,date),JSON.stringify(managementDayState));
+      } else if (managementDayState.conflict) {
+        managementConflictDraft = {...managementDayState, entries:[...managementDayState.entries]};
+        if (syncHint) renderManagementConflictActions();
+      } else if (managementDayState.pendingSync) {
+        await saveManagementDay();
+      } else if (remote) {
+        managementDayState = {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null};
+        localStorage.setItem(managementStorageKey(project.id,date),JSON.stringify(managementDayState));
+      } else if (managementDayHasContent(managementDayState)) {
+        managementDayState.pendingSync = true;
+        await saveManagementDay();
+      }
+    } catch(error) {
+      console.error("读取项目管理记录失败：",error);
+      if (loadSequence === managementDayLoadSequence && syncHint && selectedManagementProjectId === project.id && managementDayState.date === date) {
+        syncHint.textContent = isArchived ? "历史记录读取失败，当前显示本地缓存内容。" : "读取失败，当前显示本地缓存内容。";
+      }
+    }
+  }
+  managementCalendarMonth = date.slice(0, 7);
+  await loadManagementCalendarDates(project);
+  if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== project.id || managementDayState.date !== date) return;
+  $("#management-note").value = managementDayState.note;
+  $("#management-summary").value = managementDayState.summary;
+  renderManagementEntries();
+  renderManagementCalendar();
+}
+$("#management-detail-project-name").addEventListener("click", () => {
+  if (!selectedManagementProjectId) return;
+  selectedProjectId = selectedManagementProjectId;
+  projectDetailReturnPage = "management-project-detail";
+  showPage("project-detail");
+});
+async function selectManagementDate(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  const loadSequence = ++managementDayLoadSequence;
+  await saveManagementDay();
+  if (loadSequence !== managementDayLoadSequence) return;
+  const projectId = selectedManagementProjectId;
+  const project = projectById(projectId);
+  managementDayState = readManagementDay(projectId, date);
+  managementConflictDraft = managementDayState.conflict ? {...managementDayState, entries:[...managementDayState.entries]} : null;
+  writeManagementSelectedDate(projectId, date);
+  persistPageState();
+  if (history.state?.lifeflowPage) history.replaceState(capturePageState(), "", location.href);
+  if (project?.management_id && backendProjectIds.has(projectId)) {
+    try {
+      const remote = await window.LifeFlowApi.getManagementDay(project.management_id,projectId,date);
+      if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== projectId || managementDayState.date !== date) return;
+      if (project.archived_at) {
+        managementDayState = remote
+          ? {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null}
+          : {projectId,date,note:"",entries:[],summary:"",pendingSync:false,remoteUpdatedAt:null};
+        managementConflictDraft = null;
+        localStorage.setItem(managementStorageKey(projectId,date),JSON.stringify(managementDayState));
+      } else if (managementDayState.conflict) {
+        managementConflictDraft = {...managementDayState, entries:[...managementDayState.entries]};
+        const conflictHint = document.querySelector("#management-sync-hint");
+        if (conflictHint) { conflictHint.textContent = "这一天存在尚未处理的编辑冲突。你的本地草稿已保留。"; renderManagementConflictActions(); }
+      } else if (managementDayState.pendingSync) {
+        await saveManagementDay();
+      } else if (remote) {
+        managementDayState = {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null};
+        localStorage.setItem(managementStorageKey(projectId,date),JSON.stringify(managementDayState));
+      } else if (managementDayHasContent(managementDayState)) {
+        managementDayState.pendingSync = true;
+        await saveManagementDay();
+      }
+    } catch(error) {
+      console.error("读取项目管理记录失败：",error);
+      const hint = document.querySelector("#management-sync-hint");
+      if (loadSequence === managementDayLoadSequence && hint && selectedManagementProjectId === projectId && managementDayState.date === date) hint.textContent = "读取失败，当前显示本地缓存内容。";
+    }
+  }
+  const hint = document.querySelector("#management-sync-hint");
+  if (hint && selectedManagementProjectId === projectId && managementDayState.date === date && !hint.textContent.startsWith("读取失败") && !managementDayState.conflict) hint.textContent = "";
+  managementCalendarMonth = date.slice(0, 7);
+  $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  $("#management-note").value = managementDayState.note;
+  $("#management-summary").value = managementDayState.summary;
+  renderManagementEntries();
+  renderManagementCalendar();
+  $("#management-date-calendar").hidden = true;
+}
+function managementDatesWithContent(projectId) {
+  const prefix = `lifeflow-management:${projectId}:`, dates = new Set(managementCalendarDates);
+  try {
+    for (let i=0;i<localStorage.length;i++) {
+      const key=localStorage.key(i);
+      if (!key || !key.startsWith(prefix)) continue;
+      const value=JSON.parse(localStorage.getItem(key)||"null");
+      if (managementDayHasContent(value)) dates.add(key.slice(prefix.length));
+    }
+  } catch(error) { console.warn("读取日历日期失败：",error); }
+  return dates;
+}
+async function loadManagementCalendarDates(project) {
+  const sequence = ++managementCalendarRequestSequence;
+  managementCalendarDates = new Set();
+  if (!project?.management_id || !backendProjectIds.has(project.id)) {
+    if (project && backendProjectIds.has(project.id) && !project.management_id) {
+      setManagementReadOnly(true, "项目管理关联异常：缺少 management_id，日历历史暂时无法读取。请先修复项目关联。");
+    }
+    renderManagementCalendar();
+    return;
+  }
+  try {
+    const records = await window.LifeFlowApi.listManagementDays(project.management_id, project.id);
+    if (sequence !== managementCalendarRequestSequence || selectedManagementProjectId !== project.id) return;
+    managementCalendarDates = new Set(records
+      .filter(managementRecordHasContent)
+      .map(record => record.record_date)
+      .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)));
+    renderManagementCalendar();
+  } catch (error) {
+    if (sequence === managementCalendarRequestSequence && selectedManagementProjectId === project.id) {
+      console.error("读取项目管理历史日期失败：", error);
+      const hint = document.querySelector("#management-sync-hint");
+      if (hint) hint.textContent = "日历历史读取失败，当前标记可能不完整。请检查网络后重新打开项目管理页。";
+    }
+  }
+}
+function renderManagementCalendar() {
+  const title=$("#management-calendar-month"), days=$("#management-calendar-days");
+  if (!title || !days || !selectedManagementProjectId) return;
+  const [year,month]=managementCalendarMonth.split("-").map(Number);
+  title.textContent=new Date(year,month-1,1).toLocaleDateString("zh-CN",{year:"numeric",month:"long"});
+  const offset=new Date(year,month-1,1).getDay(), count=new Date(year,month,0).getDate();
+  const content=managementDatesWithContent(selectedManagementProjectId), selected=managementDayState.date, cells=[];
+  for(let i=0;i<offset;i++) cells.push('<span class="management-calendar-blank" aria-hidden="true"></span>');
+  for(let day=1;day<=count;day++){
+    const date=`${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+    const has=content.has(date);
+    cells.push(`<button type="button" class="management-calendar-day${date===selected?" is-selected":""}${date===today()?" is-today":""}${has?" has-content":""}" data-management-date="${date}" aria-label="${date}${has?"，有内容":""}" aria-pressed="${date===selected}">${day}<i aria-hidden="true"></i></button>`);
+  }
+  days.innerHTML=cells.join("");
+}
+function renderManagementEntries() {
+  const container = $("#management-entry-list");
+  if (!container) return;
+  container.innerHTML = managementDayState.entries.length
+    ? managementDayState.entries.map((entry, index) => `<div class="management-entry"><span aria-hidden="true">*</span><span>${escapeHtml(entry)}</span><button type="button" data-remove-management-entry="${index}" aria-label="删除条目" ${managementProjectStatusVerified ? "" : "disabled"}>×</button></div>`).join("")
+    : '<p class="management-entry-empty">还没有条目。</p>';
+}
+function addManagementEntry(value) {
+  if (!managementProjectStatusVerified) return;
+  const entry = value.trim().replace(/^\*\s*/, "");
+  if (!entry) return;
+  managementDayState.entries.push(entry);
+  saveManagementDay();
+  renderManagementEntries();
+}
 function renderProjects() {
   const activeProjects = projects.filter(project => !project.archived_at);
   $("#all-projects").innerHTML = activeProjects.length ? activeProjects.map(project => {
@@ -342,17 +1044,31 @@ async function loadProjectsFromApi() {
     backendProjectIds=new Set(rows.map(project=>project.id));
     projects.splice(0,projects.length,...rows.map(row=>{
       const old=previous.get(row.id)||{};
-      return {...row,tone:old.tone||"green",symbol:old.symbol||"◈",tags:row.tags||[],
+      return {...withProjectAppearance(row),tags:row.tags||[],
         outline_versions:old.outline_versions||[{version:1,content:row.outline||"",created_at:row.created_at}],
         current_outline_version:old.current_outline_version||1,selected_outline_version:old.selected_outline_version||1};
     }));
     renderProjects();
+    if(currentPage==="management")renderManagement();
     if(currentPage==="archive")renderArchive();
     if(currentPage==="review"||currentPage==="marks")renderReview();
+    if(currentPage==="project-detail" && selectedProjectId) {
+      if(projectById(selectedProjectId)) {
+        renderProjectDetail();
+        loadProjectDetailFromApi(selectedProjectId);
+      } else {
+        showPage("projects");
+      }
+    }
   }catch(error){
     if(sequence!==projectListRequestSequence)return;
     console.error("读取项目失败：",error);
-    container.innerHTML=`<div class="empty-state"><strong>暂时无法读取项目</strong><p>${escapeHtml(error.message||"请确认 API 服务已启动。")}</p><button type="button" class="secondary-button" data-retry-projects>重新连接</button></div>`;
+    const message=`<div class="empty-state"><strong>暂时无法读取项目</strong><p>${escapeHtml(error.message||"请确认 API 服务已启动。")}</p><button type="button" class="secondary-button" data-retry-projects>重新连接</button></div>`;
+    if (container) container.innerHTML=message;
+    if (currentPage === "management") {
+      const managementContainer=$("#management-project-list");
+      if (managementContainer) managementContainer.innerHTML=message;
+    }
   }
 }
 async function loadProjectDetailFromApi(projectId){
@@ -369,7 +1085,7 @@ async function loadProjectDetailFromApi(projectId){
     const old=projectById(projectId)||{};
     const outlineVersions=outlineRows.map(row=>({version:row.version,content:row.content,created_at:row.created_at,updated_at:row.updated_at}));
     const currentVersion=outlineVersions.reduce((max,row)=>Math.max(max,row.version),1);
-    const mapped={...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:project.tags||[],
+    const mapped={...withProjectAppearance(project),tags:project.tags||[],
       outline_versions:outlineVersions,
       current_outline_version:currentVersion,
       selected_outline_version:Math.min(old.selected_outline_version||currentVersion,currentVersion)};
@@ -435,24 +1151,49 @@ function renderProjectCalendar(rows) {
   const firstDay = new Date(year, month - 1, 1);
   const offset = (firstDay.getDay() + 6) % 7;
   const daysInMonth = new Date(year, month, 0).getDate();
-  const datesWithRecords = new Set(rows.filter(a => a.start_at).map(a => a.start_at.slice(0, 10)));
+  const dailyMilliseconds = new Map();
+  const datesWithRecords = new Set();
+
+  // rows are loaded from listActivitiesForProject(), so calendar totals use
+  // the latest project activities returned by the backend.
+  rows.forEach(activity => {
+    if (!activity.start_at) return;
+    const start = new Date(activity.start_at);
+    if (Number.isNaN(start.getTime())) return;
+    const date = localDateString(start);
+    datesWithRecords.add(date);
+    if (!activity.end_at) return;
+    const end = new Date(activity.end_at);
+    const duration = end.getTime() - start.getTime();
+    if (!Number.isFinite(duration) || duration <= 0) return;
+    dailyMilliseconds.set(date, (dailyMilliseconds.get(date) || 0) + duration);
+  });
+  const dailyMinutes = new Map([...dailyMilliseconds].map(([date, milliseconds]) => [date, Math.round(milliseconds / 60000)]));
   const cells = [];
   for (let i = 0; i < offset; i++) cells.push('<span class="project-calendar-blank" aria-hidden="true"></span>');
   for (let day = 1; day <= daysInMonth; day++) {
-    const date = `${projectCalendarMonth}-${String(day).padStart(2, "0")}`;
+    const date = projectCalendarMonth + "-" + String(day).padStart(2, "0");
     const hasRecords = datesWithRecords.has(date);
     const selected = date === projectCalendarSelectedDate;
-    cells.push(`<button type="button" class="project-calendar-day${hasRecords ? " has-records" : ""}${selected ? " is-selected" : ""}" data-project-calendar-date="${date}" aria-pressed="${selected}" aria-label="${date}${hasRecords ? "，有活动记录" : ""}">${day}</button>`);
+    const total = dailyMinutes.get(date) || 0;
+    const duration = Math.floor(total / 60) + "h" + String(total % 60).padStart(2, "0") + "min";
+    cells.push('<button type="button" class="project-calendar-day' + (hasRecords ? ' has-records' : '') + (selected ? ' is-selected' : '') + '" data-project-calendar-date="' + date + '" aria-pressed="' + selected + '" aria-label="' + date + (hasRecords ? ', 有活动记录，当日总时长' + duration : '') + '"><span class="project-calendar-day-number">' + day + '</span>' + (hasRecords ? '<span class="project-calendar-day-duration">' + duration + '</span>' : '') + '</button>');
   }
   return cells.join("");
 }
 function ensureProjectOutlineVersions(project){if(!Array.isArray(project.outline_versions)||!project.outline_versions.length){project.outline_versions=[{version:1,content:project.outline||"",created_at:new Date().toISOString()}];project.current_outline_version=1;}if(!project.current_outline_version)project.current_outline_version=Math.max(...project.outline_versions.map(v=>Number(v.version)||1));const current=project.outline_versions.find(v=>v.version===project.current_outline_version);if(current)project.outline=current.content;return project.outline_versions.slice().sort((a,b)=>b.version-a.version);}
 function selectedOutlineVersion(project){const versions=ensureProjectOutlineVersions(project);return versions.find(v=>v.version===project.current_outline_version)||versions[0];}
 function renderProjectDetail(){
- const project=projectById(selectedProjectId);if(!project){showPage("projects");return;}
+ const project=projectById(selectedProjectId);if(!project){
+  const content=$("#project-detail-content");
+  if(content)content.innerHTML='<div class="empty-state"><strong>正在读取项目…</strong><p>请稍候。</p></div>';
+  return;
+ }
  const archived=Boolean(project.archived_at);
+ const managementLink=$("#project-management-link");
+ if(managementLink)managementLink.hidden=!project.management_id;
  const backButton=$("#page-project-detail .detail-back-row .back-button");
- if(backButton){backButton.textContent=archived?"← 返回归档":"← 所有项目";backButton.dataset.page=archived?"archive":"projects";}
+ if(backButton){const returnPage=archived?"archive":projectDetailReturnPage;backButton.textContent=archived?"← 返回归档":returnPage==="management-project-detail"?"← 返回项目管理":"← 所有项目";backButton.dataset.page=returnPage;}
  const versions=ensureProjectOutlineVersions(project),currentVersion=selectedOutlineVersion(project),displayedVersion=versions.find(v=>v.version===project.selected_outline_version)||currentVersion,isCurrent=displayedVersion.version===currentVersion.version;
  const rows=activities.filter(a=>a.project_id===project.id).sort((a,b)=>(b.start_at||"").localeCompare(a.start_at||""));
  const datedRows=rows.filter(a=>a.start_at&&/^\d{4}-\d{2}-\d{2}/.test(a.start_at));
@@ -482,7 +1223,7 @@ function renderProjectDetail(){
  const trajectoryDetails=selectedTrajectoryDay?`<div class="project-trajectory-details"><div class="project-trajectory-details-heading"><strong>${selectedTrajectoryDay.date.replace(/^(\\d{4})-(\\d{2})-(\\d{2})$/,"$1年$2月$3日")}</strong><button type="button" class="project-trajectory-close" data-trajectory-close aria-label="收起详情">×</button></div><div class="project-trajectory-detail-items">${selectedTrajectoryDay.activities.map(activity=>`<button type="button" class="project-trajectory-detail-item" data-activity="${escapeHtml(activity.id)}"><i class="trajectory-activity-dot"></i><span><strong>${escapeHtml(activity.title)}</strong><small>活动记录 · ${timeText(activity.start_at)}</small></span><b>↗</b></button>`).join("")}${selectedTrajectoryDay.marks.map(mark=>`<button type="button" class="project-trajectory-detail-item is-mark" data-mark="${escapeHtml(mark.id)}"><i class="trajectory-mark-diamond"></i><span><strong>${escapeHtml(mark.title)}</strong><small>重要节点</small></span><b>↗</b></button>`).join("")}</div></div>`:"";
  const trajectoryHtml=trajectoryDays.length?`<section class="project-trajectory-section"><div class="project-trajectory-rail"><div class="project-trajectory-origin"><span class="project-trajectory-origin-symbol">${escapeHtml(project.symbol||"◈")}</span><span><strong>${escapeHtml(project.name)}</strong><small>${firstTrajectoryDate} — ${lastTrajectoryDate}</small></span></div><div class="project-trajectory-scroll"><div class="project-trajectory-track" style="width:${trajectoryWidth}px"><i class="project-trajectory-line"></i>${trajectoryNodes}</div></div></div>${trajectoryDetails}</section>`:"";
  $("#project-detail-content").innerHTML=`
- <div class="detail-heading"><span class="project-symbol symbol-${project.tone}">${escapeHtml(project.symbol)}</span><div class="project-heading-editable"><div class="project-eyebrow-row"><p class="eyebrow">PROJECT</p><div class="project-detail-tags">${(project.tags||[]).map(id=>tags.find(t=>t.id===id)).filter(Boolean).map(t=>`<button type="button" class="tag-chip project-detail-tag-button" ${archived?"":`data-edit="project" data-id="${project.id}"`} aria-label="项目标签：${escapeHtml(t.name)}">${escapeHtml(t.name)}</button>`).join("")||`<button type="button" class="tag-chip project-detail-tag-button project-detail-tag-empty" ${archived?"":`data-edit="project" data-id="${project.id}"`}>${archived?"无标签":"添加标签"}</button>`}</div></div><h1 ${archived?"":`data-inline-edit="project" data-id="${project.id}" data-field="name"`}>${escapeHtml(project.name)}</h1><p class="subheading" ${archived?"":`data-inline-edit="project" data-id="${project.id}" data-field="description"`}>${escapeHtml(project.description||"尚未补充项目描述")}</p></div>${archived?`<span class="archive-readonly-label">档案室 · 只读</span>`:`<div class="detail-actions project-detail-actions"><div class="project-action-menu-wrap"><button type="button" class="primary-button project-action-menu-trigger" data-project-actions="${project.id}" aria-haspopup="true" aria-expanded="false">记录选项 <span aria-hidden="true">⌄</span></button></div></div>`}</div>
+ <div class="detail-heading"><div class="project-heading-editable"><div class="project-title-row"><h1 ${archived?"":`data-inline-edit="project" data-id="${project.id}" data-field="name"`}>${escapeHtml(project.name)}</h1><div class="project-detail-tags">${(project.tags||[]).map(id=>tags.find(t=>t.id===id)).filter(Boolean).map(t=>`<button type="button" class="tag-chip project-detail-tag-button" ${archived?"":`data-edit="project" data-id="${project.id}"`} aria-label="项目标签：${escapeHtml(t.name)}">${escapeHtml(t.name)}</button>`).join("")||`<button type="button" class="tag-chip project-detail-tag-button project-detail-tag-empty" ${archived?"":`data-edit="project" data-id="${project.id}"`}>${archived?"无标签":"添加标签"}</button>`}</div></div><p class="subheading" ${archived?"":`data-inline-edit="project" data-id="${project.id}" data-field="description"`}>${escapeHtml(project.description||"尚未补充项目描述")}</p></div>${archived?`<span class="archive-readonly-label">档案室 · 只读</span>`:`<div class="detail-actions project-detail-actions"><div class="project-action-menu-wrap"><button type="button" class="primary-button project-action-menu-trigger" data-project-actions="${project.id}" aria-haspopup="true" aria-expanded="false">记录选项</button></div></div>`}</div>
  <section class="project-outline project-outline-editable"><div class="project-outline-heading"><h2>项目脉络</h2><div class="outline-version-controls"><label class="outline-version-picker"><select ${archived?"disabled":""} data-outline-version aria-label="选择项目脉络版本">${versions.map(v=>`<option value="${v.version}" ${v.version===displayedVersion.version?"selected":""}>v${v.version}${v.version===currentVersion.version?" · 当前":""}</option>`).join("")}</select><span aria-hidden="true">▾</span></label>${archived?"":`<button type="button" class="secondary-button outline-create-version" data-create-outline-version>创建新版本</button>`}</div></div><button type="button" class="project-outline-preview markdown-content ${outlineLines>5?"is-collapsed":""}" ${archived?"":`data-open-outline`}>${renderMarkdown(outlineText)}</button><div class="project-outline-footer"><span>v${displayedVersion.version}${isCurrent?" · 当前版本":" · 历史存档"}</span></div></section>
  <div class="project-detail-columns"><section class="detail-section project-activity-section"><div class="section-heading"><h2>活动记录</h2></div><div class="project-calendar"><div class="project-calendar-header"><button type="button" data-project-calendar-prev aria-label="上个月">‹</button><button type="button" data-project-calendar-next aria-label="下个月">›</button><input class="project-calendar-date-picker" type="date" value="${projectCalendarSelectedDate}" aria-label="选择日期"></div><div class="project-calendar-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="project-calendar-grid">${renderProjectCalendar(rows)}</div></div><div class="project-calendar-records"><div class="project-calendar-selected-date"><span>${projectCalendarSelectedDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/,"$1年$2月$3日")}</span></div>${selectedDayRows.length?selectedDayRows.map(a=>`<button class="record-line" data-activity="${a.id}"><span class="record-line-date">${timeText(a.start_at)}${a.end_at?` – ${timeText(a.end_at)}`:""}</span><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(a.content||"")}</small></button>`).join(""):'<p class="empty-state">这一天还没有活动记录。</p>'}</div>${undatedRows.length?`<div class="project-calendar-undated"><span>未记录日期</span>${undatedRows.map(a=>`<button class="record-line" data-activity="${a.id}"><strong>${escapeHtml(a.title)}</strong></button>`).join("")}</div>`:""}</section><section class="detail-section"><div class="section-heading"><h2>重要节点</h2><span>${projectMarks.length}</span></div>${projectMarks.length?projectMarks.map(m=>`<button class="record-line mark-line" data-mark="${m.id}"><span class="record-line-date">${escapeHtml(m.marked_at||"日期未记录")}</span><strong>${escapeHtml(m.title)}</strong><small>查看节点 ↗</small></button>`).join(""):'<p class="empty-state">还没有主动标记的重要节点。</p>'}</section></div>${trajectoryHtml}`;
 }
@@ -513,9 +1254,14 @@ function renderActivityDetail() {
   const readOnly=archived;
   $("#activity-detail-content").innerHTML = `
     <div class="detail-heading"><div><p class="eyebrow">ACTIVITY</p><h1 ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="title"`}>${escapeHtml(activity.title)}</h1><p class="subheading">${escapeHtml(projectName(activity.project_id))}${archived?" · 已归档":""}</p></div>${readOnly?`<span class="archive-readonly-label">档案室 · 只读</span>`:`<div class="detail-actions"><button class="icon-action danger" data-delete-direct="activity" data-id="${activity.id}" aria-label="删除活动" title="移入回收站"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button></div>`}</div>
-    <div class="activity-detail-meta"><div><span>日期</span><strong>${dateText(activity.start_at)}</strong></div><div><span>开始</span><strong>${timeText(activity.start_at)}</strong></div><div><span>结束</span><strong>${timeText(activity.end_at)}</strong></div>${readOnly?"":`<button class="secondary-button" data-edit="correction" data-id="${activity.id}">纠正归档记录</button>`}</div>
+    <div class="activity-detail-meta">
+      <div><span>日期</span>${readOnly?`<strong>${dateText(activity.start_at)}</strong>`:`<button type="button" class="activity-time-value" data-time-open="start_at">${dateText(activity.start_at)}</button>`}</div>
+      <div><span>开始</span>${readOnly?`<strong>${timeText(activity.start_at)}</strong>`:`<button type="button" class="activity-time-value" data-time-open="start_at">${timeText(activity.start_at)}</button>`}</div>
+      <div><span>结束</span>${readOnly?`<strong>${timeText(activity.end_at)}</strong>`:`<button type="button" class="activity-time-value" data-time-open="end_at">${timeText(activity.end_at)}</button>`}</div>
+      ${readOnly?"":`<div class="activity-time-editor" id="activity-time-editor" hidden><div class="activity-time-editor-fields"><label>日期<input id="activity-time-date" type="date"></label><label>时间<input id="activity-time-clock" type="time" step="60"></label></div><div class="activity-time-editor-actions"><button type="button" class="secondary-button" data-time-cancel>取消</button><button type="button" class="primary-button" data-time-save>保存</button></div></div>`}
+    </div>
     <section class="project-outline"><h2>活动内容</h2><p ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="content"`}>${escapeHtml(activity.content || "这段活动还没有补充内容。")}</p></section>
-    <section class="project-outline activity-note-section"><h2>Note</h2><p ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="note"`}>${escapeHtml(activity.note || "还没有添加 Note。")}</p>${readOnly?"":`<button type="button" class="secondary-button" data-edit="activity" data-id="${activity.id}">编辑活动记录</button>`}</section>
+    <section class="project-outline activity-note-section"><h2>Note</h2><p ${readOnly?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="note"`}>${escapeHtml(activity.note || "还没有添加 Note。")}</p></section>
     ${apiBacked?"":`<section class="project-outline reflection-section"><div class="editable-section-heading"><h2>我的心得</h2></div><p ${archived?"":`data-inline-edit="activity" data-id="${activity.id}" data-field="reflection"`}>${escapeHtml(activity.reflection || "这段经历有什么收获、疑问或新的想法？可以留在这里。")}</p></section>`}
 `;
   $("#activity-back").textContent = activityReturnPage === "project-detail" ? "← 返回项目" : activityReturnPage === "today" ? "← 返回当天" : "← 返回";
@@ -579,20 +1325,33 @@ function getActivityWeekMinutes(activity, start, end) {
   if (!Number.isFinite(activityStart.getTime()) || !Number.isFinite(activityEnd.getTime()) || activityEnd <= activityStart) return 0;
   return Math.max(0, Math.min(activityEnd.getTime(), end.getTime()) - Math.max(activityStart.getTime(), start.getTime())) / 60000;
 }
+function getIsoWeekInfo(date) {
+  const value=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+  value.setDate(value.getDate()+3-((value.getDay()+6)%7));
+  const year=value.getFullYear();
+  const firstThursday=new Date(year,0,4);
+  firstThursday.setDate(firstThursday.getDate()+3-((firstThursday.getDay()+6)%7));
+  const week=1+Math.round((value-firstThursday)/604800000);
+  return {year,week};
+}
+function getIsoWeekMonday(year,week) {
+  const jan4=new Date(year,0,4);
+  const monday=new Date(year,0,4-((jan4.getDay()+6)%7));
+  monday.setDate(monday.getDate()+(week-1)*7);
+  return monday;
+}
 function renderReviewWeek() {
   const {start,end,startKey,endKey}=getReviewWeekRange();
-  const dateOptions={month:"short",day:"numeric"};
-  $("#review-week-label").textContent=`${start.toLocaleDateString("zh-CN",dateOptions)} — ${new Date(end.getFullYear(),end.getMonth(),end.getDate()-1).toLocaleDateString("zh-CN",dateOptions)}`;
-  $("#review-week-picker").value=localDateString(start);
+  const isoWeek=getIsoWeekInfo(start);
+  $("#review-week-label").textContent=`${isoWeek.year}年第${isoWeek.week}周`;
+  $("#review-week-picker").value=`${isoWeek.year}-W${String(isoWeek.week).padStart(2,"0")}`;
   const totals=new Map();
-  const timedRows=[];
   activities.forEach(activity=>{
     const minutes=getActivityWeekMinutes(activity,start,end);
     if(minutes<=0)return;
     const project=projectById(activity.project_id);
     const key=activity.project_id;
     totals.set(key,(totals.get(key)||0)+minutes);
-    timedRows.push({activity,minutes,project});
   });
   const sorted=[...totals.entries()].sort((a,b)=>b[1]-a[1]);
   const totalMinutes=sorted.reduce((sum,row)=>sum+row[1],0);
@@ -632,7 +1391,7 @@ function renderReviewWeek() {
       const anchor=side==="right"?"start":"end";
       const direction=side==="right"?1:-1;
       const curve=`M ${item.x1.toFixed(1)} ${item.y1.toFixed(1)} C ${(item.x2+direction*8).toFixed(1)} ${(item.y2).toFixed(1)}, ${(endX-direction*12).toFixed(1)} ${y.toFixed(1)}, ${endX} ${y.toFixed(1)}`;
-      labels.push(`<path d="${curve}" fill="none" stroke="#AEB4BF" stroke-width="1" stroke-linecap="round" opacity=".58"/><text x="${textX}" y="${(y+4).toFixed(1)}" text-anchor="${anchor}" fill="currentColor" font-size="12" font-weight="600">${escapeHtml(projectName(item.projectId))} ${item.percent.toFixed(1)}%</text>`);
+      labels.push(`<path d="${curve}" fill="none" stroke="#BBD4E7" stroke-width="1" stroke-linecap="round" opacity=".58"/><text x="${textX}" y="${(y+4).toFixed(1)}" text-anchor="${anchor}" fill="currentColor" font-size="12" font-weight="600">${escapeHtml(projectName(item.projectId))} ${item.percent.toFixed(1)}%</text>`);
     });
   });
   const chartSvg=pieSegments.length
@@ -650,18 +1409,7 @@ function renderReviewWeek() {
       <span class="review-week-project-bottom"><small>${percent.toFixed(1)}%</small></span>
     </div>`;
   }).join(""):'<div class="review-day-empty">这一周还没有可统计的计时记录。</div>';
-  const visibleRows=timedRows.sort((a,b)=>new Date(a.activity.start_at)-new Date(b.activity.start_at));
-  $("#review-week-record-heading").textContent="本周活动";
-  $("#review-week-records").innerHTML=visibleRows.length?visibleRows.map(({activity,minutes})=>{
-    const startAt=new Date(activity.start_at);
-    const endAt=new Date(activity.end_at);
-    const sameDay=localDateString(startAt)===localDateString(endAt);
-    const dateLabel=startAt.toLocaleDateString("zh-CN",{month:"numeric",day:"numeric",weekday:"short"});
-    const timeLabel=sameDay?`${timeText(activity.start_at)} – ${timeText(activity.end_at)}`:`${dateLabel} ${timeText(activity.start_at)} 起`;
-    return `<button type="button" class="review-week-record" data-activity="${escapeHtml(activity.id)}">
-      <span class="review-week-record-date">${dateLabel}</span><span class="review-week-record-copy"><strong>${escapeHtml(activity.title)}</strong><small>${escapeHtml(projectName(activity.project_id))} · ${timeLabel}</small></span><span class="review-week-record-duration">${formatDuration(minutes)}</span>
-    </button>`;
-  }).join(""):'<div class="review-day-empty">这周没有完整记录起止时间的活动。</div>';
+
 }
 
 async function loadReviewDataFromApi(){
@@ -675,7 +1423,7 @@ async function loadReviewDataFromApi(){
     const backendIds=new Set(projectRows.map(project=>project.id));
     const mergedProjects=projectRows.map(project=>{
       const old=metadata.get(project.id)||{};
-      return {...old,...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:project.tags||[]};
+      return {...withProjectAppearance({...old,...project}),tags:project.tags||[]};
     });
     // The API is authoritative for durable records. Keep only UI-only project
     // presentation metadata; never retain stale browser-side record copies.
@@ -725,7 +1473,9 @@ function reviewActivityCounts(year) {
   const counts = new Map();
   activities.forEach(activity => {
     if (!activity.start_at) return;
-    const date = activity.start_at.slice(0,10);
+    const start = new Date(activity.start_at);
+    if (!Number.isFinite(start.getTime())) return;
+    const date = localDateString(start);
     if (date.startsWith(String(year))) counts.set(date, (counts.get(date) || 0) + 1);
   });
   return counts;
@@ -764,28 +1514,85 @@ function renderReviewCalendar() {
 }
 function renderReviewSelectedDay() {
   const date=reviewSelectedDate;
-  const rows=activities.filter(a=>a.start_at&&a.start_at.slice(0,10)===date).sort(sortActivities);
-  $("#review-selected-date").textContent=parseLocalDate(date).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
-  if(!rows.length){
-    $("#review-day-timeline").innerHTML='<div class="review-day-empty">这一天没有活动记录。</div>';
-    return;
-  }
-  $("#review-day-timeline").innerHTML=`<div class="review-day-track">${rows.map(activity=>{
-    const project=projectById(activity.project_id);
-    const tone=["green","orange","blue"].includes(project?.tone)?project.tone:"green";
-    const duration=activity.end_at?formatDuration((new Date(activity.end_at)-new Date(activity.start_at))/60000):"";
-    return `<article class="review-day-event tone-${tone}">
-      <div class="review-day-time"><strong>${timeText(activity.start_at)}</strong><span>${activity.end_at?timeText(activity.end_at):"进行中"}</span></div>
-      <div class="review-day-marker"></div>
-      <button type="button" class="review-day-card" data-activity="${escapeHtml(activity.id)}">
-        <div class="review-day-card-heading"><strong>${escapeHtml(activity.title)}</strong><span>↗</span></div>
-        ${activity.content?`<p>${escapeHtml(activity.content)}</p>`:""}
-        <div class="review-day-meta"><span>${escapeHtml(projectName(activity.project_id))}</span>${duration?`<span>· ${duration}</span>`:""}</div>
-      </button>
-    </article>`;
-  }).join("")}</div>`;
-}
+  const dayStart=parseLocalDate(date);
+  const dayStartMs=dayStart.getTime();
+  const dayEndMs=new Date(dayStart.getFullYear(),dayStart.getMonth(),dayStart.getDate()+1).getTime();
+  const now=Date.now();
+  const dayActivities=activities.map(activity=>{
+    if(!activity.start_at)return null;
+    const startMs=new Date(activity.start_at).getTime();
+    const endMs=activity.end_at?new Date(activity.end_at).getTime():(date===today()?now:startMs);
+    if(!Number.isFinite(startMs)||!Number.isFinite(endMs)||endMs<=startMs)return null;
+    const clippedStart=Math.max(startMs,dayStartMs);
+    const clippedEnd=Math.min(endMs,dayEndMs);
+    return clippedEnd>clippedStart?{activity,start:clippedStart,end:clippedEnd,minutes:(clippedEnd-clippedStart)/60000}:null;
+  }).filter(Boolean).sort((a,b)=>a.start-b.start);
 
+  $("#review-selected-date-label").textContent=dayStart.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  $("#review-selected-date-picker").value=date;
+
+  // The curve measures overall occupied time, merging overlaps across projects.
+  const merged=[];
+  dayActivities.forEach(({start,end})=>{
+    const last=merged[merged.length-1];
+    if(last&&start<=last[1])last[1]=Math.max(last[1],end);
+    else merged.push([start,end]);
+  });
+  const slotMinutes=30,slotMs=slotMinutes*60000,totalSlots=48;
+  const ratios=Array.from({length:totalSlots},(_,index)=>{
+    const from=dayStartMs+index*slotMs,to=from+slotMs;
+    const occupied=merged.reduce((sum,[start,end])=>sum+Math.max(0,Math.min(end,to)-Math.max(start,from)),0);
+    return Math.min(100,occupied/slotMs*100);
+  });
+  const totalOccupiedMinutes=Math.round(merged.reduce((sum,[start,end])=>sum+end-start,0)/60000);
+  const width=760,height=270,left=48,right=18,top=18,bottom=42;
+  const plotWidth=width-left-right,plotHeight=height-top-bottom;
+  const x=index=>left+(index/(totalSlots-1))*plotWidth;
+  const y=value=>top+(1-value/100)*plotHeight;
+  const points=ratios.map((value,index)=>[x(index),y(value)]);
+  const linePath=points.map(([px,py],index)=>index===0?`M ${px.toFixed(2)} ${py.toFixed(2)}`:`L ${px.toFixed(2)} ${py.toFixed(2)}`).join(" ");
+  const areaPath=`${linePath} L ${x(totalSlots-1).toFixed(2)} ${y(0).toFixed(2)} L ${x(0).toFixed(2)} ${y(0).toFixed(2)} Z`;
+  const yGrid=[0,25,50,75,100].map(value=>{
+    const py=y(value);
+    return `<g><line x1="${left}" y1="${py}" x2="${width-right}" y2="${py}" class="review-curve-gridline"/><text x="${left-10}" y="${py+4}" text-anchor="end" class="review-curve-axis-label">${value}%</text></g>`;
+  }).join("");
+  const xLabels=[0,12,24,36,47].map((index,i)=>{
+    const labels=["00:00","06:00","12:00","18:00","24:00"];
+    return `<text x="${i===4?width-right:x(index)}" y="${height-12}" text-anchor="${i===0?"start":i===4?"end":"middle"}" class="review-curve-axis-label">${labels[i]}</text>`;
+  }).join("");
+  const dots=points.map(([px,py],index)=>`<circle cx="${px}" cy="${py}" r="2.4" class="review-curve-point"><title>${String(Math.floor(index/2)).padStart(2,"0")}:${index%2?"30":"00"} · ${ratios[index].toFixed(0)}%</title></circle>`).join("");
+
+  // Daily project summary uses the same horizontal-bar treatment as the weekly breakdown.
+  const projectTotals=new Map();
+  dayActivities.forEach(({activity,minutes})=>{
+    const key=activity.project_id||"__unassigned__";
+    projectTotals.set(key,(projectTotals.get(key)||0)+minutes);
+  });
+  const sortedProjects=[...projectTotals.entries()].sort((a,b)=>b[1]-a[1]);
+  const dailyProjectTotal=sortedProjects.reduce((sum,[,minutes])=>sum+minutes,0);
+  const palette=["#C6EAE5","#D7DDF4","#EAF6E8","#BBD4E7","#D9D5F0","#C4E7F2","#F3E5F5","#FBE9E7","#F4F6DF","#C6E2D4","#D4D9EB","#EEF5F0","#F0FBF8"];
+  const projectSummary=sortedProjects.length?sortedProjects.map(([projectId,minutes],index)=>{
+    const project=projectId==="__unassigned__"?null:projectById(projectId);
+    const color=palette[index%palette.length];
+    const percent=dailyProjectTotal?minutes/dailyProjectTotal*100:0;
+    const widthPercent=percent;
+    return `<div class="review-day-project">
+      <div class="review-day-project-top"><strong><i style="background:${color}"></i>${escapeHtml(project?.name||"未归属项目")}</strong><span>${formatDuration(Math.round(minutes))}</span></div>
+      <div class="review-day-project-track"><i style="width:${widthPercent.toFixed(2)}%;background:${color}"></i></div>
+      <div class="review-day-project-bottom"><small>${percent.toFixed(1)}% · 占当天项目记录时长</small></div>
+    </div>`;
+  }).join(""):'<div class="review-day-empty">这一天还没有项目活动记录。</div>';
+
+  $("#review-day-timeline").innerHTML=`
+    <div class="review-curve-summary"><strong>${formatDuration(totalOccupiedMinutes)}</strong><span>当天实际学习时长（重叠时段不重复计算）</span></div>
+    ${dayActivities.length?`<svg class="review-curve-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="一天中每半小时的学习时段占比曲线，纵轴为该半小时内有学习记录的时间比例">
+      ${yGrid}<path d="${areaPath}" class="review-curve-area"/><path d="${linePath}" class="review-curve-line"/>${dots}${xLabels}
+    </svg><div class="review-curve-caption">每个点代表一个半小时区间；100% 表示这半小时都有学习记录。</div>`:'<div class="review-day-empty">这一天还没有学习时段。</div>'}
+    <section class="review-day-project-summary">
+      <div class="review-day-project-heading"><strong>每日项目汇总</strong><span>按项目统计记录时长</span></div>
+      <div class="review-day-projects">${projectSummary}</div>
+    </section>`;
+}
 
 function beginInlineEdit(el,event){
  if(el.isContentEditable || isArchivedProject(el.dataset.id))return;
@@ -830,6 +1637,66 @@ async function finishInlineEdit(el,save=true){
  el.contentEditable="false";el.removeAttribute("role");el.removeAttribute("aria-multiline");el.classList.remove("is-inline-editing");delete el.dataset.originalValue;
  if(save)showPage(currentPage);else el.textContent=String(item?.[field]||"");
 }
+$("#management-note").addEventListener("input", event => {
+  if (!managementProjectStatusVerified) return;
+  managementDayState.note = event.target.value;
+  cacheManagementDayDraft();
+  scheduleManagementDaySave();
+  renderManagementCalendar();
+});
+$("#management-summary").addEventListener("input", event => {
+  if (!managementProjectStatusVerified) return;
+  managementDayState.summary = event.target.value;
+  cacheManagementDayDraft();
+  scheduleManagementDaySave();
+  renderManagementCalendar();
+});
+$("#management-date-label").addEventListener("click", () => {
+  const calendar = $("#management-date-calendar");
+  calendar.hidden = !calendar.hidden;
+  if (!calendar.hidden) renderManagementCalendar();
+});
+document.addEventListener("click", event => {
+  const wrapper = event.target.closest(".management-date-control");
+  if (!wrapper) $("#management-date-calendar").hidden = true;
+});
+$("#management-calendar-prev").addEventListener("click", () => { const [y,m]=managementCalendarMonth.split("-").map(Number); const d=new Date(y,m-2,1); managementCalendarMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; renderManagementCalendar(); });
+$("#management-calendar-next").addEventListener("click", () => { const [y,m]=managementCalendarMonth.split("-").map(Number); const d=new Date(y,m,1); managementCalendarMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; renderManagementCalendar(); });
+$("#management-calendar-days").addEventListener("click", event => { const button=event.target.closest("[data-management-date]"); if(button) selectManagementDate(button.dataset.managementDate); });
+$("#management-entry-list").addEventListener("click", event => { const button=event.target.closest("[data-remove-management-entry]"); if(!button || !managementProjectStatusVerified)return; managementDayState.entries.splice(Number(button.dataset.removeManagementEntry),1); saveManagementDay(); renderManagementEntries(); renderManagementCalendar(); });
+$("#management-entry-form").addEventListener("submit", event => {
+  event.preventDefault();
+  if (!managementProjectStatusVerified) return;
+  const input = $("#management-entry-input");
+  addManagementEntry(input.value);
+  input.value = "";
+  input.focus();
+});
+let editingActivityTimeField = "start_at";
+function openActivityTimeEditor(field){
+ const item=activityById(selectedActivityId),panel=$("#activity-time-editor");if(!item||!panel)return;
+ editingActivityTimeField=field;const value=item[field]?new Date(item[field]):new Date();
+ $("#activity-time-date").value=[value.getFullYear(),String(value.getMonth()+1).padStart(2,"0"),String(value.getDate()).padStart(2,"0")].join("-");
+ $("#activity-time-clock").value=String(value.getHours()).padStart(2,"0")+":"+String(value.getMinutes()).padStart(2,"0");panel.hidden=false;
+}
+document.addEventListener("click",async event=>{
+ const trigger=event.target.closest("[data-time-open]");
+ if(trigger){event.preventDefault();openActivityTimeEditor(trigger.dataset.timeOpen);return;}
+ if(event.target.closest("[data-time-cancel]")){$("#activity-time-editor").hidden=true;return;}
+ if(!event.target.closest("[data-time-save]"))return;
+ const item=activityById(selectedActivityId);if(!item)return;
+ const date=$("#activity-time-date").value,clock=$("#activity-time-clock").value;
+ if(!date||!clock){alert("请选择完整的日期和时间");return;}
+ const chosen=new Date(date+"T"+clock+":00");if(Number.isNaN(chosen.getTime())){alert("日期或时间无效");return;}
+ const start=editingActivityTimeField==="start_at"?chosen:new Date(item.start_at);
+ const end=editingActivityTimeField==="end_at"?chosen:(item.end_at?new Date(item.end_at):null);
+ if(start&&end&&end<start){alert("结束时间不能早于开始时间");return;}
+ if(!(backendProjectIds.has(item.project_id)||timelineActivities.some(row=>row.id===item.id))){alert("这条活动尚未从后端加载，无法保存。");return;}
+ const saveButton=event.target.closest("[data-time-save]");saveButton.disabled=true;
+ try{const updated=await window.LifeFlowApi.updateActivity(item.id,{title:item.title,content:item.content||null,note:item.note||null,start_at:start.toISOString(),end_at:end?end.toISOString():null});
+ Object.assign(item,updated);timelineActivities=timelineActivities.map(row=>row.id===item.id?updated:row);$("#activity-time-editor").hidden=true;renderActivityDetail();
+ }catch(error){alert(error.message||"时间保存失败");}finally{saveButton.disabled=false;}
+});
 document.addEventListener("click",event=>{const el=event.target.closest("[data-inline-edit]");if(el&&!el.isContentEditable)beginInlineEdit(el,event);});
 document.addEventListener("keydown",event=>{const el=event.target.closest?.("[data-inline-edit][contenteditable=true]");if(!el)return;if(event.key==="Escape"){event.preventDefault();finishInlineEdit(el,false);}else if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();finishInlineEdit(el,true);}});
 document.addEventListener("focusout",event=>{const el=event.target.closest?.("[data-inline-edit][contenteditable=true]");if(el)finishInlineEdit(el,true);});
@@ -934,7 +1801,7 @@ async function loadDeletedActivitiesFromApi(){
   const previous=new Map(projects.map(project=>[project.id,project]));
   projects.splice(0,projects.length,...projectRows.map(project=>{
     const old=previous.get(project.id)||{};
-    return {...old,...project,tone:old.tone||"green",symbol:old.symbol||"◈",tags:project.tags||[]};
+    return {...withProjectAppearance({...old,...project}),tags:project.tags||[]};
   }));
   backendProjectIds=new Set(projectRows.map(project=>project.id));
   backendActivityTrash=activityRows;backendMarkTrash=markRows;renderTrash();
@@ -971,6 +1838,14 @@ function showProjectActionsMenu(projectId,trigger){
  menu.innerHTML=`${addItem}${archiveItem}`;
  const rect=trigger.getBoundingClientRect();menu.hidden=false;menu.classList.add("project-actions-menu");menu.style.left=Math.min(rect.right-190,innerWidth-206)+"px";menu.style.top=Math.min(rect.bottom+7,innerHeight-150)+"px";trigger.setAttribute("aria-expanded","true");
 }
+// Handle project action trigger before page-level bubbling handlers.
+document.addEventListener("click",event=>{
+ const target=event.target instanceof Element?event.target:null;
+ const trigger=target?.closest("[data-project-actions]");
+ if(!trigger)return;
+ event.preventDefault();event.stopPropagation();
+ showProjectActionsMenu(trigger.dataset.projectActions,trigger);
+},true);
 function showItemMenu(type,id,x,y){
  const menu=$("#item-menu");menu.classList.remove("project-actions-menu");menu.innerHTML=`<button data-menu-edit="${type}" data-id="${id}">✎　编辑可修改内容</button>${type==="project"?"":`<button class="danger" data-menu-delete="${type}" data-id="${id}">⌫　移入回收站</button>`}`;
  menu.hidden=false;menu.style.left=Math.min(x,innerWidth-210)+"px";menu.style.top=Math.min(y,innerHeight-100)+"px";
@@ -986,8 +1861,26 @@ document.addEventListener("contextmenu",e=>{
  if(owner?.archived_at)return;
  e.preventDefault();showItemMenu(type,id,e.clientX,e.clientY);
 });
+// Bind directly to the timeline button. This avoids interference from document-level delegated handlers.
+const timelineRecordTrigger=$("#timeline-record-trigger");
+const timelineRecordOptions=$("#timeline-record-options");
+if(timelineRecordTrigger&&timelineRecordOptions){
+ timelineRecordTrigger.addEventListener("click",event=>{
+  event.preventDefault();event.stopPropagation();
+  const willOpen=timelineRecordOptions.hidden;
+  timelineRecordOptions.hidden=!willOpen;
+  timelineRecordTrigger.setAttribute("aria-expanded",String(willOpen));
+ });
+ document.addEventListener("click",event=>{
+  if(event.target instanceof Element&&event.target.closest("#timeline-record-menu"))return;
+  timelineRecordOptions.hidden=true;
+  timelineRecordTrigger.setAttribute("aria-expanded","false");
+ });
+ document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"){timelineRecordOptions.hidden=true;timelineRecordTrigger.setAttribute("aria-expanded","false");}
+ });
+}
 document.addEventListener("click",e=>{
- const projectActions=e.target.closest("[data-project-actions]");if(projectActions){e.stopPropagation();showProjectActionsMenu(projectActions.dataset.projectActions,projectActions);return;}
  const archiveButton=e.target.closest("[data-archive-project]");
  if(archiveButton){
   const project=projectById(archiveButton.dataset.archiveProject);if(!project)return;
@@ -1144,21 +2037,34 @@ function openDialog(type, projectId = null, activityId = null) {
   $("#note-field").hidden = !isActivity;
   $("#time-fields").hidden = !isActivity;
   $("#mark-date-field").hidden = !isMark;
+  $("#mark-time-field").hidden = !isMark;
   $("#record-project").required = isActivity || isMark;
-  const availableProjects = (isActivity ? timelineProjects : projects).filter(project=>!project.archived_at);
-  $("#record-project").innerHTML = '<option value="">选择一个项目</option>' + availableProjects.map(project => `<option value="${project.id}">${escapeHtml(project.name)}</option>`).join("");
+  // The project detail page already provides the project context. Keep it fixed
+  // there; the timeline/global entry point still lets the user choose a project.
+  const availableProjects = [...new Map([...projects, ...timelineProjects].map(project => [project.id, project])).values()]
+    .filter(project => !project.archived_at);
+  const fixedProject = isActivity && projectId
+    ? availableProjects.find(project => project.id === projectId) || projectById(projectId)
+    : null;
+  const projectSelect = $("#record-project");
+  projectSelect.innerHTML = fixedProject
+    ? `<option value="${escapeHtml(fixedProject.id)}">${escapeHtml(fixedProject.name)}</option>`
+    : '<option value="">选择一个项目</option>' + availableProjects.map(project => `<option value="${project.id}">${escapeHtml(project.name)}</option>`).join("");
+  projectSelect.disabled = Boolean(fixedProject);
   const submitButton = $("#record-form").querySelector('button[type="submit"]');
-  submitButton.disabled = isActivity && availableProjects.length === 0;
+  submitButton.disabled = isActivity && (fixedProject ? Boolean(fixedProject.archived_at) : availableProjects.length === 0);
   $("#record-form-hint").textContent = isActivity
-    ? (availableProjects.length ? "活动将保存到后端数据库。" : "后端还没有可用项目；先创建项目后，才能记录活动。")
+    ? (fixedProject ? `这段活动将记录在「${fixedProject.name}」中。` : availableProjects.length ? "活动将保存到后端数据库。" : "后端还没有可用项目；先创建项目后，才能记录活动。")
     : isMark ? "重要节点将保存到后端数据库。" : "项目及其标签将保存到后端数据库。";
   $("#record-form-hint").classList.remove("form-hint-error");
   if (projectId) $("#record-project").value = projectId;
   $("#record-activity").innerHTML = '<option value="">不关联具体活动</option>' + activities.filter(a => !projectId || a.project_id === projectId).map(a => `<option value="${a.id}">${escapeHtml(a.title)}</option>`).join("");
   if (activityId) $("#record-activity").value = activityId;
-  setActivityTimePicker("start", selectedDate === today() ? "" : `${selectedDate}T09:00`);
-  setActivityTimePicker("end", "");
+  setActivityTimePicker("start", today());
+  setActivityTimePicker("end", today());
   $("#record-marked").value = selectedDate;
+  const nowForMark = new Date();
+  $("#record-marked-time").value = String(nowForMark.getHours()).padStart(2,"0")+":"+String(nowForMark.getMinutes()).padStart(2,"0");
   if (isProject) {
     renderProjectTagOptions([]);
     $("#project-field").hidden = true;
@@ -1170,6 +2076,75 @@ function openDialog(type, projectId = null, activityId = null) {
   }
   $("#record-dialog").showModal();
 }
+
+function setTimelineTagEditable(editable) {
+  ["#timeline-tag-title","#timeline-tag-content","#timeline-tag-date","#timeline-tag-time"].forEach(selector=>{
+    $(selector).readOnly=!editable;
+  });
+  $("#timeline-tag-dialog").classList.toggle("is-editing",editable);
+  $("#timeline-tag-edit").hidden=!$("#timeline-tag-id").value||editable;
+  $("#timeline-tag-cancel-edit").hidden=!editable||!$("#timeline-tag-id").value;
+  $("#timeline-tag-delete").hidden=!editable||!$("#timeline-tag-id").value;
+  $("#timeline-tag-save").hidden=!editable;
+  $("#timeline-tag-hint").hidden=!editable;
+}
+function openTimelineTagDialog(tag=null) {
+  const dialog=$("#timeline-tag-dialog"), form=$("#timeline-tag-form");
+  form.reset();
+  $("#timeline-tag-id").value=tag?.id||"";
+  $("#timeline-tag-dialog-title").textContent=tag?"时间便签":"贴一张便签";
+  $("#timeline-tag-title").value=tag?.title||"";
+  $("#timeline-tag-content").value=tag?.content||"";
+  const date=tag?.tagged_at?new Date(tag.tagged_at):new Date(`${selectedDate}T${new Date().getHours().toString().padStart(2,"0")}:${new Date().getMinutes().toString().padStart(2,"0")}`);
+  $("#timeline-tag-date").value=localDateString(date);
+  $("#timeline-tag-time").value=`${String(date.getHours()).padStart(2,"0")}:${String(date.getMinutes()).padStart(2,"0")}`;
+  $("#timeline-tag-edit").hidden=!tag;
+  $("#timeline-tag-delete").hidden=true;
+  $("#timeline-tag-save").hidden=!!tag;
+  $("#timeline-tag-cancel-edit").hidden=true;
+  $("#timeline-tag-hint").textContent="便签会固定在所选日期和时刻的时间轴上。";
+  setTimelineTagEditable(!tag);
+  dialog.showModal();
+}
+$("#timeline-tag-edit").addEventListener("click",()=>setTimelineTagEditable(true));
+$("#timeline-tag-cancel-edit").addEventListener("click",()=>{
+  const id=$("#timeline-tag-id").value;
+  const tag=timelineTags.find(row=>row.id===id);
+  if(tag)openTimelineTagDialog(tag);
+});
+all("[data-close-timeline-tag]").forEach(button=>button.addEventListener("click",()=>$("#timeline-tag-dialog").close()));
+$("#timeline-tag-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const id=$("#timeline-tag-id").value;
+  if(id && $("#timeline-tag-save").hidden)return;
+  const date=$("#timeline-tag-date").value, time=$("#timeline-tag-time").value;
+  if(!date||!time)return;
+  const save=$("#timeline-tag-save"),hint=$("#timeline-tag-hint");
+  save.disabled=true;
+  try{
+    const input={title:$("#timeline-tag-title").value.trim(),content:$("#timeline-tag-content").value.trim()||null,tagged_at:new Date(`${date}T${time}:00`).toISOString()};
+    if(id)await window.LifeFlowApi.updateTimelineTag(id,input);
+    else await window.LifeFlowApi.createTimelineTag(input);
+    $("#timeline-tag-dialog").close();
+    if(date===selectedDate)renderToday();
+    else {selectedDate=date;calendarMonth=date.slice(0,7);renderToday();}
+  }catch(error){hint.textContent=error.message||"便签保存失败，请检查后端服务。";}
+  finally{save.disabled=false;}
+});
+$("#timeline-tag-delete").addEventListener("click",async()=>{
+  const id=$("#timeline-tag-id").value;if(!id)return;
+  const button=$("#timeline-tag-delete");button.disabled=true;
+  try{await window.LifeFlowApi.deleteTimelineTag(id);$("#timeline-tag-dialog").close();renderToday();}
+  catch(error){$("#timeline-tag-hint").textContent=error.message||"便签删除失败";}
+  finally{button.disabled=false;}
+});
+document.addEventListener("click",event=>{
+  const pin=event.target.closest("[data-timeline-tag]");
+  if(!pin)return;
+  const tag=timelineTags.find(row=>row.id===pin.dataset.timelineTag);
+  if(tag)openTimelineTagDialog(tag);
+});
+
 $("#record-form").addEventListener("submit", async event => {
   event.preventDefault();
   syncActivityTimePickers();
@@ -1185,7 +2160,7 @@ $("#record-form").addEventListener("submit", async event => {
     const selectedTags = all("#project-tag-options input:checked").map(input=>input.value);
     try{
       const created=await window.LifeFlowApi.createProject({name:title,description:content||null,outline:null,tags:selectedTags});
-      projects.push({...created,tone:"green",symbol:"✳",tags:created.tags||selectedTags,outline_versions:[{version:1,content:"",created_at:created.created_at}],current_outline_version:1,selected_outline_version:1});
+      projects.push({...withProjectAppearance(created),tags:created.tags||selectedTags,outline_versions:[{version:1,content:"",created_at:created.created_at}],current_outline_version:1,selected_outline_version:1});
       backendProjectIds.add(created.id);
       $("#record-dialog").close();showPage("projects");
     }catch(error){hint.textContent=error.message||"项目创建失败，请检查后端服务。";hint.classList.add("form-hint-error");}
@@ -1194,7 +2169,7 @@ $("#record-form").addEventListener("submit", async event => {
 
   const projectId = $("#record-project").value;
   if (type === "activity") {
-    if (!timelineProjects.some(project=>project.id===projectId && !project.archived_at)) {
+    if (!projects.concat(timelineProjects).some(project=>project.id===projectId && !project.archived_at)) {
       hint.textContent = "请选择一个后端中的有效项目。";
       hint.classList.add("form-hint-error");
       return;
@@ -1240,7 +2215,7 @@ $("#record-form").addEventListener("submit", async event => {
       activity_id:activityId,
       title,
       content:content || null,
-      marked_at:$("#record-marked").value ? new Date(`${$("#record-marked").value}T00:00:00`).toISOString() : null
+      marked_at:$("#record-marked").value && $("#record-marked-time").value ? new Date(`${$("#record-marked").value}T${$("#record-marked-time").value}:00`).toISOString() : null
     });
     marks = marks.filter(mark=>mark.id!==created.id).concat(created);
     $("#record-dialog").close();
@@ -1276,7 +2251,7 @@ document.addEventListener("focusin",event=>{const node=event.target.closest?.("[
 document.addEventListener("focusout",event=>{if(event.target.closest?.("[data-trajectory-date]"))hideTrajectoryTooltip();});
 window.addEventListener("scroll",hideTrajectoryTooltip,true);
 window.addEventListener("resize",hideTrajectoryTooltip);
-document.addEventListener("click", event => {
+document.addEventListener("click", async event => {
   if(event.target.closest("[data-retry-projects]")){loadProjectsFromApi();return;}
   if(event.target.closest("[data-retry-project-detail]")){loadProjectDetailFromApi(selectedProjectId);return;}
   const searchResult = event.target.closest("[data-search-type]");
@@ -1286,10 +2261,43 @@ document.addEventListener("click", event => {
     renderMarks();
     return;
   }
+  const managementLink = event.target.closest("[data-open-management]");
+  if (managementLink) {
+    const project = projectById(selectedProjectId);
+    if (!project) return;
+    if (!backendProjectIds.has(project.id)) {
+      alert("这个项目尚未连接后端，暂时无法打开项目管理。");
+      return;
+    }
+    managementLink.disabled = true;
+    try {
+      const freshProject = await window.LifeFlowApi.getProject(project.id);
+      Object.assign(project, freshProject);
+      if (!freshProject.management_id) {
+        managementLink.hidden = true;
+        alert("这个项目还没有项目管理页面关联，请先检查项目数据。");
+        return;
+      }
+      openManagementProject(project.id);
+    } catch (error) {
+      alert(error.message || "读取项目管理关联失败，请稍后重试。");
+    } finally {
+      managementLink.disabled = false;
+    }
+    return;
+  }
   const pageButton = event.target.closest("[data-page]");
   if (pageButton) { event.preventDefault(); showPage(pageButton.dataset.page); setMobileNavOpen(false); return; }
   const actionButton = event.target.closest("[data-action]");
-  if (actionButton) { $("#item-menu").hidden=true; openDialog(actionButton.dataset.action.replace("new-", ""), actionButton.dataset.projectId || selectedProjectId); return; }
+  if (actionButton) {
+    $("#item-menu").hidden=true;
+    const rawAction=actionButton.dataset.action;
+    if (rawAction === "new-timeline-mark") { openTimelineTagDialog(); return; }
+    const action=rawAction.replace("new-", "");
+    const actionProjectId = actionButton.dataset.projectId || (currentPage === "project-detail" ? selectedProjectId : null);
+    openDialog(action, actionProjectId);
+    return;
+  }
   const createVersion=event.target.closest("[data-create-outline-version]");if(createVersion){const p=projectById(selectedProjectId);if(!p||p.archived_at)return;if(!backendProjectIds.has(p.id)){alert("项目尚未连接后端，暂时无法创建脉络版本。");return;}createVersion.disabled=true;window.LifeFlowApi.createProjectOutlineVersion(p.id).then(next=>{const row={version:next.version,content:next.content,created_at:next.created_at,updated_at:next.updated_at};p.outline_versions=[row,...ensureProjectOutlineVersions(p).filter(v=>v.version!==row.version)];p.current_outline_version=row.version;p.selected_outline_version=row.version;p.outline=row.content;renderProjectDetail();openOutlineEditor(p,row,true);}).catch(error=>alert(error.message||"创建脉络版本失败")).finally(()=>{createVersion.disabled=false;});return;}
   if(event.target.closest("[data-open-outline]")){const p=projectById(selectedProjectId);if(!p||p.archived_at)return;const v=ensureProjectOutlineVersions(p).find(v=>v.version===p.selected_outline_version)||selectedOutlineVersion(p);openOutlineEditor(p,v,v.version===p.current_outline_version);return;}
   if(event.target.closest("[data-edit-outline]")){const p=projectById(selectedProjectId);if(p)openOutlineEditor(p,selectedOutlineVersion(p),true);return;}
@@ -1315,8 +2323,13 @@ document.addEventListener("click", event => {
   if (activityButton) { openActivity(activityButton.dataset.activity, currentPage); return; }
   const markButton = event.target.closest("[data-mark]");
   if (markButton) { openMark(markButton.dataset.mark, currentPage); return; }
+  const managementProjectButton = event.target.closest("[data-management-project]");
+  if (managementProjectButton) {
+    openManagementProject(managementProjectButton.dataset.managementProject);
+    return;
+  }
   const projectButton = event.target.closest("[data-project]");
-  if (projectButton) { selectedProjectId = projectButton.dataset.project; showPage("project-detail"); return; }
+  if (projectButton) { selectedProjectId = projectButton.dataset.project; projectDetailReturnPage = "projects"; showPage("project-detail"); return; }
   if (event.target.closest("[data-close]")) $("#record-dialog").close();
 });
 document.addEventListener("keydown", event => {
@@ -1348,9 +2361,9 @@ $("#outline-form").addEventListener("submit",async event=>{
   alert("项目尚未从后端加载，无法保存脉络。请重新读取后再试。");
 });
 document.addEventListener("click",event=>{if(event.target.closest("[data-close-outline]"))$("#outline-dialog").close();});
-$("#previous-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, -1); renderToday(); });
-$("#next-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, 1); renderToday(); });
-$("#jump-today").addEventListener("click", () => { selectedDate = today(); renderToday(); });
+$("#previous-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, -1); persistPageState(); renderToday(); });
+$("#next-day").addEventListener("click", () => { selectedDate = shiftDate(selectedDate, 1); persistPageState(); renderToday(); });
+$("#jump-today").addEventListener("click", () => { selectedDate = today(); persistPageState(); renderToday(); });
 $("#calendar-toggle").addEventListener("click", () => { const popover = $("#calendar-popover"); popover.hidden = !popover.hidden; });
 $("#calendar-month-label").addEventListener("click", () => {
   const label = $("#calendar-month-label");
@@ -1386,17 +2399,34 @@ $("#calendar-month-input").addEventListener("keydown", event => {
 $("#calendar-month-input").addEventListener("blur", applyCalendarMonth);
 $("#calendar-prev").addEventListener("click", () => { const [y,m] = calendarMonth.split("-").map(Number); const d = new Date(y,m-2,1); calendarMonth = localDateString(d).slice(0,7); renderCalendar(); });
 $("#calendar-next").addEventListener("click", () => { const [y,m] = calendarMonth.split("-").map(Number); const d = new Date(y,m,1); calendarMonth = localDateString(d).slice(0,7); renderCalendar(); });
-$("#calendar-days").addEventListener("click", event => { const button = event.target.closest("[data-calendar-date]"); if (!button) return; selectedDate = button.dataset.calendarDate; calendarMonth = selectedDate.slice(0,7); $("#calendar-popover").hidden = true; renderToday(); });
+$("#calendar-days").addEventListener("click", event => { const button = event.target.closest("[data-calendar-date]"); if (!button) return; selectedDate = button.dataset.calendarDate; calendarMonth = selectedDate.slice(0,7); $("#calendar-popover").hidden = true; persistPageState(); renderToday(); });
 document.addEventListener("click", event => { if (!event.target.closest(".calendar-wrap")) $("#calendar-popover").hidden = true; });
 $("#review-calendar-grid").addEventListener("click",event=>{const button=event.target.closest("[data-review-date]");if(!button)return;reviewSelectedDate=button.dataset.reviewDate;renderReviewCalendar();renderReviewSelectedDay();});
+$("#review-selected-date").addEventListener("click",()=>{
+  const picker=$("#review-selected-date-picker");
+  try{if(typeof picker.showPicker==="function")picker.showPicker();else{picker.focus();picker.click();}}
+  catch{picker.focus();picker.click();}
+});
+$("#review-selected-date-picker").addEventListener("change",event=>{
+  if(!event.target.value)return;
+  reviewSelectedDate=event.target.value;
+  reviewCalendarYear=Number(reviewSelectedDate.slice(0,4));
+  renderReviewCalendar();
+  renderReviewSelectedDay();
+});
 $("#review-year-prev").addEventListener("click",()=>{reviewCalendarYear--;renderReviewCalendar();});
 $("#review-year-next").addEventListener("click",()=>{reviewCalendarYear++;renderReviewCalendar();});
 $("#review-week-prev").addEventListener("click",()=>{reviewWeekOffset--;renderReviewWeek();});
 $("#review-week-next").addEventListener("click",()=>{reviewWeekOffset++;renderReviewWeek();});
+$("#review-week-label").addEventListener("click",()=>{
+  const picker=$("#review-week-picker");
+  try{if(typeof picker.showPicker==="function")picker.showPicker();else{picker.focus();picker.click();}}
+  catch{picker.focus();picker.click();}
+});
 $("#review-week-picker").addEventListener("change",event=>{
-  if(!event.target.value)return;
-  const chosen=parseLocalDate(event.target.value);
-  const chosenMonday=new Date(chosen.getFullYear(),chosen.getMonth(),chosen.getDate()-((chosen.getDay()+6)%7));
+  const match=/^(\\d{4})-W(\\d{2})$/.exec(event.target.value);
+  if(!match)return;
+  const chosenMonday=getIsoWeekMonday(Number(match[1]),Number(match[2]));
   const current=parseLocalDate(today());
   const currentMonday=new Date(current.getFullYear(),current.getMonth(),current.getDate()-((current.getDay()+6)%7));
   reviewWeekOffset=Math.round((chosenMonday-currentMonday)/604800000);
@@ -1405,7 +2435,7 @@ $("#review-week-picker").addEventListener("change",event=>{
 $("#activity-back").addEventListener("click", () => showPage(activityReturnPage));
 $("#mark-back").addEventListener("click", () => showPage(markReturnPage));
 $("#today-label").textContent = new Date().toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
-renderToday();
+showPage(currentPage);
 
 // Collapsible left navigation on narrow screens.
 const mobileMenuToggle = document.getElementById("mobile-menu-toggle");
@@ -1422,3 +2452,48 @@ mobileNavBackdrop?.addEventListener("click", () => setMobileNavOpen(false));
 window.addEventListener("keydown", event => {
   if (event.key === "Escape") setMobileNavOpen(false);
 });
+
+// Mobile edge-swipe navigation: start at the left edge and move right.
+let swipeBackStart = null;
+const swipeBackEdgeWidth = 36;
+const swipeBackThreshold = 80;
+window.addEventListener("touchstart", event => {
+  if (event.touches.length !== 1 || pageHistoryIndex < 1) {
+    swipeBackStart = null;
+    return;
+  }
+  if (document.querySelector("dialog[open]") || document.body.classList.contains("mobile-nav-open")) {
+    swipeBackStart = null;
+    return;
+  }
+  const target = event.target;
+  if (target instanceof Element && target.closest("input, textarea, select, [contenteditable='true'], .horizontal-scroll, [data-no-swipe-back]")) {
+    swipeBackStart = null;
+    return;
+  }
+  const touch = event.touches[0];
+  if (touch.clientX > swipeBackEdgeWidth) {
+    swipeBackStart = null;
+    return;
+  }
+  swipeBackStart = {x:touch.clientX,y:touch.clientY};
+}, {passive:true});
+window.addEventListener("touchmove", event => {
+  if (!swipeBackStart || event.touches.length !== 1) return;
+  const touch = event.touches[0];
+  const dx = touch.clientX - swipeBackStart.x;
+  const dy = touch.clientY - swipeBackStart.y;
+  if (Math.abs(dy) > Math.abs(dx) * 1.1) swipeBackStart = null;
+}, {passive:true});
+window.addEventListener("touchend", event => {
+  if (!swipeBackStart || pageHistoryIndex < 1) {
+    swipeBackStart = null;
+    return;
+  }
+  const touch = event.changedTouches[0];
+  const dx = touch.clientX - swipeBackStart.x;
+  const dy = touch.clientY - swipeBackStart.y;
+  swipeBackStart = null;
+  if (dx >= swipeBackThreshold && dx > Math.abs(dy) * 1.3) history.back();
+}, {passive:true});
+window.addEventListener("touchcancel", () => { swipeBackStart = null; }, {passive:true});

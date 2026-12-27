@@ -49,6 +49,25 @@ Create body:
 { "name": "LifeFlow", "description": null, "outline": null }
 ```
 
+### Project management
+
+- Every Project has a stable, unique `management_id`; it is generated automatically for new Projects and backfilled for existing Projects by migration.
+- `GET /api/management/managements/{management_id}/projects/{project_id}/days/{date}` reads one day's management record. A missing record returns `data: null`.
+- `GET /api/management/managements/{management_id}/projects/{project_id}/days?limit=50&offset=0` lists saved days, newest first.
+- `PUT /api/management/managements/{management_id}/projects/{project_id}/days/{date}` creates or updates that day's record.
+
+Save body:
+```json
+{
+  "expected_updated_at": null,
+  "note": "Plan and notes for the day",
+  "elements": ["First item", "Second item"],
+  "summary": "What actually happened"
+}
+```
+
+The first save for a day uses `expected_updated_at: null`. Updates must send the exact `updated_at` returned by the last read/save; stale writes return `409 management_record_conflict`. Archived Projects retain read-only management history and reject writes. Restoring a Project restores management editing without changing its `management_id`.
+
 ### Activities
 - `GET /api/activities?project_id=<uuid>&from=<RFC3339>&to=<RFC3339>&limit=50&offset=0`
 - `GET /api/activities?include_deleted=true` (recycle bin; returns only soft-deleted activities)
@@ -69,6 +88,24 @@ Create body:
   "end_at": null
 }
 ```
+
+
+### Timeline sticky tags
+- `GET /api/timeline-tags?from=<RFC3339>&to=<RFC3339>&limit=50&offset=0`
+- `POST /api/timeline-tags`
+- `PUT /api/timeline-tags/{id}`
+- `DELETE /api/timeline-tags/{id}`
+
+Create/update body:
+```json
+{
+  "title": "Remember this",
+  "content": "A note attached to one exact moment.",
+  "tagged_at": "2026-12-26T14:30:00+08:00"
+}
+```
+
+Timeline sticky tags are independent notes pinned to a single timestamp. They are not Project Marks or Project tags, and they do not require a Project or Activity association.
 
 ### Marks
 - `GET /api/marks?project_id=<uuid>&limit=50&offset=0`
