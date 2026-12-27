@@ -114,10 +114,10 @@ function restoreSavedPageState() {
     selectedMarkId = saved.selectedMarkId ?? null;
     activityReturnPage = saved.activityReturnPage || "today";
     markReturnPage = saved.markReturnPage || "marks";
-    if (typeof saved.managementDate === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(saved.managementDate) && selectedManagementProjectId) {
+    if (typeof saved.managementDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(saved.managementDate) && selectedManagementProjectId) {
       managementDayState = readManagementDay(selectedManagementProjectId, saved.managementDate);
     }
-    if (typeof saved.selectedDate === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(saved.selectedDate)) {
+    if (typeof saved.selectedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(saved.selectedDate)) {
       selectedDate = saved.selectedDate;
       calendarMonth = selectedDate.slice(0, 7);
     }
@@ -202,7 +202,7 @@ window.addEventListener("popstate", event => {
   activityReturnPage = state.activityReturnPage || "today";
   markReturnPage = state.markReturnPage || "marks";
   selectedDate = state.selectedDate || selectedDate;
-  if (typeof state.managementDate === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(state.managementDate) && selectedManagementProjectId) {
+  if (typeof state.managementDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(state.managementDate) && selectedManagementProjectId) {
     managementDayState = readManagementDay(selectedManagementProjectId, state.managementDate);
   }
   showPage(state.page, {fromHistory:true});
