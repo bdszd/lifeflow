@@ -2706,3 +2706,28 @@ button.project-action-menu-trigger::after {
     font-size:9px;
   }
 }
+
+
+/* Marks page: compact lavender view-mode toggle. */
+#page-marks .marks-sort-toggle {
+  width: 29px;
+  height: 29px;
+  flex: 0 0 29px;
+  border: 1px solid rgba(183, 178, 216, .72);
+  border-radius: 8px;
+  background: rgba(215, 221, 244, .62);
+  color: #626F9D;
+  font-size: 16px;
+}
+#page-marks .marks-sort-toggle:hover {
+  border-color: #C4C9E5;
+  background: rgba(212, 217, 235, .82);
+  color: #59658F;
+}
+@media (max-width: 700px) {
+  #page-marks .marks-sort-toggle {
+    width: 27px;
+    height: 27px;
+    flex-basis: 27px;
+  }
+}
