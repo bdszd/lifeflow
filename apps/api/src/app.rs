@@ -409,8 +409,13 @@ mod tests {
         assert_eq!(page_two_json["data"][0]["id"], second_id.to_string());
         assert_eq!(page_two_json["data"][0]["title"], format!("{title_prefix}second timeline note"));
 
-        // Equal timestamps must have a deterministic UUID tie-breaker for pagination.
-        let tied_at = "2026-12-26T11:30:00Z";
+        // Use a fresh one-second window so rows left by earlier CI runs cannot
+        // contaminate this assertion (timeline_tags is a shared single-user table).
+        let tied_at = chrono::DateTime::from_timestamp(chrono::Utc::now().timestamp(), 0)
+            .expect("current timestamp must be representable");
+        let tied_end = tied_at + chrono::Duration::seconds(1);
+        let tied_at_text = tied_at.format("%Y-%m-%dT%H:%M:%SZ").to_string();
+        let tied_end_text = tied_end.format("%Y-%m-%dT%H:%M:%SZ").to_string();
         let mut tied_ids = Vec::new();
         for suffix in ["tie-a", "tie-b"] {
             let tied = app.clone().oneshot(
@@ -435,7 +440,11 @@ mod tests {
 
         let tied_page = app.clone().oneshot(
             Request::builder()
-                .uri("/api/timeline-tags?from=2026-12-26T11%3A30%3A00Z&to=2026-12-26T11%3A31%3A00Z&limit=10&offset=0")
+                .uri(format!(
+                    "/api/timeline-tags?from={}&to={}&limit=10&offset=0",
+                    tied_at_text.replace(':', "%3A"),
+                    tied_end_text.replace(':', "%3A")
+                ))
                 .header("cookie", &cookie)
                 .header("origin", "http://127.0.0.1:5500")
                 .body(Body::empty())
