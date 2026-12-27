@@ -490,6 +490,9 @@ function readManagementDay(projectId, date) {
       summary: typeof saved.summary === "string" ? saved.summary : "" };
   } catch (error) { console.warn("读取项目管理内容失败：", error); return fallback; }
 }
+let managementSaveQueues = new Map();
+let managementCalendarDates = new Set();
+let managementCalendarRequestSequence = 0;
 async function saveManagementDay() {
   if (!managementDayState.projectId || !managementDayState.date) return;
   const snapshot = {...managementDayState, entries:[...managementDayState.entries]};
@@ -497,14 +500,26 @@ async function saveManagementDay() {
   catch (error) { console.warn("缓存项目管理内容失败：", error); }
   const project = projectById(snapshot.projectId);
   if (!project?.management_id || !backendProjectIds.has(project.id)) return;
-  try {
+  const key = managementStorageKey(snapshot.projectId, snapshot.date);
+  const previous = managementSaveQueues.get(key) || Promise.resolve();
+  const pending = previous.catch(() => {}).then(async () => {
     await window.LifeFlowApi.saveManagementDay(project.management_id, project.id, snapshot.date, snapshot);
+    if (selectedManagementProjectId === snapshot.projectId) {
+      managementCalendarDates.add(snapshot.date);
+      renderManagementCalendar();
+    }
+  });
+  managementSaveQueues.set(key, pending);
+  try {
+    await pending;
     const hint = document.querySelector("#management-sync-hint");
-    if (hint) hint.textContent = "";
+    if (hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) hint.textContent = "";
   } catch (error) {
     console.error("项目管理记录同步失败：", error);
     const hint = document.querySelector("#management-sync-hint");
-    if (hint) hint.textContent = "同步失败，内容暂存在本地；请检查网络后再次编辑。";
+    if (hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) hint.textContent = "同步失败，内容暂存在本地；请检查网络后再次编辑。";
+  } finally {
+    if (managementSaveQueues.get(key) === pending) managementSaveQueues.delete(key);
   }
 }
 let managementCalendarMonth = today().slice(0, 7);
@@ -526,6 +541,8 @@ async function renderManagementProjectDetail() {
     } catch(error) { console.error("读取项目管理记录失败：",error); }
   }
   managementCalendarMonth = date.slice(0, 7);
+  await loadManagementCalendarDates(project);
+  if (selectedManagementProjectId !== project.id || managementDayState.date !== date) return;
   $("#management-note").value = managementDayState.note;
   $("#management-summary").value = managementDayState.summary;
   renderManagementEntries();
@@ -562,7 +579,7 @@ async function selectManagementDate(date) {
   $("#management-date-calendar").hidden = true;
 }
 function managementDatesWithContent(projectId) {
-  const prefix = `lifeflow-management:${projectId}:`, dates = new Set();
+  const prefix = `lifeflow-management:${projectId}:`, dates = new Set(managementCalendarDates);
   try {
     for (let i=0;i<localStorage.length;i++) {
       const key=localStorage.key(i);
@@ -572,6 +589,22 @@ function managementDatesWithContent(projectId) {
     }
   } catch(error) { console.warn("读取日历日期失败：",error); }
   return dates;
+}
+async function loadManagementCalendarDates(project) {
+  const sequence = ++managementCalendarRequestSequence;
+  managementCalendarDates = new Set();
+  if (!project?.management_id || !backendProjectIds.has(project.id)) {
+    renderManagementCalendar();
+    return;
+  }
+  try {
+    const records = await window.LifeFlowApi.listManagementDays(project.management_id, project.id);
+    if (sequence !== managementCalendarRequestSequence || selectedManagementProjectId !== project.id) return;
+    managementCalendarDates = new Set(records.map(record => record.record_date).filter(date => /^\\d{4}-\\d{2}-\\d{2}$/.test(date)));
+    renderManagementCalendar();
+  } catch (error) {
+    if (sequence === managementCalendarRequestSequence) console.error("读取项目管理历史日期失败：", error);
+  }
 }
 function renderManagementCalendar() {
   const title=$("#management-calendar-month"), days=$("#management-calendar-days");
