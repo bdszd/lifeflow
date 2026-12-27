@@ -493,6 +493,7 @@ function readManagementDay(projectId, date) {
 let managementSaveQueues = new Map();
 let managementCalendarDates = new Set();
 let managementCalendarRequestSequence = 0;
+let managementDayLoadSequence = 0;
 async function saveManagementDay() {
   if (!managementDayState.projectId || !managementDayState.date) return;
   const snapshot = {...managementDayState, entries:[...managementDayState.entries]};
@@ -526,6 +527,7 @@ async function saveManagementDay() {
 }
 let managementCalendarMonth = today().slice(0, 7);
 async function renderManagementProjectDetail() {
+  const loadSequence = ++managementDayLoadSequence;
   const project = projectById(selectedManagementProjectId);
   if (!project || project.archived_at) { showPage(currentPage); return; }
   const date = managementDayState.projectId === project.id && managementDayState.date ? managementDayState.date : today();
@@ -537,7 +539,7 @@ async function renderManagementProjectDetail() {
   if (project.management_id && backendProjectIds.has(project.id)) {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id, project.id, date);
-      if (selectedManagementProjectId !== project.id || managementDayState.date !== date) return;
+      if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== project.id || managementDayState.date !== date) return;
       if (remote) {
         managementDayState = {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||""};
         localStorage.setItem(managementStorageKey(project.id,date),JSON.stringify(managementDayState));
@@ -549,7 +551,7 @@ async function renderManagementProjectDetail() {
   }
   managementCalendarMonth = date.slice(0, 7);
   await loadManagementCalendarDates(project);
-  if (selectedManagementProjectId !== project.id || managementDayState.date !== date) return;
+  if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== project.id || managementDayState.date !== date) return;
   $("#management-note").value = managementDayState.note;
   $("#management-summary").value = managementDayState.summary;
   renderManagementEntries();
@@ -563,14 +565,16 @@ $("#management-detail-project-name").addEventListener("click", () => {
 });
 async function selectManagementDate(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  const loadSequence = ++managementDayLoadSequence;
   await saveManagementDay();
+  if (loadSequence !== managementDayLoadSequence) return;
   const projectId = selectedManagementProjectId;
   const project = projectById(projectId);
   managementDayState = readManagementDay(projectId, date);
   if (project?.management_id && backendProjectIds.has(projectId)) {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id,projectId,date);
-      if (selectedManagementProjectId !== projectId || managementDayState.date !== date) return;
+      if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== projectId || managementDayState.date !== date) return;
       if (remote) {
         managementDayState = {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||""};
         localStorage.setItem(managementStorageKey(projectId,date),JSON.stringify(managementDayState));
@@ -578,7 +582,7 @@ async function selectManagementDate(date) {
     } catch(error) {
       console.error("读取项目管理记录失败：",error);
       const hint = document.querySelector("#management-sync-hint");
-      if (hint && selectedManagementProjectId === projectId && managementDayState.date === date) hint.textContent = "读取失败，当前显示本地缓存内容。";
+      if (loadSequence === managementDayLoadSequence && hint && selectedManagementProjectId === projectId && managementDayState.date === date) hint.textContent = "读取失败，当前显示本地缓存内容。";
     }
   }
   const hint = document.querySelector("#management-sync-hint");
