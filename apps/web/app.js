@@ -723,7 +723,7 @@ async function openManagementProject(projectId) {
       managementDayState.note = note;
       managementDayState.summary = summary;
     }
-    if (changed || (managementDayState.pendingSync && !managementDayState.conflict)) await saveManagementDay();
+    if (changed || managementSaveDebounceTimer || (managementDayState.pendingSync && !managementDayState.conflict)) await saveManagementDay();
     const key = managementStorageKey(managementDayState.projectId, managementDayState.date);
     const queued = managementSaveQueues.get(key);
     if (queued) await queued.catch(() => {});
