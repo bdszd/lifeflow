@@ -1985,12 +1985,22 @@ function openDialog(type, projectId = null, activityId = null) {
   $("#mark-date-field").hidden = !isMark;
   $("#mark-time-field").hidden = !isMark;
   $("#record-project").required = isActivity || isMark;
-  const availableProjects = (isActivity ? timelineProjects : projects).filter(project=>!project.archived_at);
-  $("#record-project").innerHTML = '<option value="">选择一个项目</option>' + availableProjects.map(project => `<option value="${project.id}">${escapeHtml(project.name)}</option>`).join("");
+  // The project detail page already provides the project context. Keep it fixed
+  // there; the timeline/global entry point still lets the user choose a project.
+  const availableProjects = [...new Map([...projects, ...timelineProjects].map(project => [project.id, project])).values()]
+    .filter(project => !project.archived_at);
+  const fixedProject = isActivity && projectId
+    ? availableProjects.find(project => project.id === projectId) || projectById(projectId)
+    : null;
+  const projectSelect = $("#record-project");
+  projectSelect.innerHTML = fixedProject
+    ? `<option value="${escapeHtml(fixedProject.id)}">${escapeHtml(fixedProject.name)}</option>`
+    : '<option value="">选择一个项目</option>' + availableProjects.map(project => `<option value="${project.id}">${escapeHtml(project.name)}</option>`).join("");
+  projectSelect.disabled = Boolean(fixedProject);
   const submitButton = $("#record-form").querySelector('button[type="submit"]');
-  submitButton.disabled = isActivity && availableProjects.length === 0;
+  submitButton.disabled = isActivity && (fixedProject ? Boolean(fixedProject.archived_at) : availableProjects.length === 0);
   $("#record-form-hint").textContent = isActivity
-    ? (availableProjects.length ? "活动将保存到后端数据库。" : "后端还没有可用项目；先创建项目后，才能记录活动。")
+    ? (fixedProject ? `这段活动将记录在「${fixedProject.name}」中。` : availableProjects.length ? "活动将保存到后端数据库。" : "后端还没有可用项目；先创建项目后，才能记录活动。")
     : isMark ? "重要节点将保存到后端数据库。" : "项目及其标签将保存到后端数据库。";
   $("#record-form-hint").classList.remove("form-hint-error");
   if (projectId) $("#record-project").value = projectId;
@@ -2105,7 +2115,7 @@ $("#record-form").addEventListener("submit", async event => {
 
   const projectId = $("#record-project").value;
   if (type === "activity") {
-    if (!timelineProjects.some(project=>project.id===projectId && !project.archived_at)) {
+    if (!projects.concat(timelineProjects).some(project=>project.id===projectId && !project.archived_at)) {
       hint.textContent = "请选择一个后端中的有效项目。";
       hint.classList.add("form-hint-error");
       return;
@@ -2230,7 +2240,8 @@ document.addEventListener("click", event => {
     const rawAction=actionButton.dataset.action;
     if (rawAction === "new-timeline-mark") { openTimelineTagDialog(); return; }
     const action=rawAction.replace("new-", "");
-    openDialog(action, actionButton.dataset.projectId || selectedProjectId);
+    const actionProjectId = actionButton.dataset.projectId || (currentPage === "project-detail" ? selectedProjectId : null);
+    openDialog(action, actionProjectId);
     return;
   }
   const createVersion=event.target.closest("[data-create-outline-version]");if(createVersion){const p=projectById(selectedProjectId);if(!p||p.archived_at)return;if(!backendProjectIds.has(p.id)){alert("项目尚未连接后端，暂时无法创建脉络版本。");return;}createVersion.disabled=true;window.LifeFlowApi.createProjectOutlineVersion(p.id).then(next=>{const row={version:next.version,content:next.content,created_at:next.created_at,updated_at:next.updated_at};p.outline_versions=[row,...ensureProjectOutlineVersions(p).filter(v=>v.version!==row.version)];p.current_outline_version=row.version;p.selected_outline_version=row.version;p.outline=row.content;renderProjectDetail();openOutlineEditor(p,row,true);}).catch(error=>alert(error.message||"创建脉络版本失败")).finally(()=>{createVersion.disabled=false;});return;}
