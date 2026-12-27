@@ -161,6 +161,7 @@ function showPage(page, options = {}) {
         currentState.page === state.page &&
         currentState.selectedProjectId === state.selectedProjectId &&
         currentState.selectedManagementProjectId === state.selectedManagementProjectId &&
+        currentState.managementDate === state.managementDate &&
         currentState.projectDetailReturnPage === state.projectDetailReturnPage &&
         currentState.selectedActivityId === state.selectedActivityId &&
         currentState.selectedMarkId === state.selectedMarkId &&
