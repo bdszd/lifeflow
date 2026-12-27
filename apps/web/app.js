@@ -481,13 +481,14 @@ function managementStorageKey(projectId, date) {
   return `lifeflow-management:${projectId}:${date}`;
 }
 function readManagementDay(projectId, date) {
-  const fallback = { projectId, date, note: "", entries: [], summary: "" };
+  const fallback = { projectId, date, note: "", entries: [], summary: "", pendingSync: false };
   try {
     const saved = JSON.parse(localStorage.getItem(managementStorageKey(projectId, date)) || "null");
     if (!saved || typeof saved !== "object") return fallback;
     return { ...fallback, note: typeof saved.note === "string" ? saved.note : "",
       entries: Array.isArray(saved.entries) ? saved.entries.filter(x => typeof x === "string") : [],
-      summary: typeof saved.summary === "string" ? saved.summary : "" };
+      summary: typeof saved.summary === "string" ? saved.summary : "",
+      pendingSync: saved.pendingSync === true };
   } catch (error) { console.warn("读取项目管理内容失败：", error); return fallback; }
 }
 let managementSaveQueues = new Map();
@@ -496,7 +497,8 @@ let managementCalendarRequestSequence = 0;
 let managementDayLoadSequence = 0;
 async function saveManagementDay() {
   if (!managementDayState.projectId || !managementDayState.date) return;
-  const snapshot = {...managementDayState, entries:[...managementDayState.entries]};
+  const snapshot = {...managementDayState, entries:[...managementDayState.entries], pendingSync: true};
+  managementDayState.pendingSync = true;
   try { localStorage.setItem(managementStorageKey(snapshot.projectId, snapshot.date), JSON.stringify(snapshot)); }
   catch (error) { console.warn("缓存项目管理内容失败：", error); }
   const project = projectById(snapshot.projectId);
@@ -507,6 +509,14 @@ async function saveManagementDay() {
   const previous = managementSaveQueues.get(key) || Promise.resolve();
   const pending = previous.catch(() => {}).then(async () => {
     await window.LifeFlowApi.saveManagementDay(project.management_id, project.id, snapshot.date, snapshot);
+    const cached = readManagementDay(snapshot.projectId, snapshot.date);
+    const sameContent = cached.note === snapshot.note && cached.summary === snapshot.summary &&
+      cached.entries.length === snapshot.entries.length && cached.entries.every((entry, index) => entry === snapshot.entries[index]);
+    if (sameContent) {
+      cached.pendingSync = false;
+      try { localStorage.setItem(key, JSON.stringify(cached)); } catch (error) { console.warn("更新项目管理同步状态失败：", error); }
+      if (managementDayState.projectId === snapshot.projectId && managementDayState.date === snapshot.date) managementDayState.pendingSync = false;
+    }
     if (selectedManagementProjectId === snapshot.projectId) {
       managementCalendarDates.add(snapshot.date);
       renderManagementCalendar();
@@ -540,8 +550,10 @@ async function renderManagementProjectDetail() {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id, project.id, date);
       if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== project.id || managementDayState.date !== date) return;
-      if (remote) {
-        managementDayState = {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||""};
+      if (remote && managementDayState.pendingSync) {
+        await saveManagementDay();
+      } else if (remote) {
+        managementDayState = {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false};
         localStorage.setItem(managementStorageKey(project.id,date),JSON.stringify(managementDayState));
       }
     } catch(error) {
@@ -575,8 +587,10 @@ async function selectManagementDate(date) {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id,projectId,date);
       if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== projectId || managementDayState.date !== date) return;
-      if (remote) {
-        managementDayState = {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||""};
+      if (remote && managementDayState.pendingSync) {
+        await saveManagementDay();
+      } else if (remote) {
+        managementDayState = {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false};
         localStorage.setItem(managementStorageKey(projectId,date),JSON.stringify(managementDayState));
       }
     } catch(error) {
