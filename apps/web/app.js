@@ -550,7 +550,7 @@ async function renderManagementProjectDetail() {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id, project.id, date);
       if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== project.id || managementDayState.date !== date) return;
-      if (remote && managementDayState.pendingSync) {
+      if (managementDayState.pendingSync) {
         await saveManagementDay();
       } else if (remote) {
         managementDayState = {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false};
@@ -587,7 +587,7 @@ async function selectManagementDate(date) {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id,projectId,date);
       if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== projectId || managementDayState.date !== date) return;
-      if (remote && managementDayState.pendingSync) {
+      if (managementDayState.pendingSync) {
         await saveManagementDay();
       } else if (remote) {
         managementDayState = {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false};
