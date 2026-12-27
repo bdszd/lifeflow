@@ -2262,15 +2262,29 @@ button.project-action-menu-trigger::after {
 .review-day-project-bottom{color:var(--muted);font-size:11px}
 
 
-/* Keep the mobile page navigation reachable while scrolling. */
+/* Mobile top navigation: full-bleed, softly tinted, and fixed in the scroll flow. */
 @media (max-width: 700px) {
   .topbar {
     position: sticky;
     top: 0;
     z-index: 20;
-    background: rgba(245,245,247,.78);
-    -webkit-backdrop-filter: saturate(160%) blur(9px);
-    backdrop-filter: saturate(160%) blur(9px);
+    width: calc(100% + 32px);
+    margin-left: -16px;
+    padding: 0 16px;
+    min-height: 56px;
+    background: rgba(239,235,250,.88);
+    border-bottom: 1px solid rgba(215,210,235,.72);
+    -webkit-backdrop-filter: saturate(160%) blur(12px);
+    backdrop-filter: saturate(160%) blur(12px);
+  }
+  .mobile-menu-toggle {
+    width: 38px;
+    height: 38px;
+    margin-right: 12px;
+    border-color: rgba(197,187,222,.72);
+    background: rgba(255,255,255,.46);
+    color: #625b78;
+    font-size: 20px;
   }
 }
 
