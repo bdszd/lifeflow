@@ -546,7 +546,7 @@ async function renderManagementProjectDetail() {
       }
     } catch(error) {
       console.error("读取项目管理记录失败：",error);
-      if (syncHint && selectedManagementProjectId === project.id && managementDayState.date === date) syncHint.textContent = "读取失败，当前显示本地缓存内容。";
+      if (loadSequence === managementDayLoadSequence && syncHint && selectedManagementProjectId === project.id && managementDayState.date === date) syncHint.textContent = "读取失败，当前显示本地缓存内容。";
     }
   }
   managementCalendarMonth = date.slice(0, 7);
