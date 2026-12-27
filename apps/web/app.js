@@ -534,9 +534,21 @@ let managementDayLoadSequence = 0;
 async function saveManagementDay() {
   if (!managementDayState.projectId || !managementDayState.date) return;
   const snapshot = {...managementDayState, entries:[...managementDayState.entries], pendingSync: true};
-  if (managementDayState.conflict || (managementConflictDraft?.projectId === snapshot.projectId && managementConflictDraft?.date === snapshot.date)) return;
+  const key = managementStorageKey(snapshot.projectId, snapshot.date);
+  const hasConflict = managementDayState.conflict ||
+    (managementConflictDraft?.projectId === snapshot.projectId && managementConflictDraft?.date === snapshot.date);
   managementDayState.pendingSync = true;
-  try { localStorage.setItem(managementStorageKey(snapshot.projectId, snapshot.date), JSON.stringify(snapshot)); }
+  if (hasConflict) {
+    // Continue capturing edits locally while a conflict is unresolved, but
+    // never send them until the user explicitly chooses a conflict resolution.
+    snapshot.conflict = true;
+    managementDayState.conflict = true;
+    managementConflictDraft = snapshot;
+    try { localStorage.setItem(key, JSON.stringify(snapshot)); }
+    catch (error) { console.warn("缓存冲突中的项目管理内容失败：", error); }
+    return;
+  }
+  try { localStorage.setItem(key, JSON.stringify(snapshot)); }
   catch (error) { console.warn("缓存项目管理内容失败：", error); }
   const project = projectById(snapshot.projectId);
   if (!project?.management_id || !backendProjectIds.has(project.id)) return;
