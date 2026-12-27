@@ -6,6 +6,7 @@ use crate::{
     modules::{
         activity::{model::{CreateActivity, UpdateActivity}, repository::ActivityRepository},
         mark::{model::{CreateMark, UpdateMark}, repository::MarkRepository},
+        management::{model::SaveManagementDailyRecord, repository::ManagementRepository},
         project::{model::{CreateProject, CreateTag, UpdateProject}, repository::ProjectRepository},
     },
 };
@@ -36,8 +37,30 @@ async fn project_activity_mark_repositories_round_trip() {
         .unwrap();
 
     assert_eq!(project.tags, vec![tag.id]);
+    assert_ne!(project.management_id, Uuid::nil(), "every Project must receive a management identity");
     let fetched = projects.get(project.id).await.unwrap().unwrap();
     assert_eq!(fetched.tags, vec![tag.id]);
+    assert_eq!(fetched.management_id, project.management_id);
+
+    // Project edits must preserve the independently generated management identity.
+    let updated_project = projects.update(project.id, UpdateProject {
+        name: format!("repository-test-updated-{suffix}"),
+        description: Some("updated description".into()),
+        outline: Some("updated outline".into()),
+        tags: vec![tag.id],
+    }).await.unwrap().unwrap();
+    assert_eq!(updated_project.management_id, project.management_id);
+
+    // Each Project's management page is addressed by both IDs and date.
+    let management = ManagementRepository::new(database.clone());
+    let management_date = Utc::now().date_naive();
+    let daily_record = management.save(project.management_id, project.id, management_date, SaveManagementDailyRecord {
+        note: "management identity round trip".into(),
+        elements: vec!["first item".into()],
+        summary: "daily summary".into(),
+    }).await.unwrap().expect("active Project should accept a management record");
+    assert_eq!(daily_record.management_id, project.management_id);
+    assert_eq!(daily_record.project_id, project.id);
 
     let activity = ActivityRepository::new(database.clone())
         .create(CreateActivity {
@@ -112,6 +135,15 @@ async fn project_activity_mark_repositories_round_trip() {
     // Archiving changes management state, not historical data or associations.
     let archived = projects.set_archived(project.id, true).await.unwrap().unwrap();
     assert!(archived.archived_at.is_some());
+    assert_eq!(archived.management_id, project.management_id);
+    assert!(management.save(project.management_id, project.id, management_date, SaveManagementDailyRecord {
+        note: "must not modify archived management page".into(),
+        elements: vec![],
+        summary: "".into(),
+    }).await.unwrap().is_none(), "archived Projects must reject management writes");
+    let historical_record = management.get(project.management_id, project.id, management_date).await.unwrap().unwrap();
+    assert_eq!(historical_record.note, "management identity round trip");
+    assert_eq!(historical_record.elements, vec!["first item".to_string()]);
     assert!(ActivityRepository::new(database.clone())
         .get(activity.id).await.unwrap().is_some());
     assert_eq!(
@@ -148,6 +180,12 @@ async fn project_activity_mark_repositories_round_trip() {
 
     let restored = projects.set_archived(project.id, false).await.unwrap().unwrap();
     assert!(restored.archived_at.is_none());
+    assert_eq!(restored.management_id, project.management_id);
+    assert!(management.save(project.management_id, project.id, management_date, SaveManagementDailyRecord {
+        note: "management page restored".into(),
+        elements: vec!["first item".into(), "second item".into()],
+        summary: "restored".into(),
+    }).await.unwrap().is_some(), "restored Projects should resume management writes");
     assert!(activities_repo.restore(deleted_activity.id).await.unwrap().is_some());
     assert!(marks_repo.restore(deleted_mark.id).await.unwrap().is_some());
 
