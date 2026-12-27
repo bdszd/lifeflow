@@ -507,7 +507,7 @@ function writeManagementSelectedDate(projectId, date) {
   catch (error) { console.warn("保存项目管理选中日期失败：", error); }
 }
 function readManagementDay(projectId, date) {
-  const fallback = { projectId, date, note: "", entries: [], summary: "", pendingSync: false, remoteUpdatedAt: null };
+  const fallback = { projectId, date, note: "", entries: [], summary: "", pendingSync: false, remoteUpdatedAt: null, conflict: false };
   try {
     const saved = JSON.parse(localStorage.getItem(managementStorageKey(projectId, date)) || "null");
     if (!saved || typeof saved !== "object") return fallback;
@@ -515,7 +515,8 @@ function readManagementDay(projectId, date) {
       entries: Array.isArray(saved.entries) ? saved.entries.filter(x => typeof x === "string") : [],
       summary: typeof saved.summary === "string" ? saved.summary : "",
       pendingSync: saved.pendingSync === true,
-      remoteUpdatedAt: typeof saved.remoteUpdatedAt === "string" ? saved.remoteUpdatedAt : null };
+      remoteUpdatedAt: typeof saved.remoteUpdatedAt === "string" ? saved.remoteUpdatedAt : null,
+      conflict: saved.conflict === true };
   } catch (error) { console.warn("读取项目管理内容失败：", error); return fallback; }
 }
 function managementDayHasContent(day) {
@@ -578,6 +579,9 @@ async function saveManagementDay() {
         managementConflictDraft.note = snapshot.note;
         managementConflictDraft.summary = snapshot.summary;
         managementConflictDraft.pendingSync = true;
+        managementConflictDraft.conflict = true;
+        try { localStorage.setItem(key, JSON.stringify(managementConflictDraft)); } catch (storageError) { console.warn("保存冲突草稿失败：", storageError); }
+        managementDayState = {...managementConflictDraft, entries:[...managementConflictDraft.entries]};
         hint.textContent = "这一天已在其他设备上更新。你的本地草稿已保留，请选择采用服务器版本，或明确用本地草稿覆盖。";
         renderManagementConflictActions();
       } else {
@@ -619,6 +623,7 @@ document.querySelector("#management-sync-hint").addEventListener("click", async 
         ? {projectId:project.id,date:draft.date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null}
         : {projectId:project.id,date:draft.date,note:"",entries:[],summary:"",pendingSync:false,remoteUpdatedAt:null};
       managementConflictDraft = null;
+      managementDayState.conflict = false;
       localStorage.setItem(managementStorageKey(project.id,draft.date),JSON.stringify(managementDayState));
       if (selectedManagementProjectId === project.id && managementDayState.date === draft.date) {
         $("#management-note").value = managementDayState.note;
@@ -632,6 +637,7 @@ document.querySelector("#management-sync-hint").addEventListener("click", async 
     // Rebase only after an explicit user choice; never silently overwrite.
     draft.remoteUpdatedAt = remote?.updated_at || null;
     draft.pendingSync = true;
+    draft.conflict = false;
     managementConflictDraft = null;
     managementDayState = draft;
     localStorage.setItem(managementStorageKey(project.id,draft.date),JSON.stringify(draft));
@@ -671,7 +677,7 @@ async function openManagementProject(projectId) {
       managementDayState.note = note;
       managementDayState.summary = summary;
     }
-    if (changed || managementDayState.pendingSync) await saveManagementDay();
+    if (changed || (managementDayState.pendingSync && !managementDayState.conflict)) await saveManagementDay();
     const key = managementStorageKey(managementDayState.projectId, managementDayState.date);
     const queued = managementSaveQueues.get(key);
     if (queued) await queued.catch(() => {});
@@ -749,7 +755,11 @@ async function selectManagementDate(date) {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id,projectId,date);
       if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== projectId || managementDayState.date !== date) return;
-      if (managementDayState.pendingSync) {
+      if (managementDayState.conflict) {
+        managementConflictDraft = {...managementDayState, entries:[...managementDayState.entries]};
+        const conflictHint = document.querySelector("#management-sync-hint");
+        if (conflictHint) { conflictHint.textContent = "这一天存在尚未处理的编辑冲突。你的本地草稿已保留。"; renderManagementConflictActions(); }
+      } else if (managementDayState.pendingSync) {
         await saveManagementDay();
       } else if (remote) {
         managementDayState = {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null};
