@@ -706,6 +706,27 @@ async function renderManagementProjectDetail() {
     showPage("management");
     return;
   }
+
+  // The project may have been archived from another tab/device after the
+  // project list was loaded. Refresh its authoritative state before exposing
+  // editable management controls; offline failures still allow the local draft
+  // to remain visible and cached.
+  if (backendProjectIds.has(project.id)) {
+    try {
+      const freshProject = await window.LifeFlowApi.getProject(project.id);
+      if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== project.id) return;
+      if (!freshProject || freshProject.archived_at) {
+        if (freshProject) Object.assign(project, freshProject);
+        selectedManagementProjectId = null;
+        showPage("management");
+        return;
+      }
+      Object.assign(project, freshProject);
+    } catch (error) {
+      console.warn("刷新项目管理状态失败，继续显示本地内容：", error);
+    }
+  }
+
   const date = managementDayState.projectId === project.id && managementDayState.date
     ? managementDayState.date
     : (readManagementSelectedDate(project.id) || today());
