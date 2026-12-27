@@ -697,7 +697,15 @@ async function openManagementProject(projectId) {
 async function renderManagementProjectDetail() {
   const loadSequence = ++managementDayLoadSequence;
   const project = projectById(selectedManagementProjectId);
-  if (!project || project.archived_at) { showPage(currentPage); return; }
+  if (!project || project.archived_at) {
+    // A project may have been archived in its original Project detail view
+    // while this Management detail remains in browser history. Do not render
+    // the same invalid page again (which would recurse through showPage).
+    managementDayLoadSequence++;
+    selectedManagementProjectId = null;
+    showPage("management");
+    return;
+  }
   const date = managementDayState.projectId === project.id && managementDayState.date
     ? managementDayState.date
     : (readManagementSelectedDate(project.id) || today());
