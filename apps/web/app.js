@@ -501,6 +501,8 @@ async function saveManagementDay() {
   const project = projectById(snapshot.projectId);
   if (!project?.management_id || !backendProjectIds.has(project.id)) return;
   const key = managementStorageKey(snapshot.projectId, snapshot.date);
+  const hint = document.querySelector("#management-sync-hint");
+  if (hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) hint.textContent = "正在同步…";
   const previous = managementSaveQueues.get(key) || Promise.resolve();
   const pending = previous.catch(() => {}).then(async () => {
     await window.LifeFlowApi.saveManagementDay(project.management_id, project.id, snapshot.date, snapshot);
@@ -1853,14 +1855,6 @@ document.addEventListener("click", event => {
   }
   const pageButton = event.target.closest("[data-page]");
   if (pageButton) { event.preventDefault(); showPage(pageButton.dataset.page); setMobileNavOpen(false); return; }
-  const managementAction=event.target.closest("[data-management-action]");
-  if(managementAction){
-    const action=managementAction.dataset.managementAction;
-    if(action==="add-plan")alert("计划功能目前是前端结构预览，确认交互后再接入后端。");
-    else if(action==="open-review")alert("日终回顾区会在后续加入计划对照与总结编辑。");
-    else if(action==="add-review")alert("总结编辑将在前端交互确认后接入。");
-    return;
-  }
   const actionButton = event.target.closest("[data-action]");
   if (actionButton) {
     $("#item-menu").hidden=true;
