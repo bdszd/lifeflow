@@ -532,6 +532,8 @@ async function renderManagementProjectDetail() {
   managementDayState = readManagementDay(project.id, date);
   $("#management-detail-project-name").textContent = project.name;
   $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  const syncHint = document.querySelector("#management-sync-hint");
+  if (syncHint) syncHint.textContent = "";
   if (project.management_id && backendProjectIds.has(project.id)) {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id, project.id, date);
@@ -540,7 +542,10 @@ async function renderManagementProjectDetail() {
         ? {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||""}
         : {projectId:project.id,date,note:"",entries:[],summary:""};
       localStorage.setItem(managementStorageKey(project.id,date),JSON.stringify(managementDayState));
-    } catch(error) { console.error("读取项目管理记录失败：",error); }
+    } catch(error) {
+      console.error("读取项目管理记录失败：",error);
+      if (syncHint && selectedManagementProjectId === project.id && managementDayState.date === date) syncHint.textContent = "读取失败，当前显示本地缓存内容。";
+    }
   }
   managementCalendarMonth = date.slice(0, 7);
   await loadManagementCalendarDates(project);
@@ -570,8 +575,14 @@ async function selectManagementDate(date) {
         ? {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||""}
         : {projectId,date,note:"",entries:[],summary:""};
       localStorage.setItem(managementStorageKey(projectId,date),JSON.stringify(managementDayState));
-    } catch(error) { console.error("读取项目管理记录失败：",error); }
+    } catch(error) {
+      console.error("读取项目管理记录失败：",error);
+      const hint = document.querySelector("#management-sync-hint");
+      if (hint && selectedManagementProjectId === projectId && managementDayState.date === date) hint.textContent = "读取失败，当前显示本地缓存内容。";
+    }
   }
+  const hint = document.querySelector("#management-sync-hint");
+  if (hint && selectedManagementProjectId === projectId && managementDayState.date === date && !hint.textContent.startsWith("读取失败")) hint.textContent = "";
   managementCalendarMonth = date.slice(0, 7);
   $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
   $("#management-note").value = managementDayState.note;
