@@ -132,6 +132,7 @@ function persistPageState(state = capturePageState()) {
 restoreSavedPageState();
 
 let pageHistoryInitialized = false;
+let pageHistoryIndex = Number.isInteger(history.state?.historyIndex) ? history.state.historyIndex : 0;
 function capturePageState() {
   return {
     lifeflowPage: true,
@@ -151,7 +152,7 @@ function showPage(page, options = {}) {
   const previousPage = currentPage;
   currentPage = page;
   if (!options.fromHistory) {
-    const state = capturePageState();
+    const state = {...capturePageState(), historyIndex:pageHistoryIndex};
     if (!pageHistoryInitialized) {
       history.replaceState(state, "", location.href);
       pageHistoryInitialized = true;
@@ -168,7 +169,11 @@ function showPage(page, options = {}) {
         currentState.activityReturnPage === state.activityReturnPage &&
         currentState.markReturnPage === state.markReturnPage;
       if (sameView) history.replaceState(state, "", location.href);
-      else history.pushState(state, "", location.href);
+      else {
+        pageHistoryIndex += 1;
+        state.historyIndex = pageHistoryIndex;
+        history.pushState(state, "", location.href);
+      }
     }
   }
   persistPageState();
@@ -193,6 +198,7 @@ function showPage(page, options = {}) {
 
 window.addEventListener("popstate", event => {
   const state = event.state;
+  if (Number.isInteger(state?.historyIndex)) pageHistoryIndex = state.historyIndex;
   if (!state?.lifeflowPage || !state.page) return;
   selectedProjectId = state.selectedProjectId ?? selectedProjectId;
   selectedManagementProjectId = state.selectedManagementProjectId ?? selectedManagementProjectId;
@@ -336,7 +342,7 @@ function renderTimelineActivities() {
 
   $("#day-timeline").innerHTML = `<div class="day-timeline-canvas">
     <div class="day-axis" aria-label="每日时间刻度，从05:00到24:00">${ticks}<div class="day-axis-line"></div></div>
-    <div class="day-events">${stickyTags}${events || `<div class="empty-day"><div class="empty-mark">◷</div><strong>这一天还没有活动记录</strong><p>发生了什么，可以慢慢补充进来。</p><button class="text-button" data-action="new-activity">记录一段活动</button></div>`}</div>
+    <div class="day-events">${events || stickyTags ? `${stickyTags}${events}` : `<div class="empty-day"><div class="empty-mark">◷</div><strong>这一天还没有活动记录</strong><p>发生了什么，可以慢慢补充进来。</p><button class="text-button" data-action="new-activity">记录一段活动</button></div>`}</div>
   </div>`;
   const timelineCanvas = $("#day-timeline .day-timeline-canvas");
   requestAnimationFrame(() => layoutDayTimeline(timelineCanvas));
@@ -542,6 +548,7 @@ function setManagementReadOnly(readOnly, message = "") {
   const controls = [$("#management-note"), $("#management-summary"), $("#management-entry-input"), ...all("#management-entry-form button"), ...all("#management-entry-list [data-remove-management-entry]")];
   controls.filter(Boolean).forEach(control => { control.disabled = readOnly; });
   const hint = $("#management-sync-hint");
+  if (readOnly && hint) hint.querySelectorAll("[data-management-conflict], [data-management-retry]").forEach(button => button.remove());
   if (hint && message) hint.textContent = message;
   if (!readOnly && hint && hint.textContent.startsWith("项目状态暂时无法验证")) hint.textContent = "";
 }
@@ -581,6 +588,8 @@ async function saveManagementDay() {
     managementSaveDebounceTimer = null;
   }
   if (!managementDayState.projectId || !managementDayState.date) return;
+  const recordProject = projectById(managementDayState.projectId);
+  if (recordProject?.archived_at) return;
   if (currentPage === "management-project-detail" &&
       selectedManagementProjectId === managementDayState.projectId &&
       backendProjectIds.has(managementDayState.projectId) &&
@@ -742,7 +751,7 @@ let managementCalendarMonth = today().slice(0, 7);
 let managementProjectSwitchSequence = 0;
 async function openManagementProject(projectId) {
   const project = projectById(projectId);
-  if (!project || project.archived_at) return;
+  if (!project) return;
 
   const switchSequence = ++managementProjectSwitchSequence;
   const previousProjectId = selectedManagementProjectId;
@@ -778,32 +787,30 @@ async function openManagementProject(projectId) {
 async function renderManagementProjectDetail() {
   const loadSequence = ++managementDayLoadSequence;
   const project = projectById(selectedManagementProjectId);
-  if (!project || project.archived_at) {
-    // A project may have been archived in its original Project detail view
-    // while this Management detail remains in browser history. Do not render
-    // the same invalid page again (which would recurse through showPage).
+  if (!project) {
     managementDayLoadSequence++;
     selectedManagementProjectId = null;
     showPage("management");
     return;
   }
 
-  // Do not expose editable controls until the server confirms the project
-  // is still active. Keep cached content visible if the status cannot be checked.
-  managementProjectStatusVerified = !backendProjectIds.has(project.id);
-  setManagementReadOnly(!managementProjectStatusVerified);
-  if (backendProjectIds.has(project.id)) {
+  const archived = Boolean(project.archived_at);
+  managementProjectStatusVerified = !archived && !backendProjectIds.has(project.id);
+  setManagementReadOnly(archived || !managementProjectStatusVerified,
+    archived ? "该项目已归档，项目管理记录仅供查看。" : "");
+
+  // Active projects must be verified before editing. An archived project is
+  // intentionally kept on this page and is only allowed to read its history.
+  if (backendProjectIds.has(project.id) && !archived) {
     try {
       const freshProject = await window.LifeFlowApi.getProject(project.id);
       if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== project.id) return;
-      if (!freshProject || freshProject.archived_at) {
-        if (freshProject) Object.assign(project, freshProject);
-        selectedManagementProjectId = null;
-        showPage("management");
-        return;
-      }
+      if (!freshProject) throw new Error("项目不存在");
       Object.assign(project, freshProject);
-      if (!freshProject.management_id) {
+      if (freshProject.archived_at) {
+        managementProjectStatusVerified = false;
+        setManagementReadOnly(true, "该项目已归档，项目管理记录仅供查看。");
+      } else if (!freshProject.management_id) {
         managementProjectStatusVerified = false;
         setManagementReadOnly(true, "这个项目尚未建立管理页面关联，当前内容仅显示本地缓存，暂时不能编辑或同步。请先修复项目的 management_id。");
       } else {
@@ -812,10 +819,16 @@ async function renderManagementProjectDetail() {
       }
     } catch (error) {
       console.warn("刷新项目管理状态失败，管理页进入只读模式：", error);
+      managementProjectStatusVerified = false;
       setManagementReadOnly(true, "项目状态暂时无法验证。当前显示本地缓存，已暂停编辑和同步；联网后重新打开即可恢复。");
     }
   }
 
+  const isArchived = Boolean(project.archived_at);
+  if (isArchived) {
+    managementProjectStatusVerified = false;
+    setManagementReadOnly(true, "该项目已归档，项目管理记录仅供查看。");
+  }
   const date = managementDayState.projectId === project.id && managementDayState.date
     ? managementDayState.date
     : (readManagementSelectedDate(project.id) || today());
@@ -825,12 +838,22 @@ async function renderManagementProjectDetail() {
   $("#management-detail-project-name").textContent = project.name;
   $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
   const syncHint = document.querySelector("#management-sync-hint");
-  if (syncHint) syncHint.textContent = managementDayState.conflict ? "这一天存在尚未处理的编辑冲突。你的本地草稿已保留。" : "";
+  if (syncHint) syncHint.textContent = isArchived
+    ? "该项目已归档 · 档案室只读"
+    : managementDayState.conflict ? "这一天存在尚未处理的编辑冲突。你的本地草稿已保留。" : "";
   if (project.management_id && backendProjectIds.has(project.id)) {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id, project.id, date);
       if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== project.id || managementDayState.date !== date) return;
-      if (managementDayState.conflict) {
+      if (isArchived) {
+        // The archived view is a historical reader: server records are
+        // authoritative and local unsynced drafts must never be replayed.
+        managementDayState = remote
+          ? {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null}
+          : {projectId:project.id,date,note:"",entries:[],summary:"",pendingSync:false,remoteUpdatedAt:null};
+        managementConflictDraft = null;
+        localStorage.setItem(managementStorageKey(project.id,date),JSON.stringify(managementDayState));
+      } else if (managementDayState.conflict) {
         managementConflictDraft = {...managementDayState, entries:[...managementDayState.entries]};
         if (syncHint) renderManagementConflictActions();
       } else if (managementDayState.pendingSync) {
@@ -839,14 +862,14 @@ async function renderManagementProjectDetail() {
         managementDayState = {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null};
         localStorage.setItem(managementStorageKey(project.id,date),JSON.stringify(managementDayState));
       } else if (managementDayHasContent(managementDayState)) {
-        // A successful empty response is not proof that the local draft is obsolete.
-        // Restore it to the server instead of silently leaving it stranded locally.
         managementDayState.pendingSync = true;
         await saveManagementDay();
       }
     } catch(error) {
       console.error("读取项目管理记录失败：",error);
-      if (loadSequence === managementDayLoadSequence && syncHint && selectedManagementProjectId === project.id && managementDayState.date === date) syncHint.textContent = "读取失败，当前显示本地缓存内容。";
+      if (loadSequence === managementDayLoadSequence && syncHint && selectedManagementProjectId === project.id && managementDayState.date === date) {
+        syncHint.textContent = isArchived ? "历史记录读取失败，当前显示本地缓存内容。" : "读取失败，当前显示本地缓存内容。";
+      }
     }
   }
   managementCalendarMonth = date.slice(0, 7);
@@ -879,7 +902,13 @@ async function selectManagementDate(date) {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id,projectId,date);
       if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== projectId || managementDayState.date !== date) return;
-      if (managementDayState.conflict) {
+      if (project.archived_at) {
+        managementDayState = remote
+          ? {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null}
+          : {projectId,date,note:"",entries:[],summary:"",pendingSync:false,remoteUpdatedAt:null};
+        managementConflictDraft = null;
+        localStorage.setItem(managementStorageKey(projectId,date),JSON.stringify(managementDayState));
+      } else if (managementDayState.conflict) {
         managementConflictDraft = {...managementDayState, entries:[...managementDayState.entries]};
         const conflictHint = document.querySelector("#management-sync-hint");
         if (conflictHint) { conflictHint.textContent = "这一天存在尚未处理的编辑冲突。你的本地草稿已保留。"; renderManagementConflictActions(); }
@@ -1137,7 +1166,7 @@ function renderProjectDetail(){
  const project=projectById(selectedProjectId);if(!project){showPage("projects");return;}
  const archived=Boolean(project.archived_at);
  const managementLink=$("#project-management-link");
- if(managementLink)managementLink.hidden=archived||!project.management_id;
+ if(managementLink)managementLink.hidden=!project.management_id;
  const backButton=$("#page-project-detail .detail-back-row .back-button");
  if(backButton){const returnPage=archived?"archive":projectDetailReturnPage;backButton.textContent=archived?"← 返回归档":returnPage==="management-project-detail"?"← 返回项目管理":"← 所有项目";backButton.dataset.page=returnPage;}
  const versions=ensureProjectOutlineVersions(project),currentVersion=selectedOutlineVersion(project),displayedVersion=versions.find(v=>v.version===project.selected_outline_version)||currentVersion,isCurrent=displayedVersion.version===currentVersion.version;
@@ -2210,7 +2239,7 @@ document.addEventListener("click", event => {
   const managementLink = event.target.closest("[data-open-management]");
   if (managementLink) {
     const project = projectById(selectedProjectId);
-    if (!project || project.archived_at) return;
+    if (!project) return;
     if (!backendProjectIds.has(project.id)) {
       alert("这个项目尚未连接后端，暂时无法打开项目管理。");
       return;
@@ -2381,7 +2410,7 @@ $("#review-week-picker").addEventListener("change",event=>{
 $("#activity-back").addEventListener("click", () => showPage(activityReturnPage));
 $("#mark-back").addEventListener("click", () => showPage(markReturnPage));
 $("#today-label").textContent = new Date().toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
-showPage("management");
+showPage(currentPage);
 
 // Collapsible left navigation on narrow screens.
 const mobileMenuToggle = document.getElementById("mobile-menu-toggle");
@@ -2398,3 +2427,48 @@ mobileNavBackdrop?.addEventListener("click", () => setMobileNavOpen(false));
 window.addEventListener("keydown", event => {
   if (event.key === "Escape") setMobileNavOpen(false);
 });
+
+// Mobile edge-swipe navigation: start at the left edge and move right.
+let swipeBackStart = null;
+const swipeBackEdgeWidth = 36;
+const swipeBackThreshold = 80;
+window.addEventListener("touchstart", event => {
+  if (event.touches.length !== 1 || pageHistoryIndex < 1) {
+    swipeBackStart = null;
+    return;
+  }
+  if (document.querySelector("dialog[open]") || document.body.classList.contains("mobile-nav-open")) {
+    swipeBackStart = null;
+    return;
+  }
+  const target = event.target;
+  if (target instanceof Element && target.closest("input, textarea, select, [contenteditable='true'], .horizontal-scroll, [data-no-swipe-back]")) {
+    swipeBackStart = null;
+    return;
+  }
+  const touch = event.touches[0];
+  if (touch.clientX > swipeBackEdgeWidth) {
+    swipeBackStart = null;
+    return;
+  }
+  swipeBackStart = {x:touch.clientX,y:touch.clientY};
+}, {passive:true});
+window.addEventListener("touchmove", event => {
+  if (!swipeBackStart || event.touches.length !== 1) return;
+  const touch = event.touches[0];
+  const dx = touch.clientX - swipeBackStart.x;
+  const dy = touch.clientY - swipeBackStart.y;
+  if (Math.abs(dy) > Math.abs(dx) * 1.1) swipeBackStart = null;
+}, {passive:true});
+window.addEventListener("touchend", event => {
+  if (!swipeBackStart || pageHistoryIndex < 1) {
+    swipeBackStart = null;
+    return;
+  }
+  const touch = event.changedTouches[0];
+  const dx = touch.clientX - swipeBackStart.x;
+  const dy = touch.clientY - swipeBackStart.y;
+  swipeBackStart = null;
+  if (dx >= swipeBackThreshold && dx > Math.abs(dy) * 1.3) history.back();
+}, {passive:true});
+window.addEventListener("touchcancel", () => { swipeBackStart = null; }, {passive:true});
