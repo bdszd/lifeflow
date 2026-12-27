@@ -2227,7 +2227,7 @@ document.addEventListener("focusin",event=>{const node=event.target.closest?.("[
 document.addEventListener("focusout",event=>{if(event.target.closest?.("[data-trajectory-date]"))hideTrajectoryTooltip();});
 window.addEventListener("scroll",hideTrajectoryTooltip,true);
 window.addEventListener("resize",hideTrajectoryTooltip);
-document.addEventListener("click", event => {
+document.addEventListener("click", async event => {
   if(event.target.closest("[data-retry-projects]")){loadProjectsFromApi();return;}
   if(event.target.closest("[data-retry-project-detail]")){loadProjectDetailFromApi(selectedProjectId);return;}
   const searchResult = event.target.closest("[data-search-type]");
