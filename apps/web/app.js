@@ -515,7 +515,7 @@ async function saveManagementDay() {
   try {
     await pending;
     const hint = document.querySelector("#management-sync-hint");
-    if (hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) hint.textContent = "";
+    if (managementSaveQueues.get(key) === pending && hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) hint.textContent = "";
   } catch (error) {
     console.error("项目管理记录同步失败：", error);
     const hint = document.querySelector("#management-sync-hint");
