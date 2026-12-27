@@ -526,6 +526,7 @@ function managementDayHasContent(day) {
   ));
 }
 let managementSaveQueues = new Map();
+let managementConflictDraft = null;
 let managementCalendarDates = new Set();
 let managementCalendarRequestSequence = 0;
 let managementDayLoadSequence = 0;
@@ -542,6 +543,7 @@ async function saveManagementDay() {
   if (hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) hint.textContent = "正在同步…";
   const previous = managementSaveQueues.get(key) || Promise.resolve();
   const pending = previous.catch(() => {}).then(async () => {
+    if (managementConflictDraft?.projectId === snapshot.projectId && managementConflictDraft?.date === snapshot.date) return;
     // Earlier saves in this same per-day queue may have advanced the server version.
     // Read the latest cached token at execution time, not when the user typed.
     const latest = readManagementDay(snapshot.projectId, snapshot.date);
@@ -571,14 +573,82 @@ async function saveManagementDay() {
     console.error("项目管理记录同步失败：", error);
     const hint = document.querySelector("#management-sync-hint");
     if (managementSaveQueues.get(key) === pending && hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) {
-      hint.textContent = error?.status === 409
-        ? "检测到其他设备已更新这一天的记录。本地草稿已保留，未覆盖服务器内容；请先重新载入并核对冲突。"
-        : "同步失败，内容暂存在本地；请检查网络后再次编辑。";
+      if (error?.status === 409) {
+        managementConflictDraft = {...readManagementDay(snapshot.projectId, snapshot.date), entries:[...snapshot.entries]};
+        managementConflictDraft.note = snapshot.note;
+        managementConflictDraft.summary = snapshot.summary;
+        managementConflictDraft.pendingSync = true;
+        hint.textContent = "这一天已在其他设备上更新。你的本地草稿已保留，请选择采用服务器版本，或明确用本地草稿覆盖。";
+        renderManagementConflictActions();
+      } else {
+        hint.textContent = "同步失败，内容暂存在本地；请检查网络后再次编辑。";
+      }
     }
   } finally {
     if (managementSaveQueues.get(key) === pending) managementSaveQueues.delete(key);
   }
 }
+function renderManagementConflictActions() {
+  const hint = document.querySelector("#management-sync-hint");
+  if (!hint || !managementConflictDraft) return;
+  hint.querySelectorAll("[data-management-conflict]").forEach(button => button.remove());
+  const serverButton = document.createElement("button");
+  serverButton.type = "button";
+  serverButton.className = "quiet-button";
+  serverButton.dataset.managementConflict = "server";
+  serverButton.textContent = "采用服务器版本";
+  const localButton = document.createElement("button");
+  localButton.type = "button";
+  localButton.className = "quiet-button";
+  localButton.dataset.managementConflict = "local";
+  localButton.textContent = "保留本地并覆盖";
+  hint.append(document.createTextNode(" "), serverButton, localButton);
+}
+document.querySelector("#management-sync-hint").addEventListener("click", async event => {
+  const button = event.target.closest("[data-management-conflict]");
+  if (!button || !managementConflictDraft) return;
+  const draft = {...managementConflictDraft, entries:[...managementConflictDraft.entries]};
+  const project = projectById(draft.projectId);
+  if (!project?.management_id || !backendProjectIds.has(project.id)) return;
+  const hint = document.querySelector("#management-sync-hint");
+  hint.querySelectorAll("[data-management-conflict]").forEach(item => { item.disabled = true; });
+  try {
+    const remote = await window.LifeFlowApi.getManagementDay(project.management_id, project.id, draft.date);
+    if (button.dataset.managementConflict === "server") {
+      managementDayState = remote
+        ? {projectId:project.id,date:draft.date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null}
+        : {projectId:project.id,date:draft.date,note:"",entries:[],summary:"",pendingSync:false,remoteUpdatedAt:null};
+      managementConflictDraft = null;
+      localStorage.setItem(managementStorageKey(project.id,draft.date),JSON.stringify(managementDayState));
+      if (selectedManagementProjectId === project.id && managementDayState.date === draft.date) {
+        $("#management-note").value = managementDayState.note;
+        $("#management-summary").value = managementDayState.summary;
+        renderManagementEntries();
+      }
+      hint.textContent = "已采用服务器版本。";
+      renderManagementCalendar();
+      return;
+    }
+    // Rebase only after an explicit user choice; never silently overwrite.
+    draft.remoteUpdatedAt = remote?.updated_at || null;
+    draft.pendingSync = true;
+    managementConflictDraft = null;
+    managementDayState = draft;
+    localStorage.setItem(managementStorageKey(project.id,draft.date),JSON.stringify(draft));
+    if (selectedManagementProjectId === project.id && managementDayState.date === draft.date) {
+      $("#management-note").value = draft.note;
+      $("#management-summary").value = draft.summary;
+      renderManagementEntries();
+    }
+    hint.textContent = "正在用本地草稿覆盖服务器版本…";
+    await saveManagementDay();
+  } catch (error) {
+    console.error("处理项目管理记录冲突失败：",error);
+    hint.textContent = "处理冲突失败，本地草稿仍然保留。请检查网络后重试。";
+    renderManagementConflictActions();
+  }
+});
+
 let managementCalendarMonth = today().slice(0, 7);
 
 let managementProjectSwitchSequence = 0;
