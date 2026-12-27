@@ -409,6 +409,47 @@ mod tests {
         assert_eq!(page_two_json["data"][0]["id"], second_id.to_string());
         assert_eq!(page_two_json["data"][0]["title"], format!("{title_prefix}second timeline note"));
 
+        // Equal timestamps must have a deterministic UUID tie-breaker for pagination.
+        let tied_at = "2026-12-26T11:30:00Z";
+        let mut tied_ids = Vec::new();
+        for suffix in ["tie-a", "tie-b"] {
+            let tied = app.clone().oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/timeline-tags")
+                    .header("content-type", "application/json")
+                    .header("cookie", &cookie)
+                    .header("origin", "http://127.0.0.1:5500")
+                    .body(Body::from(serde_json::json!({
+                        "title": format!("{title_prefix}{suffix}"),
+                        "tagged_at": tied_at
+                    }).to_string()))
+                    .unwrap(),
+            ).await.unwrap();
+            assert_eq!(tied.status(), StatusCode::CREATED);
+            let body = to_bytes(tied.into_body(), usize::MAX).await.unwrap();
+            let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            tied_ids.push(json["data"]["id"].as_str().unwrap().to_owned());
+        }
+        tied_ids.sort();
+
+        let tied_page = app.clone().oneshot(
+            Request::builder()
+                .uri("/api/timeline-tags?from=2026-12-26T11%3A30%3A00Z&to=2026-12-26T11%3A31%3A00Z&limit=10&offset=0")
+                .header("cookie", &cookie)
+                .header("origin", "http://127.0.0.1:5500")
+                .body(Body::empty())
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(tied_page.status(), StatusCode::OK);
+        let tied_body = to_bytes(tied_page.into_body(), usize::MAX).await.unwrap();
+        let tied_json: serde_json::Value = serde_json::from_slice(&tied_body).unwrap();
+        let actual_tied_ids = tied_json["data"].as_array().unwrap()
+            .iter()
+            .map(|row| row["id"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>();
+        assert_eq!(actual_tied_ids, tied_ids);
+
         let reversed_range = app.clone().oneshot(
             Request::builder()
                 .uri("/api/timeline-tags?from=2026-12-27T00%3A00%3A00Z&to=2026-12-26T00%3A00%3A00Z")
