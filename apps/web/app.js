@@ -534,6 +534,7 @@ let managementDayLoadSequence = 0;
 async function saveManagementDay() {
   if (!managementDayState.projectId || !managementDayState.date) return;
   const snapshot = {...managementDayState, entries:[...managementDayState.entries], pendingSync: true};
+  if (managementDayState.conflict || (managementConflictDraft?.projectId === snapshot.projectId && managementConflictDraft?.date === snapshot.date)) return;
   managementDayState.pendingSync = true;
   try { localStorage.setItem(managementStorageKey(snapshot.projectId, snapshot.date), JSON.stringify(snapshot)); }
   catch (error) { console.warn("缓存项目管理内容失败：", error); }
@@ -701,16 +702,20 @@ async function renderManagementProjectDetail() {
     ? managementDayState.date
     : (readManagementSelectedDate(project.id) || today());
   managementDayState = readManagementDay(project.id, date);
+  managementConflictDraft = managementDayState.conflict ? {...managementDayState, entries:[...managementDayState.entries]} : null;
   writeManagementSelectedDate(project.id, date);
   $("#management-detail-project-name").textContent = project.name;
   $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
   const syncHint = document.querySelector("#management-sync-hint");
-  if (syncHint) syncHint.textContent = "";
+  if (syncHint) syncHint.textContent = managementDayState.conflict ? "这一天存在尚未处理的编辑冲突。你的本地草稿已保留。" : "";
   if (project.management_id && backendProjectIds.has(project.id)) {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id, project.id, date);
       if (loadSequence !== managementDayLoadSequence || selectedManagementProjectId !== project.id || managementDayState.date !== date) return;
-      if (managementDayState.pendingSync) {
+      if (managementDayState.conflict) {
+        managementConflictDraft = {...managementDayState, entries:[...managementDayState.entries]};
+        if (syncHint) renderManagementConflictActions();
+      } else if (managementDayState.pendingSync) {
         await saveManagementDay();
       } else if (remote) {
         managementDayState = {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||"",pendingSync:false,remoteUpdatedAt:remote.updated_at||null};
@@ -748,6 +753,7 @@ async function selectManagementDate(date) {
   const projectId = selectedManagementProjectId;
   const project = projectById(projectId);
   managementDayState = readManagementDay(projectId, date);
+  managementConflictDraft = managementDayState.conflict ? {...managementDayState, entries:[...managementDayState.entries]} : null;
   writeManagementSelectedDate(projectId, date);
   persistPageState();
   if (history.state?.lifeflowPage) history.replaceState(capturePageState(), "", location.href);
@@ -775,7 +781,7 @@ async function selectManagementDate(date) {
     }
   }
   const hint = document.querySelector("#management-sync-hint");
-  if (hint && selectedManagementProjectId === projectId && managementDayState.date === date && !hint.textContent.startsWith("读取失败")) hint.textContent = "";
+  if (hint && selectedManagementProjectId === projectId && managementDayState.date === date && !hint.textContent.startsWith("读取失败") && !managementDayState.conflict) hint.textContent = "";
   managementCalendarMonth = date.slice(0, 7);
   $("#management-date-label").textContent = new Date(`${date}T00:00:00`).toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
   $("#management-note").value = managementDayState.note;
