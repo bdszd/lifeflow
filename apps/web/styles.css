@@ -2088,6 +2088,9 @@ body{
 .management-detail-heading .eyebrow{margin:0 0 8px}
 .management-detail-section{padding:0 0 23px;margin:0 0 23px;border-bottom:1px solid var(--line)}
 .management-sync-hint{min-height:0;margin:-10px 0 14px;color:var(--muted);font-size:11px;line-height:1.5}.management-sync-hint:empty{display:none}
+.management-conflict-action{display:inline-flex;align-items:center;justify-content:center;min-height:30px;margin:7px 6px 0 0;padding:0 11px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.management-conflict-action:hover{background:var(--soft)}
+.management-conflict-action:disabled{opacity:.55;cursor:wait}
 .management-detail-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:13px}
 .management-detail-section-heading h2{margin:0;font-size:15px;font-weight:620}
 .management-detail-section-heading>span{font-size:12px;color:var(--muted)}
