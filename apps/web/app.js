@@ -1101,40 +1101,33 @@ function renderProjectCalendar(rows) {
   const firstDay = new Date(year, month - 1, 1);
   const offset = (firstDay.getDay() + 6) % 7;
   const daysInMonth = new Date(year, month, 0).getDate();
-  const intervalsByDate = new Map();
-  rows.filter(activity => activity.start_at && activity.end_at).forEach(activity => {
-    const date = activity.start_at.slice(0, 10);
-    const start = new Date(activity.start_at).getTime();
-    const end = new Date(activity.end_at).getTime();
-    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
-    if (!intervalsByDate.has(date)) intervalsByDate.set(date, []);
-    intervalsByDate.get(date).push([start, end]);
+  const dailyMilliseconds = new Map();
+  const datesWithRecords = new Set();
+
+  // rows are loaded from listActivitiesForProject(), so calendar totals use
+  // the latest project activities returned by the backend.
+  rows.forEach(activity => {
+    if (!activity.start_at) return;
+    const start = new Date(activity.start_at);
+    if (Number.isNaN(start.getTime())) return;
+    const date = localDateString(start);
+    datesWithRecords.add(date);
+    if (!activity.end_at) return;
+    const end = new Date(activity.end_at);
+    const duration = end.getTime() - start.getTime();
+    if (!Number.isFinite(duration) || duration <= 0) return;
+    dailyMilliseconds.set(date, (dailyMilliseconds.get(date) || 0) + duration);
   });
-  const dailyMinutes = new Map();
-  intervalsByDate.forEach((intervals, date) => {
-    const dayStart = Date.parse(`${date}T00:00:00Z`);
-    const dayEnd = dayStart + 24 * 60 * 60 * 1000;
-    const clipped = intervals.map(([start, end]) => [Math.max(start, dayStart), Math.min(end, dayEnd)])
-      .filter(([start, end]) => end > start).sort((a, b) => a[0] - b[0]);
-    let total = 0, range = null;
-    clipped.forEach(([start, end]) => {
-      if (!range) range = [start, end];
-      else if (start <= range[1]) range[1] = Math.max(range[1], end);
-      else { total += range[1] - range[0]; range = [start, end]; }
-    });
-    if (range) total += range[1] - range[0];
-    dailyMinutes.set(date, Math.round(total / 60000));
-  });
-  const datesWithRecords = new Set(rows.filter(activity => activity.start_at).map(activity => activity.start_at.slice(0, 10)));
+  const dailyMinutes = new Map([...dailyMilliseconds].map(([date, milliseconds]) => [date, Math.round(milliseconds / 60000)]));
   const cells = [];
   for (let i = 0; i < offset; i++) cells.push('<span class="project-calendar-blank" aria-hidden="true"></span>');
   for (let day = 1; day <= daysInMonth; day++) {
-    const date = `${projectCalendarMonth}-${String(day).padStart(2, "0")}`;
+    const date = projectCalendarMonth + "-" + String(day).padStart(2, "0");
     const hasRecords = datesWithRecords.has(date);
     const selected = date === projectCalendarSelectedDate;
     const total = dailyMinutes.get(date) || 0;
-    const duration = `${Math.floor(total / 60)}h${String(total % 60).padStart(2, "0")}min`;
-    cells.push(`<button type="button" class="project-calendar-day${hasRecords ? " has-records" : ""}${selected ? " is-selected" : ""}" data-project-calendar-date="${date}" aria-pressed="${selected}" aria-label="${date}${hasRecords ? `, 有活动记录，当日总时长${duration}` : ""}"><span class="project-calendar-day-number">${day}</span>${hasRecords ? `<span class="project-calendar-day-duration">${duration}</span>` : ""}</button>`);
+    const duration = Math.floor(total / 60) + "h" + String(total % 60).padStart(2, "0") + "min";
+    cells.push('<button type="button" class="project-calendar-day' + (hasRecords ? ' has-records' : '') + (selected ? ' is-selected' : '') + '" data-project-calendar-date="' + date + '" aria-pressed="' + selected + '" aria-label="' + date + (hasRecords ? ', 有活动记录，当日总时长' + duration : '') + '"><span class="project-calendar-day-number">' + day + '</span>' + (hasRecords ? '<span class="project-calendar-day-duration">' + duration + '</span>' : '') + '</button>');
   }
   return cells.join("");
 }
@@ -1144,7 +1137,7 @@ function renderProjectDetail(){
  const project=projectById(selectedProjectId);if(!project){showPage("projects");return;}
  const archived=Boolean(project.archived_at);
  const managementLink=$("#project-management-link");
- if(managementLink)managementLink.hidden=archived;
+ if(managementLink)managementLink.hidden=archived||!project.management_id;
  const backButton=$("#page-project-detail .detail-back-row .back-button");
  if(backButton){const returnPage=archived?"archive":projectDetailReturnPage;backButton.textContent=archived?"← 返回归档":returnPage==="management-project-detail"?"← 返回项目管理":"← 所有项目";backButton.dataset.page=returnPage;}
  const versions=ensureProjectOutlineVersions(project),currentVersion=selectedOutlineVersion(project),displayedVersion=versions.find(v=>v.version===project.selected_outline_version)||currentVersion,isCurrent=displayedVersion.version===currentVersion.version;
@@ -2206,7 +2199,25 @@ document.addEventListener("click", event => {
   if (managementLink) {
     const project = projectById(selectedProjectId);
     if (!project || project.archived_at) return;
-    openManagementProject(project.id);
+    if (!backendProjectIds.has(project.id)) {
+      alert("这个项目尚未连接后端，暂时无法打开项目管理。");
+      return;
+    }
+    managementLink.disabled = true;
+    try {
+      const freshProject = await window.LifeFlowApi.getProject(project.id);
+      Object.assign(project, freshProject);
+      if (!freshProject.management_id) {
+        managementLink.hidden = true;
+        alert("这个项目还没有项目管理页面关联，请先检查项目数据。");
+        return;
+      }
+      openManagementProject(project.id);
+    } catch (error) {
+      alert(error.message || "读取项目管理关联失败，请稍后重试。");
+    } finally {
+      managementLink.disabled = false;
+    }
     return;
   }
   const pageButton = event.target.closest("[data-page]");
