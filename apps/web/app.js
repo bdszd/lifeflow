@@ -519,7 +519,7 @@ async function saveManagementDay() {
   } catch (error) {
     console.error("项目管理记录同步失败：", error);
     const hint = document.querySelector("#management-sync-hint");
-    if (hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) hint.textContent = "同步失败，内容暂存在本地；请检查网络后再次编辑。";
+    if (managementSaveQueues.get(key) === pending && hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) hint.textContent = "同步失败，内容暂存在本地；请检查网络后再次编辑。";
   } finally {
     if (managementSaveQueues.get(key) === pending) managementSaveQueues.delete(key);
   }
