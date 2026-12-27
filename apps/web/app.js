@@ -552,7 +552,6 @@ async function saveManagementDay() {
   catch (error) { console.warn("缓存项目管理内容失败：", error); }
   const project = projectById(snapshot.projectId);
   if (!project?.management_id || !backendProjectIds.has(project.id)) return;
-  const key = managementStorageKey(snapshot.projectId, snapshot.date);
   const hint = document.querySelector("#management-sync-hint");
   if (hint && selectedManagementProjectId === snapshot.projectId && managementDayState.date === snapshot.date) hint.textContent = "正在同步…";
   const previous = managementSaveQueues.get(key) || Promise.resolve();
