@@ -528,11 +528,28 @@ function managementDayHasContent(day) {
 }
 let managementSaveQueues = new Map();
 let managementConflictDraft = null;
+let managementProjectStatusVerified = true;
+function setManagementReadOnly(readOnly, message = "") {
+  const controls = [$("#management-note"), $("#management-summary"), $("#management-entry-input"), ...all("#management-entry-form button"), ...all("#management-entry-list [data-remove-management-entry]")];
+  controls.filter(Boolean).forEach(control => { control.disabled = readOnly; });
+  const hint = $("#management-sync-hint");
+  if (hint && message) hint.textContent = message;
+  if (!readOnly && hint && hint.textContent.startsWith("项目状态暂时无法验证")) hint.textContent = "";
+}
 let managementCalendarDates = new Set();
 let managementCalendarRequestSequence = 0;
 let managementDayLoadSequence = 0;
 async function saveManagementDay() {
   if (!managementDayState.projectId || !managementDayState.date) return;
+  if (currentPage === "management-project-detail" &&
+      selectedManagementProjectId === managementDayState.projectId &&
+      backendProjectIds.has(managementDayState.projectId) &&
+      !managementProjectStatusVerified) {
+    managementDayState.pendingSync = true;
+    try { localStorage.setItem(managementStorageKey(managementDayState.projectId, managementDayState.date), JSON.stringify(managementDayState)); }
+    catch (error) { console.warn("缓存只读状态下的管理草稿失败：", error); }
+    return;
+  }
   const snapshot = {...managementDayState, entries:[...managementDayState.entries], pendingSync: true};
   const key = managementStorageKey(snapshot.projectId, snapshot.date);
   const hasConflict = managementDayState.conflict ||
@@ -718,10 +735,10 @@ async function renderManagementProjectDetail() {
     return;
   }
 
-  // The project may have been archived from another tab/device after the
-  // project list was loaded. Refresh its authoritative state before exposing
-  // editable management controls; offline failures still allow the local draft
-  // to remain visible and cached.
+  // Do not expose editable controls until the server confirms the project
+  // is still active. Keep cached content visible if the status cannot be checked.
+  managementProjectStatusVerified = !backendProjectIds.has(project.id);
+  setManagementReadOnly(!managementProjectStatusVerified);
   if (backendProjectIds.has(project.id)) {
     try {
       const freshProject = await window.LifeFlowApi.getProject(project.id);
@@ -733,8 +750,11 @@ async function renderManagementProjectDetail() {
         return;
       }
       Object.assign(project, freshProject);
+      managementProjectStatusVerified = true;
+      setManagementReadOnly(false);
     } catch (error) {
-      console.warn("刷新项目管理状态失败，继续显示本地内容：", error);
+      console.warn("刷新项目管理状态失败，管理页进入只读模式：", error);
+      setManagementReadOnly(true, "项目状态暂时无法验证。当前显示本地缓存，已暂停编辑和同步；联网后重新打开即可恢复。");
     }
   }
 
@@ -881,6 +901,7 @@ function renderManagementEntries() {
     : '<p class="management-entry-empty">还没有条目。</p>';
 }
 function addManagementEntry(value) {
+  if (!managementProjectStatusVerified) return;
   const entry = value.trim().replace(/^\*\s*/, "");
   if (!entry) return;
   managementDayState.entries.push(entry);
@@ -1494,8 +1515,8 @@ async function finishInlineEdit(el,save=true){
  el.contentEditable="false";el.removeAttribute("role");el.removeAttribute("aria-multiline");el.classList.remove("is-inline-editing");delete el.dataset.originalValue;
  if(save)showPage(currentPage);else el.textContent=String(item?.[field]||"");
 }
-$("#management-note").addEventListener("input", event => { managementDayState.note = event.target.value; saveManagementDay(); renderManagementCalendar(); });
-$("#management-summary").addEventListener("input", event => { managementDayState.summary = event.target.value; saveManagementDay(); renderManagementCalendar(); });
+$("#management-note").addEventListener("input", event => { if (!managementProjectStatusVerified) return; managementDayState.note = event.target.value; saveManagementDay(); renderManagementCalendar(); });
+$("#management-summary").addEventListener("input", event => { if (!managementProjectStatusVerified) return; managementDayState.summary = event.target.value; saveManagementDay(); renderManagementCalendar(); });
 $("#management-date-label").addEventListener("click", () => {
   const calendar = $("#management-date-calendar");
   calendar.hidden = !calendar.hidden;
@@ -1508,9 +1529,10 @@ document.addEventListener("click", event => {
 $("#management-calendar-prev").addEventListener("click", () => { const [y,m]=managementCalendarMonth.split("-").map(Number); const d=new Date(y,m-2,1); managementCalendarMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; renderManagementCalendar(); });
 $("#management-calendar-next").addEventListener("click", () => { const [y,m]=managementCalendarMonth.split("-").map(Number); const d=new Date(y,m,1); managementCalendarMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; renderManagementCalendar(); });
 $("#management-calendar-days").addEventListener("click", event => { const button=event.target.closest("[data-management-date]"); if(button) selectManagementDate(button.dataset.managementDate); });
-$("#management-entry-list").addEventListener("click", event => { const button=event.target.closest("[data-remove-management-entry]"); if(!button)return; managementDayState.entries.splice(Number(button.dataset.removeManagementEntry),1); saveManagementDay(); renderManagementEntries(); renderManagementCalendar(); });
+$("#management-entry-list").addEventListener("click", event => { const button=event.target.closest("[data-remove-management-entry]"); if(!button || !managementProjectStatusVerified)return; managementDayState.entries.splice(Number(button.dataset.removeManagementEntry),1); saveManagementDay(); renderManagementEntries(); renderManagementCalendar(); });
 $("#management-entry-form").addEventListener("submit", event => {
   event.preventDefault();
+  if (!managementProjectStatusVerified) return;
   const input = $("#management-entry-input");
   addManagementEntry(input.value);
   input.value = "";
