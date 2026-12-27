@@ -136,6 +136,7 @@ let pageHistoryIndex = Number.isInteger(history.state?.historyIndex) ? history.s
 function capturePageState() {
   return {
     lifeflowPage: true,
+    historyIndex: pageHistoryIndex,
     page: currentPage,
     selectedProjectId,
     selectedManagementProjectId,
@@ -994,7 +995,7 @@ function renderManagementEntries() {
   const container = $("#management-entry-list");
   if (!container) return;
   container.innerHTML = managementDayState.entries.length
-    ? managementDayState.entries.map((entry, index) => `<div class="management-entry"><span aria-hidden="true">*</span><span>${escapeHtml(entry)}</span><button type="button" data-remove-management-entry="${index}" aria-label="删除条目">×</button></div>`).join("")
+    ? managementDayState.entries.map((entry, index) => `<div class="management-entry"><span aria-hidden="true">*</span><span>${escapeHtml(entry)}</span><button type="button" data-remove-management-entry="${index}" aria-label="删除条目" ${managementProjectStatusVerified ? "" : "disabled"}>×</button></div>`).join("")
     : '<p class="management-entry-empty">还没有条目。</p>';
 }
 function addManagementEntry(value) {
