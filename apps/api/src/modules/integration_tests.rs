@@ -163,6 +163,10 @@ async fn project_activity_mark_repositories_round_trip() {
     let historical_record = management.get(project.management_id, project.id, management_date).await.unwrap().unwrap();
     assert_eq!(historical_record.note, "updated management note");
     assert_eq!(historical_record.elements, vec!["first item".to_string(), "second item".to_string()]);
+    let archived_management_days = management.list(project.management_id, project.id, 100, 0).await.unwrap();
+    assert_eq!(archived_management_days.len(), 1, "archiving must preserve management history");
+    assert!(management.list(wrong_management_id, project.id, 100, 0).await.unwrap().is_empty());
+
     assert!(ActivityRepository::new(database.clone())
         .get(activity.id).await.unwrap().is_some());
     assert_eq!(
