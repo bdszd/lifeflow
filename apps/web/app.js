@@ -1419,7 +1419,9 @@ function reviewActivityCounts(year) {
   const counts = new Map();
   activities.forEach(activity => {
     if (!activity.start_at) return;
-    const date = activity.start_at.slice(0,10);
+    const start = new Date(activity.start_at);
+    if (!Number.isFinite(start.getTime())) return;
+    const date = localDateString(start);
     if (date.startsWith(String(year))) counts.set(date, (counts.get(date) || 0) + 1);
   });
   return counts;
