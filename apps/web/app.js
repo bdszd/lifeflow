@@ -750,8 +750,13 @@ async function renderManagementProjectDetail() {
         return;
       }
       Object.assign(project, freshProject);
-      managementProjectStatusVerified = true;
-      setManagementReadOnly(false);
+      if (!freshProject.management_id) {
+        managementProjectStatusVerified = false;
+        setManagementReadOnly(true, "这个项目尚未建立管理页面关联，当前内容仅显示本地缓存，暂时不能编辑或同步。请先修复项目的 management_id。");
+      } else {
+        managementProjectStatusVerified = true;
+        setManagementReadOnly(false);
+      }
     } catch (error) {
       console.warn("刷新项目管理状态失败，管理页进入只读模式：", error);
       setManagementReadOnly(true, "项目状态暂时无法验证。当前显示本地缓存，已暂停编辑和同步；联网后重新打开即可恢复。");
@@ -866,6 +871,9 @@ async function loadManagementCalendarDates(project) {
   const sequence = ++managementCalendarRequestSequence;
   managementCalendarDates = new Set();
   if (!project?.management_id || !backendProjectIds.has(project.id)) {
+    if (project && backendProjectIds.has(project.id) && !project.management_id) {
+      setManagementReadOnly(true, "项目管理关联异常：缺少 management_id，日历历史暂时无法读取。请先修复项目关联。");
+    }
     renderManagementCalendar();
     return;
   }
@@ -875,7 +883,11 @@ async function loadManagementCalendarDates(project) {
     managementCalendarDates = new Set(records.map(record => record.record_date).filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)));
     renderManagementCalendar();
   } catch (error) {
-    if (sequence === managementCalendarRequestSequence) console.error("读取项目管理历史日期失败：", error);
+    if (sequence === managementCalendarRequestSequence && selectedManagementProjectId === project.id) {
+      console.error("读取项目管理历史日期失败：", error);
+      const hint = document.querySelector("#management-sync-hint");
+      if (hint) hint.textContent = "日历历史读取失败，当前标记可能不完整。请检查网络后重新打开项目管理页。";
+    }
   }
 }
 function renderManagementCalendar() {
