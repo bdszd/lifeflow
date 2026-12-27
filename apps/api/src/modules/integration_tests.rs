@@ -54,32 +54,49 @@ async fn project_activity_mark_repositories_round_trip() {
     // Each Project's management page is addressed by both IDs and date.
     let management = ManagementRepository::new(database.clone());
     let management_date = Utc::now().date_naive();
-    let daily_record = management.save(project.management_id, project.id, management_date, SaveManagementDailyRecord {
+    let daily_record = match management.save(project.management_id, project.id, management_date, SaveManagementDailyRecord {
+        expected_updated_at: None,
         note: "management identity round trip".into(),
         elements: vec!["first item".into()],
         summary: "daily summary".into(),
-    }).await.unwrap().expect("active Project should accept a management record");
+    }).await.unwrap() {
+        crate::modules::management::repository::SaveManagementResult::Saved(row) => row,
+        other => panic!("expected initial management insert, got {other:?}"),
+    };
     assert_eq!(daily_record.management_id, project.management_id);
     assert_eq!(daily_record.project_id, project.id);
 
     // Re-saving the same project/day updates one row instead of duplicating it.
-    let updated_daily_record = management.save(project.management_id, project.id, management_date, SaveManagementDailyRecord {
+    let updated_daily_record = match management.save(project.management_id, project.id, management_date, SaveManagementDailyRecord {
+        expected_updated_at: Some(daily_record.updated_at),
         note: "updated management note".into(),
         elements: vec!["first item".into(), "second item".into()],
         summary: "updated daily summary".into(),
-    }).await.unwrap().expect("active Project should accept an update");
+    }).await.unwrap() {
+        crate::modules::management::repository::SaveManagementResult::Saved(row) => row,
+        other => panic!("expected versioned management update, got {other:?}"),
+    };
     assert_eq!(updated_daily_record.id, daily_record.id);
     assert_eq!(updated_daily_record.note, "updated management note");
+    let stale_write = management.save(project.management_id, project.id, management_date, SaveManagementDailyRecord {
+        expected_updated_at: Some(daily_record.updated_at),
+        note: "stale device must not overwrite".into(),
+        elements: vec![],
+        summary: "".into(),
+    }).await.unwrap();
+    assert!(matches!(stale_write, crate::modules::management::repository::SaveManagementResult::Conflict));
+    assert_eq!(management.get(project.management_id, project.id, management_date).await.unwrap().unwrap().note, "updated management note");
     assert_eq!(management.list(project.management_id, project.id, 100, 0).await.unwrap().len(), 1);
 
     // A management ID from another page must not read or write this Project.
     let wrong_management_id = Uuid::new_v4();
     assert!(management.get(wrong_management_id, project.id, management_date).await.unwrap().is_none());
-    assert!(management.save(wrong_management_id, project.id, management_date, SaveManagementDailyRecord {
+    assert!(matches!(management.save(wrong_management_id, project.id, management_date, SaveManagementDailyRecord {
+        expected_updated_at: None,
         note: "wrong identity".into(),
         elements: vec![],
         summary: "".into(),
-    }).await.unwrap().is_none());
+    }).await.unwrap(), crate::modules::management::repository::SaveManagementResult::ProjectUnavailable));
 
     let activity = ActivityRepository::new(database.clone())
         .create(CreateActivity {
@@ -155,11 +172,12 @@ async fn project_activity_mark_repositories_round_trip() {
     let archived = projects.set_archived(project.id, true).await.unwrap().unwrap();
     assert!(archived.archived_at.is_some());
     assert_eq!(archived.management_id, project.management_id);
-    assert!(management.save(project.management_id, project.id, management_date, SaveManagementDailyRecord {
+    assert!(matches!(management.save(project.management_id, project.id, management_date, SaveManagementDailyRecord {
+        expected_updated_at: Some(updated_daily_record.updated_at),
         note: "must not modify archived management page".into(),
         elements: vec![],
         summary: "".into(),
-    }).await.unwrap().is_none(), "archived Projects must reject management writes");
+    }).await.unwrap(), crate::modules::management::repository::SaveManagementResult::ProjectUnavailable), "archived Projects must reject management writes");
     let historical_record = management.get(project.management_id, project.id, management_date).await.unwrap().unwrap();
     assert_eq!(historical_record.note, "updated management note");
     assert_eq!(historical_record.elements, vec!["first item".to_string(), "second item".to_string()]);
@@ -204,11 +222,12 @@ async fn project_activity_mark_repositories_round_trip() {
     let restored = projects.set_archived(project.id, false).await.unwrap().unwrap();
     assert!(restored.archived_at.is_none());
     assert_eq!(restored.management_id, project.management_id);
-    assert!(management.save(project.management_id, project.id, management_date, SaveManagementDailyRecord {
+    assert!(matches!(management.save(project.management_id, project.id, management_date, SaveManagementDailyRecord {
+        expected_updated_at: Some(updated_daily_record.updated_at),
         note: "management page restored".into(),
         elements: vec!["first item".into(), "second item".into()],
         summary: "restored".into(),
-    }).await.unwrap().is_some(), "restored Projects should resume management writes");
+    }).await.unwrap(), crate::modules::management::repository::SaveManagementResult::Saved(_)), "restored Projects should resume management writes");
     assert!(activities_repo.restore(deleted_activity.id).await.unwrap().is_some());
     assert!(marks_repo.restore(deleted_mark.id).await.unwrap().is_some());
 
