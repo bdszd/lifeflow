@@ -523,9 +523,16 @@ function readManagementDay(projectId, date) {
 }
 function managementDayHasContent(day) {
   return Boolean(day && (
-    day.note.trim() ||
-    day.summary.trim() ||
-    day.entries.some(entry => entry.trim())
+    String(day.note || "").trim() ||
+    String(day.summary || "").trim() ||
+    (Array.isArray(day.entries) && day.entries.some(entry => String(entry || "").trim()))
+  ));
+}
+function managementRecordHasContent(record) {
+  return Boolean(record && (
+    String(record.note || "").trim() ||
+    String(record.summary || "").trim() ||
+    (Array.isArray(record.elements) && record.elements.some(entry => String(entry || "").trim()))
   ));
 }
 let managementSaveQueues = new Map();
@@ -607,7 +614,8 @@ async function saveManagementDay() {
       if (sameContent) managementDayState.pendingSync = false;
     }
     if (selectedManagementProjectId === snapshot.projectId) {
-      managementCalendarDates.add(snapshot.date);
+      if (managementDayHasContent(snapshot)) managementCalendarDates.add(snapshot.date);
+      else managementCalendarDates.delete(snapshot.date);
       renderManagementCalendar();
     }
   });
@@ -909,7 +917,10 @@ async function loadManagementCalendarDates(project) {
   try {
     const records = await window.LifeFlowApi.listManagementDays(project.management_id, project.id);
     if (sequence !== managementCalendarRequestSequence || selectedManagementProjectId !== project.id) return;
-    managementCalendarDates = new Set(records.map(record => record.record_date).filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)));
+    managementCalendarDates = new Set(records
+      .filter(managementRecordHasContent)
+      .map(record => record.record_date)
+      .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)));
     renderManagementCalendar();
   } catch (error) {
     if (sequence === managementCalendarRequestSequence && selectedManagementProjectId === project.id) {
