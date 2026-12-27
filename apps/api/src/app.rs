@@ -66,7 +66,7 @@ mod tests {
         ).fetch_one(database.pool()).await.expect("project management IDs must be queryable");
         assert_eq!(missing_management_ids, 0, "every existing project must have a management page");
         let missing_record_ids: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM management_daily_records WHERE management_id IS NULL"
+            "SELECT COUNT(*) FROM managements WHERE management_id IS NULL"
         ).fetch_one(database.pool()).await.expect("daily record management IDs must be queryable");
         assert_eq!(missing_record_ids, 0, "every existing daily record must be linked to a management page");
 
