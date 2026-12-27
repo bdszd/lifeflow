@@ -600,7 +600,7 @@ async function loadManagementCalendarDates(project) {
   try {
     const records = await window.LifeFlowApi.listManagementDays(project.management_id, project.id);
     if (sequence !== managementCalendarRequestSequence || selectedManagementProjectId !== project.id) return;
-    managementCalendarDates = new Set(records.map(record => record.record_date).filter(date => /^\\d{4}-\\d{2}-\\d{2}$/.test(date)));
+    managementCalendarDates = new Set(records.map(record => record.record_date).filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)));
     renderManagementCalendar();
   } catch (error) {
     if (sequence === managementCalendarRequestSequence) console.error("读取项目管理历史日期失败：", error);
