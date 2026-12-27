@@ -141,7 +141,7 @@
   async function saveManagementDay(managementId, projectId, date, input) {
     const payload = await request(`/api/management/managements/${encodeURIComponent(managementId)}/projects/${encodeURIComponent(projectId)}/days/${encodeURIComponent(date)}`, {
       method:"PUT",
-      body:JSON.stringify({note:input.note || "", elements:Array.isArray(input.entries) ? input.entries : [], summary:input.summary || ""})
+      body:JSON.stringify({expected_updated_at:input.remoteUpdatedAt || null, note:input.note || "", elements:Array.isArray(input.entries) ? input.entries : [], summary:input.summary || ""})
     });
     return payload.data;
   }
