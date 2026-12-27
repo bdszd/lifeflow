@@ -62,6 +62,25 @@ async fn project_activity_mark_repositories_round_trip() {
     assert_eq!(daily_record.management_id, project.management_id);
     assert_eq!(daily_record.project_id, project.id);
 
+    // Re-saving the same project/day updates one row instead of duplicating it.
+    let updated_daily_record = management.save(project.management_id, project.id, management_date, SaveManagementDailyRecord {
+        note: "updated management note".into(),
+        elements: vec!["first item".into(), "second item".into()],
+        summary: "updated daily summary".into(),
+    }).await.unwrap().expect("active Project should accept an update");
+    assert_eq!(updated_daily_record.id, daily_record.id);
+    assert_eq!(updated_daily_record.note, "updated management note");
+    assert_eq!(management.list(project.management_id, project.id, 100, 0).await.unwrap().len(), 1);
+
+    // A management ID from another page must not read or write this Project.
+    let wrong_management_id = Uuid::new_v4();
+    assert!(management.get(wrong_management_id, project.id, management_date).await.unwrap().is_none());
+    assert!(management.save(wrong_management_id, project.id, management_date, SaveManagementDailyRecord {
+        note: "wrong identity".into(),
+        elements: vec![],
+        summary: "".into(),
+    }).await.unwrap().is_none());
+
     let activity = ActivityRepository::new(database.clone())
         .create(CreateActivity {
             project_id: Some(project.id),
