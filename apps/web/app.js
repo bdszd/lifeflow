@@ -591,6 +591,7 @@ async function selectManagementDate(date) {
   const project = projectById(projectId);
   managementDayState = readManagementDay(projectId, date);
   persistPageState();
+  if (history.state?.lifeflowPage) history.replaceState(capturePageState(), "", location.href);
   if (project?.management_id && backendProjectIds.has(projectId)) {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id,projectId,date);
