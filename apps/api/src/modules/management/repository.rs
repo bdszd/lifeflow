@@ -7,6 +7,7 @@ use crate::{
 };
 use sqlx::Error;
 
+#[derive(Debug)]
 pub enum SaveManagementResult {
     Saved(ManagementDailyRecord),
     Conflict,
