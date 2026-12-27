@@ -631,7 +631,13 @@ async function saveManagementDay() {
         hint.textContent = "这一天已在其他设备上更新。你的本地草稿已保留，请选择采用服务器版本，或明确用本地草稿覆盖。";
         renderManagementConflictActions();
       } else {
-        hint.textContent = "同步失败，内容暂存在本地；请检查网络后再次编辑。";
+        hint.textContent = "同步失败，内容已暂存在本地。网络恢复后可以手动重试。";
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "management-conflict-action";
+        retry.dataset.managementRetry = "true";
+        retry.textContent = "重新同步";
+        hint.append(document.createTextNode(" "), retry);
       }
     }
   } finally {
@@ -655,6 +661,12 @@ function renderManagementConflictActions() {
   hint.append(document.createTextNode(" "), serverButton, localButton);
 }
 document.querySelector("#management-sync-hint").addEventListener("click", async event => {
+  const retryButton = event.target.closest("[data-management-retry]");
+  if (retryButton) {
+    retryButton.disabled = true;
+    await saveManagementDay();
+    return;
+  }
   const button = event.target.closest("[data-management-conflict]");
   if (!button || !managementConflictDraft) return;
   const draft = {...managementConflictDraft, entries:[...managementConflictDraft.entries]};
