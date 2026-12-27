@@ -538,10 +538,10 @@ async function renderManagementProjectDetail() {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id, project.id, date);
       if (selectedManagementProjectId !== project.id || managementDayState.date !== date) return;
-      managementDayState = remote
-        ? {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||""}
-        : {projectId:project.id,date,note:"",entries:[],summary:""};
-      localStorage.setItem(managementStorageKey(project.id,date),JSON.stringify(managementDayState));
+      if (remote) {
+        managementDayState = {projectId:project.id,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||""};
+        localStorage.setItem(managementStorageKey(project.id,date),JSON.stringify(managementDayState));
+      }
     } catch(error) {
       console.error("读取项目管理记录失败：",error);
       if (syncHint && selectedManagementProjectId === project.id && managementDayState.date === date) syncHint.textContent = "读取失败，当前显示本地缓存内容。";
@@ -571,10 +571,10 @@ async function selectManagementDate(date) {
     try {
       const remote = await window.LifeFlowApi.getManagementDay(project.management_id,projectId,date);
       if (selectedManagementProjectId !== projectId || managementDayState.date !== date) return;
-      managementDayState = remote
-        ? {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||""}
-        : {projectId,date,note:"",entries:[],summary:""};
-      localStorage.setItem(managementStorageKey(projectId,date),JSON.stringify(managementDayState));
+      if (remote) {
+        managementDayState = {projectId,date,note:remote.note||"",entries:Array.isArray(remote.elements)?remote.elements:[],summary:remote.summary||""};
+        localStorage.setItem(managementStorageKey(projectId,date),JSON.stringify(managementDayState));
+      }
     } catch(error) {
       console.error("读取项目管理记录失败：",error);
       const hint = document.querySelector("#management-sync-hint");
