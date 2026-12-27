@@ -186,7 +186,19 @@ function showPage(page, options = {}) {
   if (page === "management-project-detail") renderManagementProjectDetail();
   if (page === "today") renderToday();
   if (page === "projects") { renderProjects(); loadProjectsFromApi(); }
-  if (page === "project-detail") { renderProjectDetail(); loadProjectDetailFromApi(selectedProjectId); }
+  if (page === "project-detail") {
+    if (projectById(selectedProjectId)) {
+      renderProjectDetail();
+      loadProjectDetailFromApi(selectedProjectId);
+    } else {
+      const content = $("#project-detail-content");
+      if (content) content.innerHTML = '<div class="empty-state"><strong>正在恢复项目…</strong><p>正在读取这个项目的记录。</p></div>';
+      // On a full page reload the in-memory project list is empty. Restore it
+      // before rendering the selected detail, otherwise the detail renderer
+      // mistakes an unloaded project for a missing one and sends the user home.
+      loadProjectsFromApi();
+    }
+  }
   if (page === "activity-detail") renderActivityDetail();
   if (page === "marks") { renderMarks(); loadReviewDataFromApi(); }
   if (page === "mark-detail") renderMarkDetail();
@@ -1040,6 +1052,14 @@ async function loadProjectsFromApi() {
     if(currentPage==="management")renderManagement();
     if(currentPage==="archive")renderArchive();
     if(currentPage==="review"||currentPage==="marks")renderReview();
+    if(currentPage==="project-detail" && selectedProjectId) {
+      if(projectById(selectedProjectId)) {
+        renderProjectDetail();
+        loadProjectDetailFromApi(selectedProjectId);
+      } else {
+        showPage("projects");
+      }
+    }
   }catch(error){
     if(sequence!==projectListRequestSequence)return;
     console.error("读取项目失败：",error);
@@ -1164,7 +1184,11 @@ function renderProjectCalendar(rows) {
 function ensureProjectOutlineVersions(project){if(!Array.isArray(project.outline_versions)||!project.outline_versions.length){project.outline_versions=[{version:1,content:project.outline||"",created_at:new Date().toISOString()}];project.current_outline_version=1;}if(!project.current_outline_version)project.current_outline_version=Math.max(...project.outline_versions.map(v=>Number(v.version)||1));const current=project.outline_versions.find(v=>v.version===project.current_outline_version);if(current)project.outline=current.content;return project.outline_versions.slice().sort((a,b)=>b.version-a.version);}
 function selectedOutlineVersion(project){const versions=ensureProjectOutlineVersions(project);return versions.find(v=>v.version===project.current_outline_version)||versions[0];}
 function renderProjectDetail(){
- const project=projectById(selectedProjectId);if(!project){showPage("projects");return;}
+ const project=projectById(selectedProjectId);if(!project){
+  const content=$("#project-detail-content");
+  if(content)content.innerHTML='<div class="empty-state"><strong>正在读取项目…</strong><p>请稍候。</p></div>';
+  return;
+ }
  const archived=Boolean(project.archived_at);
  const managementLink=$("#project-management-link");
  if(managementLink)managementLink.hidden=!project.management_id;
