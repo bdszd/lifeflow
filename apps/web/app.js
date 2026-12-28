@@ -368,37 +368,47 @@ function layoutDayTimeline(canvas) {
   const pixelsPerHour = 64;
   const gap = 12;
   const itemGap = 5;
+  const tagHeight = 24;
   const baseY = minute => (minute - start) / 60 * pixelsPerHour;
-  const events = [...canvas.querySelectorAll(".day-event")];
-  const groups = [];
+  const groupsByMinute = new Map();
 
-  events.forEach(event => {
-    const minute = Number(event.dataset.minute);
-    let group = groups[groups.length - 1];
-    if (!group || group.minute !== minute) {
-      group = {minute, events:[]};
-      groups.push(group);
-    }
-    group.events.push(event);
-  });
+  const addToGroup = (minute, item) => {
+    if (!groupsByMinute.has(minute)) groupsByMinute.set(minute, {minute, items:[]});
+    groupsByMinute.get(minute).items.push(item);
+  };
 
-  // First clear previous calculated heights, then measure the cards at their
-  // current rendered width. This prevents a stale layout from being reused.
-  events.forEach(event => {
+  canvas.querySelectorAll(".day-event").forEach(event => {
     event.style.height = "auto";
     event.style.top = "0px";
+    addToGroup(Number(event.dataset.minute), {element:event, type:"activity"});
+  });
+  canvas.querySelectorAll(".timeline-sticky-tag").forEach(tag => {
+    tag.style.top = "0px";
+    addToGroup(Number(tag.dataset.minute), {element:tag, type:"tag"});
   });
 
+  const groups = [...groupsByMinute.values()].sort((a,b) => a.minute-b.minute);
   let previousBottom = 0;
+
   groups.forEach(group => {
     const groupTop = Math.max(baseY(group.minute), previousBottom ? previousBottom + gap : 0);
     let cursor = groupTop;
 
-    group.events.forEach(event => {
-      const body = event.querySelector(".event-body");
+    // Items at the same minute share a time anchor, but occupy separate
+    // vertical space so a tag can never cover an activity card (or another tag).
+    group.items.sort((a,b) => (a.type === "tag" ? 0 : 1) - (b.type === "tag" ? 0 : 1));
+    group.items.forEach(item => {
+      if (item.type === "tag") {
+        item.element.style.top = `${cursor}px`;
+        item.element.style.height = `${tagHeight}px`;
+        cursor += tagHeight + itemGap;
+        return;
+      }
+
+      const body = item.element.querySelector(".event-body");
       const cardHeight = body ? Math.ceil(body.getBoundingClientRect().height) : 0;
-      event.style.top = `${cursor}px`;
-      event.style.height = `${cardHeight}px`;
+      item.element.style.top = `${cursor}px`;
+      item.element.style.height = `${cardHeight}px`;
       cursor += cardHeight + itemGap;
     });
 
@@ -407,9 +417,10 @@ function layoutDayTimeline(canvas) {
 
   const anchors = [{minute:start,y:0}];
   groups.forEach(group => {
+    const firstItem = group.items[0]?.element;
     anchors.push({
       minute:group.minute,
-      y:Number.parseFloat(group.events[0].style.top) || 0
+      y:firstItem ? Number.parseFloat(firstItem.style.top) || 0 : baseY(group.minute)
     });
   });
   anchors.push({
@@ -430,12 +441,9 @@ function layoutDayTimeline(canvas) {
   canvas.querySelectorAll(".day-axis-tick").forEach(tick => {
     tick.style.top = `${yForMinute(Number(tick.dataset.minute))}px`;
   });
-  canvas.querySelectorAll(".timeline-sticky-tag").forEach(tag => {
-    tag.style.top = `${yForMinute(Number(tag.dataset.minute))}px`;
-  });
   canvas.style.height = `${yForMinute(end)}px`;
 
-  // Watch actual card height changes (text wrapping, font loading, hover width).
+  // Watch actual activity-card height changes (text wrapping and font loading).
   if (canvas._timelineResizeObserver) canvas._timelineResizeObserver.disconnect();
   if (typeof ResizeObserver !== "undefined") {
     let frame = 0;
