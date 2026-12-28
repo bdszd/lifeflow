@@ -2197,6 +2197,7 @@ button.project-action-menu-trigger::after {
   min-height:24px;max-width:100%;padding:2px 9px 2px 0;border:0;background:transparent;
   color:#526b77;text-align:left;cursor:pointer;transform:translateY(-50%);
 }
+.timeline-sticky-tag{transform:none!important}
 .timeline-sticky-tag:hover .timeline-sticky-label{text-decoration:underline;text-underline-offset:3px}
 .timeline-sticky-pin{width:9px;height:9px;flex:none;border:2px solid #789da8;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(120,157,168,.13)}
 .timeline-sticky-time{flex:none;font-size:10px;font-variant-numeric:tabular-nums;color:#8a9ba1}
